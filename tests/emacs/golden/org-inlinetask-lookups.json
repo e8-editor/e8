@@ -258,6 +258,160 @@
           "selected": true
         }
       ]
+    },
+    {
+      "name": "inline-down-into-task",
+      "input": {
+        "text": "* H\n*************** TODO task\nbody\n*************** END\n",
+        "point": 20,
+        "keys": "C-c C-_",
+        "require": [
+          "org-inlinetask"
+        ],
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* H\n*************** TODO task\nbody\n*************** END\n",
+      "visible": "* H\n*************** TODO task\nbody\n*************** END\n",
+      "point": 30,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "inline-down-past-blank",
+      "input": {
+        "text": "* A\n\nText\n",
+        "point": 2,
+        "keys": "C-c C-_",
+        "require": [
+          "org-inlinetask"
+        ],
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* A\n\nText\n",
+      "visible": "* A\n\nText\n",
+      "point": 5,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "inline-down-blank-then-heading",
+      "input": {
+        "text": "* A\n\n* B\n",
+        "point": 2,
+        "keys": "C-c C-_",
+        "require": [
+          "org-inlinetask"
+        ],
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* A\n\n* B\n",
+      "visible": "* A\n\n* B\n",
+      "point": 2,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": "No content for this element"
+    },
+    {
+      "name": "inline-down-blank-at-end",
+      "input": {
+        "text": "* A\n\n",
+        "point": 2,
+        "keys": "C-c C-_",
+        "require": [
+          "org-inlinetask"
+        ],
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* A\n\n",
+      "visible": "* A\n\n",
+      "point": 2,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": "No content for this element"
+    },
+    {
+      "name": "inline-lookup-end-line-property",
+      "input": {
+        "text": "* A\n:PROPERTIES:\n:COLOR: red\n:END:\n*************** TODO Task\n:PROPERTIES:\n:COLOR: blue\n:END:\n*************** END\n",
+        "point": 93,
+        "keys": "C-c C-x p",
+        "require": [
+          "org-inlinetask"
+        ],
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28",
+        "answers": [
+          "COLOR",
+          "green"
+        ]
+      },
+      "text": "* A\n:PROPERTIES:\n:COLOR: red\n:END:\n*************** TODO Task\n:PROPERTIES:\n:COLOR:    green\n:END:\n*************** END\n",
+      "visible": "* A\n:PROPERTIES:\n:COLOR: red\n:END:\n*************** TODO Task\n:PROPERTIES:\n:COLOR:    green\n:END:\n*************** END\n",
+      "point": 97,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "inline-all-cookies-narrowed",
+      "input": {
+        "text": "* A [/]\n- [X] a\n- [ ] b\n* B [/]\n** DONE x\n** TODO y\n",
+        "point": 26,
+        "keys": "C-x n s C-u C-c #",
+        "require": [
+          "org-inlinetask"
+        ],
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* A [1/2]\n- [X] a\n- [ ] b\n* B [1/2]\n** DONE x\n** TODO y\n",
+      "visible": "* A [1/2]\n- [X] a\n- [ ] b\n* B [1/2]\n** DONE x\n** TODO y\n",
+      "point": 28,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
     }
   ]
 }

@@ -1440,24 +1440,29 @@ export function isInlinetaskEnd(h: Heading): boolean {
  */
 export function bodyOwners(all: Heading[]): (number | undefined)[] {
   const stars = inlinetaskStars();
+  // The last heading that is no task, in one pass.
+  let owner: number | undefined;
   return all.map((h, i) => {
-    if (stars === undefined || h.level < stars) return i;
+    if (stars === undefined || h.level < stars) return (owner = i);
     if (!isInlinetaskEnd(h) && all[i + 1] !== undefined && isInlinetaskEnd(all[i + 1])) return i;
-    let k = i;
-    while (k >= 0 && all[k].level >= stars) k--;
-    return k < 0 ? undefined : k;
+    return owner;
   });
 }
 
 /**
  * The heading whose entry a line is in, as org-back-to-heading finds it
- * through the parser: with org-inlinetask, after an inline task's END line
- * the heading the task is in.
+ * through the parser: with org-inlinetask, on an END line the task it
+ * ends, and after it, or after a task with none, the heading the task is in.
  */
 export function entryIndex(all: Heading[], line: number): number | undefined {
   const i = headingIndex(all, line);
-  if (i === undefined || !isInlinetask(all[i]) || all[i].line === line) return i;
-  return bodyOwners(all.slice(0, i + 2))[i];
+  if (i === undefined || !isInlinetask(all[i])) return i;
+  const end = isInlinetaskEnd(all[i]);
+  if (all[i].line === line) return end && i > 0 && isInlinetask(all[i - 1]) && !isInlinetaskEnd(all[i - 1]) ? i - 1 : i;
+  if (!end && all[i + 1] !== undefined && isInlinetaskEnd(all[i + 1])) return i;
+  let k = i;
+  while (k >= 0 && isInlinetask(all[k])) k--;
+  return k < 0 ? undefined : k;
 }
 
 /** Whether a heading is an inline task's line, with org-inlinetask loaded. */
@@ -2275,7 +2280,17 @@ const HAS_COOKIE = /\[(\d*\/\d*|\d*%)\]/;
  * org-update-checkbox-count does: a cookie in an item counts its children's
  * boxes, one elsewhere the top items of the section's lists.
  */
-export function updateCheckboxCount(): void {
+export function updateCheckboxCount(whole = false): void {
+  // With `whole`, every cookie of the widened buffer in one pass, as org-update-checkbox-count with all.
+  if (whole) {
+    e8.saveRestriction(() => {
+      e8.widen();
+      checkboxCount(true);
+    });
+  } else checkboxCount(false);
+}
+
+function checkboxCount(whole: boolean): void {
   const saved = marker(e8.point());
   try {
     const raw = headings();
@@ -2286,12 +2301,22 @@ export function updateCheckboxCount(): void {
     // searching back, so a heading's own stars must end before point.
     // Within the accessible text, as Emacs's searches are bounded by it.
     const [min, max] = [e8.pointMin(), e8.pointMax()];
-    const previousHeading = (pos: number) => Math.max(min, all.filter((h) => h.start + h.level + 1 <= pos).at(-1)?.start ?? 0);
-    const nextHeading = (pos: number) => Math.min(max, all.find((h) => h.start > pos)?.start ?? max);
+    // By halving, as the headings are in order.
+    const firstWhere = (ok: (h: Heading) => boolean): number => {
+      let [lo, hi] = [0, all.length];
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (ok(all[mid])) hi = mid;
+        else lo = mid + 1;
+      }
+      return lo;
+    };
+    const previousHeading = (pos: number) => Math.max(min, all[firstWhere((h) => h.start + h.level + 1 > pos) - 1]?.start ?? 0);
+    const nextHeading = (pos: number) => Math.min(max, all[firstWhere((h) => h.start > pos)]?.start ?? max);
     // In an inline task, from its heading to the next heading line, its END line, as Org's within-inlinetask.
-    const inTask = inInlinetask();
-    const start = inTask ? raw[inlinetaskOrHeading(raw, headingIndex(raw, lineAt())) as number].start : previousHeading(p);
-    const end = inTask ? Math.min(max, raw.find((h) => h.start > p)?.start ?? max) : nextHeading(p);
+    const inTask = !whole && inInlinetask();
+    const start = whole ? min : inTask ? raw[inlinetaskOrHeading(raw, headingIndex(raw, lineAt())) as number].start : previousHeading(p);
+    const end = whole ? max : inTask ? Math.min(max, raw.find((h) => h.start > p)?.start ?? max) : nextHeading(p);
     const cookies: { start: number; end: number; percent: boolean; count: [number, number] }[] = [];
     const task = inlinetaskStars() === undefined ? undefined : new RegExp(`^\\*{${inlinetaskStars()},}[ \\t]+`);
     // The boxes of the lists from `from` to `to`: Org's parser reads a list
@@ -11122,13 +11147,7 @@ e8.defineCommand({
       // then each heading's parent's from its children's TODO states, as
       // org-map-region calls org-update-parent-todo-statistics.
       e8.saveExcursion(() => {
-        const starts = [e8.pointMin(), ...headings().map((h) => h.start)];
-        const marks = starts.map((p) => marker(p));
-        for (const m of marks) {
-          e8.gotoChar(m.pos);
-          updateCheckboxCount();
-        }
-        for (const m of marks) dropMarker(m);
+        updateCheckboxCount(true);
         const first = headings()[0];
         if (first) mapHeadingsFrom(first.start, () => true, (h) => updateParentTodoStatistics(h.line));
       });
@@ -14275,11 +14294,18 @@ function orgDownElement(): void {
     e8.gotoChar((e.contentsBegin ?? e.begin) + 1);
     return;
   }
-  if (e && GREATER_ELEMENTS.includes(e.type)) {
+  if (e && (GREATER_ELEMENTS.includes(e.type) || e.type === "inlinetask")) {
     if (e8.invisibleAt(e8.lineEnd(lineAt()))) e8.call("org-cycle");
-    // A heading's contents start on the line after it, where its section is.
-    const next = lineStartOrEnd(lineAt(e.begin) + 1);
-    const begin = e.type === "headline" ? (next < e.end ? next : undefined) : e.contentsBegin;
+    // A heading's or task's contents start at the first line after it that
+    // is not blank, before its end (a task's END line), as Org's parsers
+    // skip blank lines to them.
+    let begin = e.contentsBegin;
+    if (e.type === "headline" || e.type === "inlinetask") {
+      const bound = e.type === "inlinetask" ? e.contentsEnd ?? e.end : e.end;
+      let l = lineAt(e.begin) + 1;
+      while (l < e8.lineCount() && e8.lineStart(l) < bound && /^[ \t]*$/.test(e8.lineText(l))) l++;
+      begin = l < e8.lineCount() && e8.lineStart(l) < bound ? e8.lineStart(l) : undefined;
+    }
     if (begin === undefined) e8.userError("No content for this element");
     e8.gotoChar(begin);
     return;

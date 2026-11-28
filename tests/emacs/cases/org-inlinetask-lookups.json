@@ -126,5 +126,87 @@
    "org-agenda-start-with-follow-mode": false,
    "org-agenda-restore-windows-after-quit": false
   }
+ },
+ {
+  "name": "inline-down-into-task",
+  "text": "* H\n*************** TODO task\nbody\n*************** END\n",
+  "point": 20,
+  "require": [
+   "org-inlinetask"
+  ],
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-_",
+  "today": "2026-11-28"
+ },
+ {
+  "name": "inline-down-past-blank",
+  "text": "* A\n\nText\n",
+  "point": 2,
+  "require": [
+   "org-inlinetask"
+  ],
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-_",
+  "today": "2026-11-28"
+ },
+ {
+  "name": "inline-down-blank-then-heading",
+  "text": "* A\n\n* B\n",
+  "point": 2,
+  "require": [
+   "org-inlinetask"
+  ],
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-_",
+  "today": "2026-11-28"
+ },
+ {
+  "name": "inline-down-blank-at-end",
+  "text": "* A\n\n",
+  "point": 2,
+  "require": [
+   "org-inlinetask"
+  ],
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-_",
+  "today": "2026-11-28"
+ },
+ {
+  "name": "inline-lookup-end-line-property",
+  "text": "* A\n:PROPERTIES:\n:COLOR: red\n:END:\n*************** TODO Task\n:PROPERTIES:\n:COLOR: blue\n:END:\n*************** END\n",
+  "point": 93,
+  "require": [
+   "org-inlinetask"
+  ],
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-x p",
+  "today": "2026-11-28",
+  "answers": [
+   "COLOR",
+   "green"
+  ]
+ },
+ {
+  "name": "inline-all-cookies-narrowed",
+  "text": "* A [/]\n- [X] a\n- [ ] b\n* B [/]\n** DONE x\n** TODO y\n",
+  "point": 26,
+  "require": [
+   "org-inlinetask"
+  ],
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-x n s C-u C-c #",
+  "today": "2026-11-28"
  }
 ]
