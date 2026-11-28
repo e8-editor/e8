@@ -44,6 +44,16 @@ e8.defineVariable({
   ],
 });
 e8.defineVariable({
+  name: "org-babel-default-inline-header-args",
+  doc: "The header arguments inline source blocks start with.",
+  value: [
+    [":session", "none"],
+    [":results", "replace"],
+    [":exports", "results"],
+    [":hlines", "yes"],
+  ],
+});
+e8.defineVariable({
   name: "org-src-preserve-indentation",
   doc: "Whether a source block's code keeps its indentation when tangled, rather than losing what all its lines share.",
   value: false,
@@ -1168,8 +1178,9 @@ export function refParse(assignment: string): [string, e8.Value] {
   const name = m[1].trim();
   const ref = assignment.slice(m[0].length).trim();
   const out = babelRead(ref);
-  // Lisp data is its value even when it reads as its own text, as a vector does.
-  if (out !== ref || /^[('`[]/.test(ref)) return [name, out];
+  // Lisp data is its value even when it reads as its own text, as a vector
+  // does, and so is a whole float, which Babel keeps written as it is, 2.0.
+  if (out !== ref || /^[('`[]/.test(ref) || stringToNumber(ref) !== undefined) return [name, out];
   if (ref.startsWith('"') && ref.endsWith('"') && ref.length > 1) return [name, e8.readFromString(ref)[0]];
   return [name, refResolve(ref)];
 }
@@ -1639,6 +1650,29 @@ const executeTypescript = (body: string, params?: e8.Value): unknown => {
 };
 e8.defun("org-babel-execute:typescript", executeTypescript);
 e8.defun("org-babel-execute:ts", executeTypescript);
+
+// --- Languages loaded when a block of theirs first runs ---------------------
+// As org-loaddefs.ts autoloads export: each language's package defines
+// its org-babel-execute: function in the stub's place, which then runs.
+// Shell's, ob-shell.ts, is preloaded.
+
+for (const [feature, language] of [
+  ["ob-python", "python"],
+  ["ob-sqlite", "sqlite"],
+]) {
+  const name = `org-babel-execute:${language}`;
+  let loading = false;
+  e8.defun(name, (body: string, params: e8.Value) => {
+    if (loading) e8.userError(`Autoloading ${feature} did not define ${name}`);
+    loading = true;
+    try {
+      e8.require(feature);
+      return e8.funcall(name, body, params);
+    } finally {
+      loading = false;
+    }
+  });
+}
 
 // --- Noweb references, as org-babel-expand-noweb-references ----------------
 

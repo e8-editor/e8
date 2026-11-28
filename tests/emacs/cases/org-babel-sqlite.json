@@ -1,0 +1,779 @@
+[
+ {
+  "name": "scalar",
+  "text": "#+begin_src sqlite\nselect 42;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "scalar-string",
+  "text": "#+begin_src sqlite\nselect 'hello';\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "row",
+  "text": "#+begin_src sqlite\nselect 1, 'a', 2.5;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "table",
+  "text": "#+begin_src sqlite\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "table-commas-quoted",
+  "text": "#+begin_src sqlite\nselect 'a,b', 'say \"hi\"';\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "colnames-yes",
+  "text": "#+begin_src sqlite :colnames yes\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "header",
+  "text": "#+begin_src sqlite :header\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "header-and-colnames",
+  "text": "#+begin_src sqlite :header :colnames yes\nselect 1 as one, 2 as two;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "csv",
+  "text": "#+begin_src sqlite :csv\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "column",
+  "text": "#+begin_src sqlite :column\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "column-header",
+  "text": "#+begin_src sqlite :column :header\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "html",
+  "text": "#+begin_src sqlite :html\nselect 1, 2;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "html-raw",
+  "text": "#+begin_src sqlite :html :results raw\nselect 1, 2;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "line",
+  "text": "#+begin_src sqlite :line\nselect 1 as a, 2 as b;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "list",
+  "text": "#+begin_src sqlite :list\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "separator",
+  "text": "#+begin_src sqlite :separator ;\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "separator-tab-output",
+  "text": "#+begin_src sqlite :separator , :results output\nselect 1, 2;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "nullvalue",
+  "text": "#+begin_src sqlite :nullvalue NULL\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "echo",
+  "text": "#+begin_src sqlite :echo\nselect 1;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "bail",
+  "text": "#+begin_src sqlite :bail\nselect 1;\nselect * from nosuch;\nselect 2;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "no-bail",
+  "text": "#+begin_src sqlite\nselect 1;\nselect * from nosuch;\nselect 2;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "error-only",
+  "text": "#+begin_src sqlite\nselect * from nosuch;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "nothing",
+  "text": "#+begin_src sqlite\ncreate table t(a);\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "results-output",
+  "text": "#+begin_src sqlite :results output\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "results-scalar",
+  "text": "#+begin_src sqlite :results scalar\nselect 1, 2;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "results-list",
+  "text": "#+begin_src sqlite :results list\nselect 'a' union all select 'b';\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "results-raw",
+  "text": "#+begin_src sqlite :results raw\nselect 1, 2;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "results-verbatim",
+  "text": "#+begin_src sqlite :results verbatim\nselect 1;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "dot-commands",
+  "text": "#+begin_src sqlite :results output\n.mode list\n.separator |\nselect 1, 2;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "var-number",
+  "text": "#+begin_src sqlite :var n=7\nselect $n * 2;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "var-string",
+  "text": "#+begin_src sqlite :var s=\"world\"\nselect 'hello ' || '$s';\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "var-prefix-replaced-first",
+  "text": "#+begin_src sqlite :var x=1 :var xy=2\nselect $x, $xy;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "var-table",
+  "text": "#+name: tbl\n| 1 | a   |\n| 2 | b,c |\n\n#+begin_src sqlite :var data=tbl\ncreate table t(n, s);\n.mode csv\n.import $data t\nselect s, n * 10 from t;\n#+end_src\n",
+  "point": 37,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "var-table-colnames",
+  "text": "#+name: tbl\n| n | s |\n|---+---|\n| 1 | a |\n| 2 | b |\n\n#+begin_src sqlite :var data=tbl :colnames yes\ncreate table t(n, s);\n.mode csv\n.import $data t\nselect * from t;\n#+end_src\n",
+  "point": 53,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "var-table-hlines",
+  "text": "#+name: tbl\n| n |\n|---|\n| 1 |\n|---|\n| 2 |\n\n#+begin_src sqlite :var data=tbl :hlines yes :colnames no\ncreate table t(n);\n.mode csv\n.import $data t\nselect count(*) from t;\n#+end_src\n",
+  "point": 43,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "prologue-epilogue",
+  "text": "#+begin_src sqlite :prologue create table t(a); :epilogue select count(*) from t;\ninsert into t values (1), (2);\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "db-file",
+  "text": "#+begin_src sqlite :db empty.db\ncreate temp table t(a);\ninsert into t values (1), (2);\nselect sum(a) from t;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  },
+  "files": {
+   "empty.db": "",
+   "notes.org": "#+begin_src sqlite :db empty.db\ncreate temp table t(a);\ninsert into t values (1), (2);\nselect sum(a) from t;\n#+end_src\n"
+  },
+  "find": "notes.org"
+ },
+ {
+  "name": "db-memory",
+  "text": "#+begin_src sqlite :db :memory:\nselect 5;\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "call-line",
+  "text": "#+name: q\n#+begin_src sqlite :var n=1\nselect $n + 1;\n#+end_src\n\n#+CALL: q(n=41)\n",
+  "point": 64,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "inline-src",
+  "text": "Inline src_sqlite{select 3 * 3;} here.\n",
+  "point": 7,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "export-results",
+  "text": "#+OPTIONS: toc:nil author:nil title:nil timestamp:nil\n#+begin_src sqlite :exports results :colnames yes\nselect 1 as a, 2 as b;\n#+end_src\n",
+  "point": 54,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-ascii-charset": "'ascii"
+  },
+  "call": [
+   "org-org-export-as-org"
+  ],
+  "today": "2026-11-27 10:00"
+ },
+ {
+  "name": "export-both",
+  "text": "#+OPTIONS: toc:nil author:nil title:nil timestamp:nil\n#+begin_src sqlite :exports both\nselect 'x';\n#+end_src\n",
+  "point": 54,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-ascii-charset": "'ascii"
+  },
+  "call": [
+   "org-ascii-export-as-ascii"
+  ],
+  "today": "2026-11-27 10:00"
+ }
+]

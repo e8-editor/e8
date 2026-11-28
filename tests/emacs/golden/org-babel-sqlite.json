@@ -1,0 +1,1289 @@
+{
+  "emacs_version": "30.2",
+  "system_type": "darwin",
+  "cases": [
+    {
+      "name": "scalar",
+      "input": {
+        "text": "#+begin_src sqlite\nselect 42;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite\nselect 42;\n#+end_src\n\n#+RESULTS:\n: 42\n",
+      "visible": "#+begin_src sqlite\nselect 42;\n#+end_src\n\n#+RESULTS:\n: 42\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "scalar-string",
+      "input": {
+        "text": "#+begin_src sqlite\nselect 'hello';\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite\nselect 'hello';\n#+end_src\n\n#+RESULTS:\n: hello\n",
+      "visible": "#+begin_src sqlite\nselect 'hello';\n#+end_src\n\n#+RESULTS:\n: hello\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "row",
+      "input": {
+        "text": "#+begin_src sqlite\nselect 1, 'a', 2.5;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite\nselect 1, 'a', 2.5;\n#+end_src\n\n#+RESULTS:\n| 1 | a | 2.5 |\n",
+      "visible": "#+begin_src sqlite\nselect 1, 'a', 2.5;\n#+end_src\n\n#+RESULTS:\n| 1 | a | 2.5 |\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "table",
+      "input": {
+        "text": "#+begin_src sqlite\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n\n#+RESULTS:\n| 1 | x   |\n| 2 | y z |\n| 3 |     |\n",
+      "visible": "#+begin_src sqlite\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n\n#+RESULTS:\n| 1 | x   |\n| 2 | y z |\n| 3 |     |\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "table-commas-quoted",
+      "input": {
+        "text": "#+begin_src sqlite\nselect 'a,b', 'say \"hi\"';\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite\nselect 'a,b', 'say \"hi\"';\n#+end_src\n\n#+RESULTS:\n| a,b | say \"hi\" |\n",
+      "visible": "#+begin_src sqlite\nselect 'a,b', 'say \"hi\"';\n#+end_src\n\n#+RESULTS:\n| a,b | say \"hi\" |\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "colnames-yes",
+      "input": {
+        "text": "#+begin_src sqlite :colnames yes\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite :colnames yes\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n\n#+RESULTS:\n| a | b   |\n|---+-----|\n| 1 | x   |\n| 2 | y z |\n| 3 |     |\n",
+      "visible": "#+begin_src sqlite :colnames yes\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n\n#+RESULTS:\n| a | b   |\n|---+-----|\n| 1 | x   |\n| 2 | y z |\n| 3 |     |\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "header",
+      "input": {
+        "text": "#+begin_src sqlite :header\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite :header\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n\n#+RESULTS:\n| a | b   |\n| 1 | x   |\n| 2 | y z |\n| 3 |     |\n",
+      "visible": "#+begin_src sqlite :header\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n\n#+RESULTS:\n| a | b   |\n| 1 | x   |\n| 2 | y z |\n| 3 |     |\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "header-and-colnames",
+      "input": {
+        "text": "#+begin_src sqlite :header :colnames yes\nselect 1 as one, 2 as two;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite :header :colnames yes\nselect 1 as one, 2 as two;\n#+end_src\n\n#+RESULTS:\n| one | two |\n|-----+-----|\n|   1 |   2 |\n",
+      "visible": "#+begin_src sqlite :header :colnames yes\nselect 1 as one, 2 as two;\n#+end_src\n\n#+RESULTS:\n| one | two |\n|-----+-----|\n|   1 |   2 |\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "csv",
+      "input": {
+        "text": "#+begin_src sqlite :csv\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite :csv\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n\n#+RESULTS:\n| 1 | x   |\n| 2 | y z |\n| 3 |     |\n",
+      "visible": "#+begin_src sqlite :csv\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n\n#+RESULTS:\n| 1 | x   |\n| 2 | y z |\n| 3 |     |\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "column",
+      "input": {
+        "text": "#+begin_src sqlite :column\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite :column\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n\n#+RESULTS:\n| 1 | x |   |\n| 2 | y | z |\n| 3 |   |   |\n",
+      "visible": "#+begin_src sqlite :column\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n\n#+RESULTS:\n| 1 | x |   |\n| 2 | y | z |\n| 3 |   |   |\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "column-header",
+      "input": {
+        "text": "#+begin_src sqlite :column :header\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite :column :header\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n\n#+RESULTS:\n| a | b   |   |\n| - | --- |   |\n| 1 | x   |   |\n| 2 | y   | z |\n| 3 |     |   |\n",
+      "visible": "#+begin_src sqlite :column :header\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n\n#+RESULTS:\n| a | b   |   |\n| - | --- |   |\n| 1 | x   |   |\n| 2 | y   | z |\n| 3 |     |   |\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "html",
+      "input": {
+        "text": "#+begin_src sqlite :html\nselect 1, 2;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite :html\nselect 1, 2;\n#+end_src\n\n#+RESULTS:\n| <TR><TD>1</TD> |\n| <TD>2</TD>     |\n| </TR>          |\n",
+      "visible": "#+begin_src sqlite :html\nselect 1, 2;\n#+end_src\n\n#+RESULTS:\n| <TR><TD>1</TD> |\n| <TD>2</TD>     |\n| </TR>          |\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "html-raw",
+      "input": {
+        "text": "#+begin_src sqlite :html :results raw\nselect 1, 2;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite :html :results raw\nselect 1, 2;\n#+end_src\n\n#+RESULTS:\n<TR><TD>1</TD>\n<TD>2</TD>\n</TR>\n",
+      "visible": "#+begin_src sqlite :html :results raw\nselect 1, 2;\n#+end_src\n\n#+RESULTS:\n<TR><TD>1</TD>\n<TD>2</TD>\n</TR>\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "line",
+      "input": {
+        "text": "#+begin_src sqlite :line\nselect 1 as a, 2 as b;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite :line\nselect 1 as a, 2 as b;\n#+end_src\n\n#+RESULTS:\n| a | = | 1 |\n| b | = | 2 |\n",
+      "visible": "#+begin_src sqlite :line\nselect 1 as a, 2 as b;\n#+end_src\n\n#+RESULTS:\n| a | = | 1 |\n| b | = | 2 |\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "list",
+      "input": {
+        "text": "#+begin_src sqlite :list\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite :list\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n\n#+RESULTS:\n| 1 | x |   |\n| 2 | y | z |\n| 3 |   |   |\n",
+      "visible": "#+begin_src sqlite :list\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n\n#+RESULTS:\n| 1 | x |   |\n| 2 | y | z |\n| 3 |   |   |\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "separator",
+      "input": {
+        "text": "#+begin_src sqlite :separator ;\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite :separator ;\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n\n#+RESULTS:\n",
+      "visible": "#+begin_src sqlite :separator ;\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n\n#+RESULTS:\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "separator-tab-output",
+      "input": {
+        "text": "#+begin_src sqlite :separator , :results output\nselect 1, 2;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite :separator , :results output\nselect 1, 2;\n#+end_src\n\n#+RESULTS:\n: 1,2\n",
+      "visible": "#+begin_src sqlite :separator , :results output\nselect 1, 2;\n#+end_src\n\n#+RESULTS:\n: 1,2\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "nullvalue",
+      "input": {
+        "text": "#+begin_src sqlite :nullvalue NULL\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite :nullvalue NULL\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n\n#+RESULTS:\n| 1 | x    |\n| 2 | y z  |\n| 3 | NULL |\n",
+      "visible": "#+begin_src sqlite :nullvalue NULL\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n\n#+RESULTS:\n| 1 | x    |\n| 2 | y z  |\n| 3 | NULL |\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "echo",
+      "input": {
+        "text": "#+begin_src sqlite :echo\nselect 1;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite :echo\nselect 1;\n#+end_src\n\n#+RESULTS:\n|           |\n| select 1; |\n|         1 |\n",
+      "visible": "#+begin_src sqlite :echo\nselect 1;\n#+end_src\n\n#+RESULTS:\n|           |\n| select 1; |\n|         1 |\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "bail",
+      "input": {
+        "text": "#+begin_src sqlite :bail\nselect 1;\nselect * from nosuch;\nselect 2;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite :bail\nselect 1;\nselect * from nosuch;\nselect 2;\n#+end_src\n\n#+RESULTS:\n: 1\n",
+      "visible": "#+begin_src sqlite :bail\nselect 1;\nselect * from nosuch;\nselect 2;\n#+end_src\n\n#+RESULTS:\n: 1\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "no-bail",
+      "input": {
+        "text": "#+begin_src sqlite\nselect 1;\nselect * from nosuch;\nselect 2;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite\nselect 1;\nselect * from nosuch;\nselect 2;\n#+end_src\n\n#+RESULTS:\n| 1 |\n| 2 |\n",
+      "visible": "#+begin_src sqlite\nselect 1;\nselect * from nosuch;\nselect 2;\n#+end_src\n\n#+RESULTS:\n| 1 |\n| 2 |\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "error-only",
+      "input": {
+        "text": "#+begin_src sqlite\nselect * from nosuch;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite\nselect * from nosuch;\n#+end_src\n\n#+RESULTS:\n",
+      "visible": "#+begin_src sqlite\nselect * from nosuch;\n#+end_src\n\n#+RESULTS:\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "nothing",
+      "input": {
+        "text": "#+begin_src sqlite\ncreate table t(a);\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite\ncreate table t(a);\n#+end_src\n\n#+RESULTS:\n",
+      "visible": "#+begin_src sqlite\ncreate table t(a);\n#+end_src\n\n#+RESULTS:\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "results-output",
+      "input": {
+        "text": "#+begin_src sqlite :results output\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite :results output\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n\n#+RESULTS:\n: 1,x\n: 2,\"y z\"\n: 3,\n",
+      "visible": "#+begin_src sqlite :results output\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n\n#+RESULTS:\n: 1,x\n: 2,\"y z\"\n: 3,\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "results-scalar",
+      "input": {
+        "text": "#+begin_src sqlite :results scalar\nselect 1, 2;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite :results scalar\nselect 1, 2;\n#+end_src\n\n#+RESULTS:\n: 1,2\n",
+      "visible": "#+begin_src sqlite :results scalar\nselect 1, 2;\n#+end_src\n\n#+RESULTS:\n: 1,2\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "results-list",
+      "input": {
+        "text": "#+begin_src sqlite :results list\nselect 'a' union all select 'b';\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite :results list\nselect 'a' union all select 'b';\n#+end_src\n\n#+RESULTS:\n- a\n- b\n",
+      "visible": "#+begin_src sqlite :results list\nselect 'a' union all select 'b';\n#+end_src\n\n#+RESULTS:\n- a\n- b\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "results-raw",
+      "input": {
+        "text": "#+begin_src sqlite :results raw\nselect 1, 2;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite :results raw\nselect 1, 2;\n#+end_src\n\n#+RESULTS:\n1,2\n",
+      "visible": "#+begin_src sqlite :results raw\nselect 1, 2;\n#+end_src\n\n#+RESULTS:\n1,2\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "results-verbatim",
+      "input": {
+        "text": "#+begin_src sqlite :results verbatim\nselect 1;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite :results verbatim\nselect 1;\n#+end_src\n\n#+RESULTS:\n: 1\n",
+      "visible": "#+begin_src sqlite :results verbatim\nselect 1;\n#+end_src\n\n#+RESULTS:\n: 1\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "dot-commands",
+      "input": {
+        "text": "#+begin_src sqlite :results output\n.mode list\n.separator |\nselect 1, 2;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite :results output\n.mode list\n.separator |\nselect 1, 2;\n#+end_src\n\n#+RESULTS:\n: 1|2\n",
+      "visible": "#+begin_src sqlite :results output\n.mode list\n.separator |\nselect 1, 2;\n#+end_src\n\n#+RESULTS:\n: 1|2\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "var-number",
+      "input": {
+        "text": "#+begin_src sqlite :var n=7\nselect $n * 2;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite :var n=7\nselect $n * 2;\n#+end_src\n\n#+RESULTS:\n: 14\n",
+      "visible": "#+begin_src sqlite :var n=7\nselect $n * 2;\n#+end_src\n\n#+RESULTS:\n: 14\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "var-string",
+      "input": {
+        "text": "#+begin_src sqlite :var s=\"world\"\nselect 'hello ' || '$s';\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite :var s=\"world\"\nselect 'hello ' || '$s';\n#+end_src\n\n#+RESULTS:\n: hello world\n",
+      "visible": "#+begin_src sqlite :var s=\"world\"\nselect 'hello ' || '$s';\n#+end_src\n\n#+RESULTS:\n: hello world\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "var-prefix-replaced-first",
+      "input": {
+        "text": "#+begin_src sqlite :var x=1 :var xy=2\nselect $x, $xy;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite :var x=1 :var xy=2\nselect $x, $xy;\n#+end_src\n\n#+RESULTS:\n",
+      "visible": "#+begin_src sqlite :var x=1 :var xy=2\nselect $x, $xy;\n#+end_src\n\n#+RESULTS:\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "var-table",
+      "input": {
+        "text": "#+name: tbl\n| 1 | a   |\n| 2 | b,c |\n\n#+begin_src sqlite :var data=tbl\ncreate table t(n, s);\n.mode csv\n.import $data t\nselect s, n * 10 from t;\n#+end_src\n",
+        "point": 37,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+name: tbl\n| 1 | a   |\n| 2 | b,c |\n\n#+begin_src sqlite :var data=tbl\ncreate table t(n, s);\n.mode csv\n.import $data t\nselect s, n * 10 from t;\n#+end_src\n\n#+RESULTS:\n| a   | 10 |\n| b,c | 20 |\n",
+      "visible": "#+name: tbl\n| 1 | a   |\n| 2 | b,c |\n\n#+begin_src sqlite :var data=tbl\ncreate table t(n, s);\n.mode csv\n.import $data t\nselect s, n * 10 from t;\n#+end_src\n\n#+RESULTS:\n| a   | 10 |\n| b,c | 20 |\n",
+      "point": 37,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "var-table-colnames",
+      "input": {
+        "text": "#+name: tbl\n| n | s |\n|---+---|\n| 1 | a |\n| 2 | b |\n\n#+begin_src sqlite :var data=tbl :colnames yes\ncreate table t(n, s);\n.mode csv\n.import $data t\nselect * from t;\n#+end_src\n",
+        "point": 53,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+name: tbl\n| n | s |\n|---+---|\n| 1 | a |\n| 2 | b |\n\n#+begin_src sqlite :var data=tbl :colnames yes\ncreate table t(n, s);\n.mode csv\n.import $data t\nselect * from t;\n#+end_src\n\n#+RESULTS:\n| n | s |\n|---+---|\n| 1 | a |\n| 2 | b |\n",
+      "visible": "#+name: tbl\n| n | s |\n|---+---|\n| 1 | a |\n| 2 | b |\n\n#+begin_src sqlite :var data=tbl :colnames yes\ncreate table t(n, s);\n.mode csv\n.import $data t\nselect * from t;\n#+end_src\n\n#+RESULTS:\n| n | s |\n|---+---|\n| 1 | a |\n| 2 | b |\n",
+      "point": 53,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "var-table-hlines",
+      "input": {
+        "text": "#+name: tbl\n| n |\n|---|\n| 1 |\n|---|\n| 2 |\n\n#+begin_src sqlite :var data=tbl :hlines yes :colnames no\ncreate table t(n);\n.mode csv\n.import $data t\nselect count(*) from t;\n#+end_src\n",
+        "point": 43,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+name: tbl\n| n |\n|---|\n| 1 |\n|---|\n| 2 |\n\n#+begin_src sqlite :var data=tbl :hlines yes :colnames no\ncreate table t(n);\n.mode csv\n.import $data t\nselect count(*) from t;\n#+end_src\n\n#+RESULTS:\n: 3\n",
+      "visible": "#+name: tbl\n| n |\n|---|\n| 1 |\n|---|\n| 2 |\n\n#+begin_src sqlite :var data=tbl :hlines yes :colnames no\ncreate table t(n);\n.mode csv\n.import $data t\nselect count(*) from t;\n#+end_src\n\n#+RESULTS:\n: 3\n",
+      "point": 43,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "prologue-epilogue",
+      "input": {
+        "text": "#+begin_src sqlite :prologue create table t(a); :epilogue select count(*) from t;\ninsert into t values (1), (2);\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite :prologue create table t(a); :epilogue select count(*) from t;\ninsert into t values (1), (2);\n#+end_src\n\n#+RESULTS:\n: 2\n",
+      "visible": "#+begin_src sqlite :prologue create table t(a); :epilogue select count(*) from t;\ninsert into t values (1), (2);\n#+end_src\n\n#+RESULTS:\n: 2\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "db-file",
+      "input": {
+        "text": "#+begin_src sqlite :db empty.db\ncreate temp table t(a);\ninsert into t values (1), (2);\nselect sum(a) from t;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "files": {
+          "empty.db": "",
+          "notes.org": "#+begin_src sqlite :db empty.db\ncreate temp table t(a);\ninsert into t values (1), (2);\nselect sum(a) from t;\n#+end_src\n"
+        },
+        "find": "notes.org",
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite :db empty.db\ncreate temp table t(a);\ninsert into t values (1), (2);\nselect sum(a) from t;\n#+end_src\n\n#+RESULTS:\n: 3\n",
+      "visible": "#+begin_src sqlite :db empty.db\ncreate temp table t(a);\ninsert into t values (1), (2);\nselect sum(a) from t;\n#+end_src\n\n#+RESULTS:\n: 3\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null,
+      "files": {
+        "empty.db": "",
+        "notes.org": "#+begin_src sqlite :db empty.db\ncreate temp table t(a);\ninsert into t values (1), (2);\nselect sum(a) from t;\n#+end_src\n"
+      }
+    },
+    {
+      "name": "db-memory",
+      "input": {
+        "text": "#+begin_src sqlite :db :memory:\nselect 5;\n#+end_src\n",
+        "point": 0,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+begin_src sqlite :db :memory:\nselect 5;\n#+end_src\n\n#+RESULTS:\n: 5\n",
+      "visible": "#+begin_src sqlite :db :memory:\nselect 5;\n#+end_src\n\n#+RESULTS:\n: 5\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "call-line",
+      "input": {
+        "text": "#+name: q\n#+begin_src sqlite :var n=1\nselect $n + 1;\n#+end_src\n\n#+CALL: q(n=41)\n",
+        "point": 64,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "#+name: q\n#+begin_src sqlite :var n=1\nselect $n + 1;\n#+end_src\n\n#+CALL: q(n=41)\n\n#+RESULTS:\n: 42\n",
+      "visible": "#+name: q\n#+begin_src sqlite :var n=1\nselect $n + 1;\n#+end_src\n\n#+CALL: q(n=41)\n\n#+RESULTS:\n: 42\n",
+      "point": 64,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "inline-src",
+      "input": {
+        "text": "Inline src_sqlite{select 3 * 3;} here.\n",
+        "point": 7,
+        "keys": "C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false
+        }
+      },
+      "text": "Inline src_sqlite{select 3 * 3;} {{{results(=9=)}}} here.\n",
+      "visible": "Inline src_sqlite{select 3 * 3;} {{{results(=9=)}}} here.\n",
+      "point": 7,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "export-results",
+      "input": {
+        "text": "#+OPTIONS: toc:nil author:nil title:nil timestamp:nil\n#+begin_src sqlite :exports results :colnames yes\nselect 1 as a, 2 as b;\n#+end_src\n",
+        "point": 54,
+        "keys": "",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [
+          "org-org-export-as-org"
+        ],
+        "platform": null,
+        "today": "2026-11-27 10:00",
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false,
+          "org-export-copy-to-kill-ring": false,
+          "user-full-name": "E. Xample",
+          "user-mail-address": "e@example.com",
+          "org-ascii-charset": "'ascii"
+        }
+      },
+      "text": "#+options: toc:nil author:nil title:nil timestamp:nil\n#+results: \n| a | b |\n|---+---|\n| 1 | 2 |\n",
+      "visible": "#+options: toc:nil author:nil title:nil timestamp:nil\n#+results: \n| a | b |\n|---+---|\n| 1 | 2 |\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "export-both",
+      "input": {
+        "text": "#+OPTIONS: toc:nil author:nil title:nil timestamp:nil\n#+begin_src sqlite :exports both\nselect 'x';\n#+end_src\n",
+        "point": 54,
+        "keys": "",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [
+          "org-ascii-export-as-ascii"
+        ],
+        "platform": null,
+        "today": "2026-11-27 10:00",
+        "globals": {
+          "org-babel-load-languages": [
+            [
+              "'sqlite",
+              true
+            ]
+          ],
+          "org-confirm-babel-evaluate": false,
+          "org-export-copy-to-kill-ring": false,
+          "user-full-name": "E. Xample",
+          "user-mail-address": "e@example.com",
+          "org-ascii-charset": "'ascii"
+        }
+      },
+      "text": ",----\n| select 'x';\n`----\n\n,----\n| x\n`----\n",
+      "visible": ",----\n| select 'x';\n`----\n\n,----\n| x\n`----\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    }
+  ]
+}
