@@ -9,6 +9,7 @@
 
 import { assq, babelEval, babelRead, fillTemplate, getVars, resultCond } from "ob-core";
 import { convertRegion, parseRow } from "org-table";
+import { truthy } from "subr";
 
 e8.defineVariable({ name: "org-babel-default-header-args:sqlite", doc: "The header arguments sqlite blocks have unless they say otherwise.", value: [] });
 e8.defineVariable({ name: "org-babel-sqlite3-command", doc: "The program SQLite blocks run in.", value: "sqlite3" });
@@ -35,24 +36,31 @@ export function tableToCsv(table: e8.Value[]): string {
 /**
  * BODY with each $NAME replaced by its variable's value, as
  * org-babel-sql-expand-vars does for SQLite: a table or a list by the
- * name of a CSV file holding it, anything else as it is written.
+ * name of a CSV file holding it, anything else as it is written. $NAME
+ * is a regexp, matched as case-fold-search says, as replace-regexp-in-string
+ * matches it. The CSV files made are added to FILES.
  */
-export function expandVars(body: string, vars: [string, e8.Value][]): string {
+export function expandVars(body: string, vars: [string, e8.Value][], files: string[] = []): string {
   let out = body;
+  const caseFold = truthy(e8.variable("case-fold-search"));
   for (const [name, value] of vars) {
     let text: string;
-    if (Array.isArray(value) || value === null || value === undefined) text = e8.makeTempFile("sql-data-", { text: tableToCsv((value ?? []) as e8.Value[]) });
-    else text = typeof value === "string" ? value : e8.prin1ToString(value);
-    out = out.split(`$${name}`).join(text);
+    if (Array.isArray(value) || value === null || value === undefined) {
+      text = e8.makeTempFile("sql-data-", { text: tableToCsv((value ?? []) as e8.Value[]) });
+      files.push(text);
+    } else text = typeof value === "string" ? value : e8.prin1ToString(value);
+    // Org's regexp is "$NAME", its $ literal as it does not end it; a name
+    // is a word, with nothing in it a regexp reads otherwise.
+    out = out.replace(new RegExp(`\\$${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, caseFold ? "gi" : "g"), () => text);
   }
   return out;
 }
 
-/** A block's SQL between its :prologue and :epilogue, its variables replaced, as org-babel-expand-body:sqlite. */
-export function expandBody(body: string, params: e8.Value): string {
+/** A block's SQL between its :prologue and :epilogue, its variables replaced, as org-babel-expand-body:sqlite; the CSV files made added to FILES. */
+export function expandBody(body: string, params: e8.Value, files: string[] = []): string {
   const pro = assq(params, ":prologue");
   const epi = assq(params, ":epilogue");
-  return [pro === undefined || pro === null ? "" : String(pro), expandVars(body, getVars(params)), epi === undefined || epi === null ? "" : String(epi)].join("\n");
+  return [pro === undefined || pro === null ? "" : String(pro), expandVars(body, getVars(params), files), epi === undefined || epi === null ? "" : String(epi)].join("\n");
 }
 
 /** The options of sqlite3's that header arguments of the same name pass on. */
@@ -111,15 +119,23 @@ export function executeSqlite(body: string, params: e8.Value): e8.Value {
     ["csv", formatted ? "" : "-csv"],
     ["db", db ?? ""],
   ]);
-  const output = babelEval(command, expandBody(body, params));
-  return resultCond(resultParams, output, () => {
-    if (output === "") return "";
-    const table = readTable(output, !formatted);
+  // The CSV files of tables deleted after, as E8 has no org-babel-temporary-directory to clean up at exit.
+  const files: string[] = [];
+  let output: string;
+  try {
+    output = babelEval(command, expandBody(body, params, files));
+  } finally {
+    for (const f of files) if (e8.fileExistsP(f)) e8.deleteFile(f);
+  }
+  const text = output;
+  return resultCond(resultParams, text, () => {
+    if (text === "") return "";
+    const table = readTable(text, !formatted);
     // Its first row as column names, as org-babel-sqlite-offset-colnames.
     return tableOrScalar(headersP ? [table[0], "hline", ...table.slice(1)] : table);
   });
 }
 
 e8.defun("org-babel-execute:sqlite", executeSqlite);
-e8.defun("org-babel-expand-body:sqlite", expandBody);
+e8.defun("org-babel-expand-body:sqlite", (body: string, params: e8.Value) => expandBody(body, params));
 e8.defun("org-babel-prep-session:sqlite", () => e8.signal("error", "SQLite sessions not yet implemented"));

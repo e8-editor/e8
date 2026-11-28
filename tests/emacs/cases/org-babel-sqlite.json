@@ -576,6 +576,42 @@
   }
  },
  {
+  "name": "var-name-case-folded",
+  "text": "#+begin_src sqlite :var id=3\nselect $ID * 2, '$Id';\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
+  "name": "var-table-name-case-folded",
+  "text": "#+name: tbl\n| 1 |\n| 2 |\n\n#+begin_src sqlite :var data=tbl\ncreate table t(n);\n.mode csv\n.import $DATA t\nselect sum(n) from t;\n#+end_src\n",
+  "point": 25,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'sqlite",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false
+  }
+ },
+ {
   "name": "var-table",
   "text": "#+name: tbl\n| 1 | a   |\n| 2 | b,c |\n\n#+begin_src sqlite :var data=tbl\ncreate table t(n, s);\n.mode csv\n.import $data t\nselect s, n * 10 from t;\n#+end_src\n",
   "point": 37,

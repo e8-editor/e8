@@ -1618,6 +1618,24 @@ export function babelEval(command: string, query: string): string {
   }
 }
 
+// --- Sessions, as ob-comint.el ------------------------------------------------
+
+/** Whether BUFFER is there with its program running, as org-babel-comint-buffer-livep. */
+export function comintBufferLiveP(buffer: string): boolean {
+  if (e8.getBuffer(buffer) === undefined) return false;
+  const p = e8.getBufferProcess(buffer);
+  return p !== undefined && e8.processLiveP(p);
+}
+
+/**
+ * Asks, while an agent acts, the user's approval of running CODE in a
+ * session's program, WHERE, as starting a program asks it: an error until
+ * it is given, before anything is sent to it.
+ */
+export function approveSessionCode(where: string, code: string): void {
+  e8.checkPermission(`run in ${where}: ${code.trim()}`);
+}
+
 e8.defineKey("org-mode-map", "C-c C-v e", executeMaybe);
 e8.defineKey("org-mode-map", "C-c C-v C-e", executeMaybe);
 

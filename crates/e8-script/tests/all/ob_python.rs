@@ -175,6 +175,65 @@ fn preparing_a_session_assigns_the_variables_at_its_prompt() {
 }
 
 #[test]
+fn a_session_whose_python_died_starts_a_new_one_with_babel_s_setup() {
+    let (mut ed, s) = org("#+begin_src python :session zzpy6\nx = 1\nx\n#+end_src\n\n#+begin_src python :session zzpy6\n'x' in globals()\n#+end_src\n");
+    ed.press("C-c C-c").unwrap();
+    assert!(text(&ed).contains("#+RESULTS:\n: 1\n"));
+    s.eval_expression(&mut ed, r#"(() => { const p = e8.getBufferProcess("*zzpy6*"); e8.deleteProcess(p); while (e8.processLiveP(p)) e8.acceptProcessOutput(undefined, 0.05); })()"#)
+        .unwrap();
+    let at = text(&ed).rfind("#+begin_src").unwrap();
+    let chars = text(&ed)[..at].chars().count();
+    ed.window_buffer_mut().set_point(chars);
+    ed.press("C-c C-c").unwrap();
+    // A new Python, which has no x, as Emacs's run-python starts one.
+    assert_eq!(
+        text(&ed),
+        "#+begin_src python :session zzpy6\nx = 1\nx\n#+end_src\n\n#+RESULTS:\n: 1\n\n#+begin_src python :session zzpy6\n'x' in globals()\n#+end_src\n\n#+RESULTS:\n: False\n"
+    );
+}
+
+#[test]
+fn a_plot_is_linked_not_read() {
+    // A stand-in for matplotlib's figure, writing bytes that are no text, as a PNG's are.
+    let dir = tempfile::tempdir().unwrap();
+    let plot = dir.path().join("plot.png");
+    let plot2 = dir.path().join("plot2.png");
+    let figure = "class F:\n    def savefig(self, f):\n        open(f, 'wb').write(bytes([0xff, 0xfe, 0x00, 0x89]))\n";
+    let text0 = format!(
+        "#+begin_src python :results value graphics file :file {}\n{figure}return F()\n#+end_src\n\n\
+         #+begin_src python :session zzpy7 :results value graphics file :file {}\n{figure}F()\n#+end_src\n",
+        plot.display(),
+        plot2.display()
+    );
+    let (mut ed, _s) = org(&text0);
+    run_each(&mut ed);
+    assert_eq!(
+        text(&ed),
+        format!(
+            "#+begin_src python :results value graphics file :file {p}\n{figure}return F()\n#+end_src\n\n#+RESULTS:\n[[file:{p}]]\n\n\
+             #+begin_src python :session zzpy7 :results value graphics file :file {p2}\n{figure}F()\n#+end_src\n\n#+RESULTS:\n[[file:{p2}]]\n",
+            p = plot.display(),
+            p2 = plot2.display()
+        )
+    );
+    assert_eq!(std::fs::read(&plot).unwrap(), [0xff, 0xfe, 0x00, 0x89]);
+    assert_eq!(std::fs::read(&plot2).unwrap(), [0xff, 0xfe, 0x00, 0x89]);
+}
+
+#[test]
+fn a_sqlite_table_s_csv_file_is_deleted_after_the_run() {
+    let dir = tempfile::tempdir().unwrap();
+    let (mut ed, _s) = org(
+        "#+name: tbl\n| 1 |\n| 2 |\n\n#+begin_src sqlite :var data=tbl\ncreate table t(n);\n.mode csv\n.import $data t\nselect sum(n) from t;\n#+end_src\n",
+    );
+    ed.set_variable("temporary-file-directory", Value::Str(format!("{}/", dir.path().display())));
+    run_each(&mut ed);
+    assert!(text(&ed).ends_with("#+RESULTS:\n: 3\n"), "{}\n{:?}", text(&ed), ed.echo());
+    let left: Vec<_> = std::fs::read_dir(dir.path()).unwrap().map(|e| e.unwrap().file_name()).collect();
+    assert!(left.is_empty(), "{left:?}");
+}
+
+#[test]
 fn a_failing_sqlite_block_shows_its_error_and_keeps_what_it_printed() {
     let (mut ed, _s) = org("#+begin_src sqlite\nselect 1;\nselect * from nosuch;\n#+end_src\n");
     ed.press("C-c C-c").unwrap();

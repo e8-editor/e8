@@ -12,7 +12,20 @@
 // setup python.el gives it, __PYTHON_EL_eval and the echo turned off.
 // Loaded when a Python block first runs (ob-core.ts).
 
-import { assq, babelEval, expandBodyGeneric, getVars, pickName, reassembleTable, resultCond, stringToNumber } from "ob-core";
+import {
+  approveSessionCode,
+  assq,
+  babelEval,
+  babelRead,
+  comintBufferLiveP,
+  expandBodyGeneric,
+  getVars,
+  pairs,
+  pickName,
+  reassembleTable,
+  resultCond,
+  stringToNumber,
+} from "ob-core";
 import { makeComintInBuffer, sendInput } from "comint";
 import { executableFind } from "subr";
 
@@ -154,7 +167,13 @@ function readAtom(token: string): Datum {
   return n !== undefined ? n : new Sym(token);
 }
 
-/** One Lisp datum read from TEXT at START, as `read' reads Babel's data: lists, strings, numbers and symbols. Its value and where it ends. */
+/**
+ * One Lisp datum read from TEXT at START, as `read' reads Babel's data:
+ * lists, strings, numbers and symbols. Its value and where it ends. Not
+ * e8.readFromString, which reads 2.0 as the number 2, where Babel keeps
+ * the text Lisp prints, and a symbol as its name, where None must stay
+ * apart from the string 'None' until org-babel-python-None-to is applied.
+ */
 function readDatum(text: string, start: number): [Datum, number] {
   let i = start;
   for (;;) {
@@ -200,9 +219,7 @@ function readDatum(text: string, start: number): [Datum, number] {
  * Emacs's reading fails, which keeps the text.
  */
 function readEscaped(cell: string): Datum | undefined {
-  if (cell.trim() === "") return cell;
-  const n = stringToNumber(cell);
-  if (n !== undefined) return n;
+  // None of these is a number or blank, so org-babel-read's earlier branches never take them.
   if (cell.startsWith("'")) {
     try {
       return readDatum(cell, 1)[0];
@@ -211,15 +228,8 @@ function readEscaped(cell: string): Datum | undefined {
     }
   }
   if (/^[(`[]/.test(cell) || cell === "*this*") return undefined;
-  if (/^\s*"[\s\S]*"\s*$/.test(cell)) {
-    try {
-      const [v, end] = e8.readFromString(cell);
-      if (typeof v === "string" && cell.slice(end).trim() === "") return v;
-    } catch {
-      // Not one string.
-    }
-  }
-  return cell;
+  // Blank, a number or one string, as org-babel-read with Lisp inhibited reads them.
+  return babelRead(cell, true);
 }
 
 /** Python's literal as Lisp data, as org-babel-script-escape reads it, or the text itself where it is none. */
@@ -375,7 +385,11 @@ export function shiftRight(body: string, count = 4): string {
     .join("\n");
 }
 
-/** A file's text, as org-babel-eval-read-file reads it. */
+/**
+ * A file's text, as org-babel-eval-read-file reads it. Not a plot's, which
+ * is no text: Org reads it and then puts a link to the file in its place,
+ * so with :results graphics nothing is read.
+ */
 const readFile = (file: string): string => (e8.fileExistsP(file) ? e8.readTextFile(file) : "");
 
 /**
@@ -392,7 +406,7 @@ function evaluateExternal(body: string, resultType: string, rp: string[], preamb
     const resultsFile = graphicsFile ?? e8.makeTempFile("python-");
     try {
       babelEval(command, `${pre}${DEF_FORMAT_VALUE}\ndef main():\n${shiftRight(body)}\n\n__org_babel_python_format_value(main(), '${resultsFile}', ${varToPython(rp)})`);
-      raw = readFile(resultsFile);
+      raw = graphicsFile === undefined ? readFile(resultsFile) : "";
     } finally {
       if (graphicsFile === undefined && e8.fileExistsP(resultsFile)) e8.deleteFile(resultsFile);
     }
@@ -432,9 +446,6 @@ e8.defun("org-babel-execute:python", executePython);
 e8.defun("org-babel-variable-assignments:python", variableAssignments);
 
 // --- Sessions, as ob-python.el runs them through python.el -------------------
-
-const pairs = (v: e8.Value | undefined): [string, string][] =>
-  Array.isArray(v) ? (v as e8.Value[]).filter((p) => Array.isArray(p) && p.length >= 2).map((p) => [String((p as e8.Value[])[0]), String((p as e8.Value[])[1])]) : [];
 
 /** The buffer recorded for SESSION, as org-babel-python-session-buffer. */
 const sessionBuffer = (session: string): string | undefined => pairs(e8.variable("org-babel-python-buffers")).find(([k]) => k === session)?.[1];
@@ -501,13 +512,6 @@ const EVAL_FILE_SETUP_CODE = `def __PYTHON_EL_eval_file(filename, tempname, dele
     if delete and tempname:
         os.remove(tempname)
     return __PYTHON_EL_eval(source, filename)`;
-
-/** Whether BUFFER has a Python running, as comint-check-proc. */
-function live(buffer: string): boolean {
-  if (e8.getBuffer(buffer) === undefined) return false;
-  const p = e8.getBufferProcess(buffer);
-  return p !== undefined && e8.processLiveP(p);
-}
 
 /** The process of BUFFER, or an error if it has stopped. */
 function processOf(buffer: string): e8.Process {
@@ -611,6 +615,9 @@ function runPython(buffer: string): void {
   e8.withCurrentBuffer(buffer, () => {
     e8.makeLocalVariable("comint-prompt-regexp");
     e8.setVariable("comint-prompt-regexp", "^\\(?:>>> \\|\\.\\.\\. \\)");
+    // A new Python has had no setup, though the buffer's last one had: run-python's
+    // inferior-python-mode kills the buffer's locals, which comint-mode, kept, does not.
+    e8.setVariable("org-babel-python--initialized", false);
   });
 }
 
@@ -636,7 +643,7 @@ function initiateSessionByKey(session: string | undefined): string {
   const key = session ?? ":default";
   const buffer = sessionBufferName(key);
   e8.saveWindowExcursion(() => {
-    if (!live(buffer)) runPython(buffer);
+    if (!comintBufferLiveP(buffer)) runPython(buffer);
     if (!e8.bufferLocalValue("org-babel-python--initialized", buffer)) setupSession(buffer);
   });
   e8.setVariable("org-babel-python-buffers", [[key, buffer], ...pairs(e8.variable("org-babel-python-buffers")).filter(([k]) => k !== key)]);
@@ -650,7 +657,7 @@ export function initiateSession(session: string | undefined): string | undefined
 }
 
 /** Asks, while an agent acts, the user's approval of running CODE in BUFFER's Python, before anything is sent. */
-const approve = (buffer: string, code: string): void => e8.checkPermission(`run in the Python of ${buffer}: ${code.trim()}`);
+const approve = (buffer: string, code: string): void => approveSessionCode(`the Python of ${buffer}`, code);
 
 /**
  * Runs BODY in SESSION's Python, as org-babel-python-send-string: in a
@@ -663,14 +670,17 @@ function sendToSession(buffer: string, body: string): string {
   const collect = (text: e8.Value) => {
     output += String(text).replace(/\r\n/g, "\n");
   };
+  // The indicator is a regexp, as string-match finds it, in the session's buffer's case-fold-search.
+  const caseFold = Boolean(e8.withCurrentBuffer(buffer, () => e8.variable("case-fold-search")));
+  const found = (text: string): number | undefined => e8.stringMatch(eoe, text, { caseFold });
   e8.withCurrentBuffer(buffer, () => e8.addHook("comint-output-filter-functions", collect, { local: true }));
   try {
     sendString(buffer, `try:\n${shiftRight(body, 4)}\nexcept:\n    raise\nfinally:\n    print('${eoe}')`);
-    waitFor(buffer, () => output, (text) => text.includes(eoe));
+    waitFor(buffer, () => output, (text) => found(text) !== undefined);
   } finally {
     if (e8.bufferLiveP(e8.getBuffer(buffer))) e8.withCurrentBuffer(buffer, () => e8.removeHook("comint-output-filter-functions", collect, { local: true }));
   }
-  return output.slice(0, output.indexOf(eoe)).replace(/[ \f\t\n\r\v]+$/, "");
+  return output.slice(0, found(output)).replace(/[ \f\t\n\r\v]+$/, "");
 }
 
 /**
@@ -688,7 +698,7 @@ function evaluateSession(buffer: string, body: string, resultType: string, rp: s
       const resultsFile = graphicsFile ?? e8.makeTempFile("python-");
       try {
         sendToSession(buffer, formatSessionValue(source, resultsFile, rp));
-        results = readFile(resultsFile);
+        results = graphicsFile === undefined ? readFile(resultsFile) : "";
       } finally {
         if (graphicsFile === undefined && e8.fileExistsP(resultsFile)) e8.deleteFile(resultsFile);
       }
