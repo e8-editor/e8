@@ -22,6 +22,7 @@ import {
   tagGroups,
   tagsExpandGroup,
   entryBlockedBy,
+  bodyOwners,
   entryEnd,
   headingIndex,
   headings,
@@ -811,6 +812,20 @@ function scanBuffer(): { cat: string; entries: Scanned[] } {
     // Only a scheduled entry can be a habit, so only those have their properties read.
     const habit = plan.scheduled !== undefined ? parseHabit(h) : undefined;
     return { h, done: isDone(h.todo), plan, priority: priorityValue(h), stamps, ranges, cat: cats[i], logs, ...(habit ? { habit } : {}) };
+  });
+  // With org-inlinetask, what follows an END line, or a task with none, is
+  // the entry the task is in, as org-back-to-heading finds it from there.
+  const owners = bodyOwners(all);
+  owners.forEach((o, i) => {
+    if (o === i || o === undefined) return;
+    const [from, to] = [entries[i], entries[o]];
+    const body = (pos: number) => pos > e8.lineEnd(from.h.line);
+    to.stamps.push(...from.stamps.filter((s) => body(s.pos)).map((s) => ({ ...s, inHeading: false })));
+    to.ranges.push(...from.ranges.filter((r) => body(r.pos)));
+    to.logs.push(...from.logs.filter((l) => l.line > from.h.line));
+    from.stamps = from.stamps.filter((s) => !body(s.pos));
+    from.ranges = from.ranges.filter((r) => !body(r.pos));
+    from.logs = from.logs.filter((l) => l.line === from.h.line);
   });
   // Where org-agenda-skip-function says to go on from, asked at each heading with something for the agenda.
   let skipUntil = -1;
