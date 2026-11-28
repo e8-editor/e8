@@ -563,7 +563,7 @@
  },
  {
   "name": "latex-src-verbatim",
-  "text": "#+OPTIONS: toc:nil author:nil\n* Code\n#+NAME: lst:hello\n#+CAPTION: Hello world\n#+BEGIN_SRC python\nprint(\"hello\")\n#+END_SRC\n\n#+BEGIN_SRC emacs-lisp -n\n(message \"one\")\n(message \"two\") (ref:two)\n#+END_SRC\n\nLine [[(two)]] is the second.\n\n#+BEGIN_SRC c -r -n 10\nint x; (ref:decl)\n#+END_SRC\n\n#+ATTR_LATEX: :options frame=single :float t\n#+BEGIN_SRC sh\nls -l\n#+END_SRC\n\n#+BEGIN_SRC\nno language\n#+END_SRC\n\n#+ATTR_LATEX: :float multicolumn\n#+CAPTION: Wide code\n#+BEGIN_SRC ruby\nputs 1\n#+END_SRC\n\n#+ATTR_LATEX: :environment Verbatim\n#+BEGIN_EXAMPLE\nexample\n#+END_EXAMPLE\n\nInline src_python{x = 1} and src_sh[:exports code]{echo hi} here.\n#+TOC: listings\n",
+  "text": "#+OPTIONS: toc:nil author:nil\n* Code\n#+NAME: lst:hello\n#+CAPTION: Hello world\n#+BEGIN_SRC python\nprint(\"hello\")\n#+END_SRC\n\n#+BEGIN_SRC emacs-lisp -n\n(message \"one\")\n(message \"two\") (ref:two)\n#+END_SRC\n\nLine [[(two)]] is the second.\n\n#+BEGIN_SRC c -r -n 10\nint x; (ref:decl)\n#+END_SRC\n\n#+ATTR_LATEX: :options frame=single :float t\n#+BEGIN_SRC sh\nls -l\n#+END_SRC\n\n#+BEGIN_SRC\nno language\n#+END_SRC\n\n#+ATTR_LATEX: :float multicolumn\n#+CAPTION: Wide code\n#+BEGIN_SRC ruby\nputs 1\n#+END_SRC\n\n#+ATTR_LATEX: :environment Verbatim\n#+BEGIN_EXAMPLE\nexample\n#+END_EXAMPLE\n\nInline src_python[:exports code]{x = 1} and src_sh[:exports code]{echo hi} here.\n#+TOC: listings\n",
   "point": 0,
   "modes": [
    "org-mode"
@@ -583,7 +583,7 @@
  },
  {
   "name": "latex-src-listings",
-  "text": "#+OPTIONS: toc:nil author:nil\n* Code\n#+NAME: lst:hello\n#+CAPTION: Hello world\n#+BEGIN_SRC python\nprint(\"hello\")\n#+END_SRC\n\n#+BEGIN_SRC emacs-lisp -n\n(message \"one\")\n(message \"two\") (ref:two)\n#+END_SRC\n\nLine [[(two)]] is the second.\n\n#+BEGIN_SRC c -r -n 10\nint x; (ref:decl)\n#+END_SRC\n\n#+ATTR_LATEX: :options frame=single :float t\n#+BEGIN_SRC sh\nls -l\n#+END_SRC\n\n#+BEGIN_SRC\nno language\n#+END_SRC\n\n#+ATTR_LATEX: :float multicolumn\n#+CAPTION: Wide code\n#+BEGIN_SRC ruby\nputs 1\n#+END_SRC\n\n#+ATTR_LATEX: :environment Verbatim\n#+BEGIN_EXAMPLE\nexample\n#+END_EXAMPLE\n\nInline src_python{x = 1} and src_sh[:exports code]{echo hi} here.\n#+TOC: listings\n",
+  "text": "#+OPTIONS: toc:nil author:nil\n* Code\n#+NAME: lst:hello\n#+CAPTION: Hello world\n#+BEGIN_SRC python\nprint(\"hello\")\n#+END_SRC\n\n#+BEGIN_SRC emacs-lisp -n\n(message \"one\")\n(message \"two\") (ref:two)\n#+END_SRC\n\nLine [[(two)]] is the second.\n\n#+BEGIN_SRC c -r -n 10\nint x; (ref:decl)\n#+END_SRC\n\n#+ATTR_LATEX: :options frame=single :float t\n#+BEGIN_SRC sh\nls -l\n#+END_SRC\n\n#+BEGIN_SRC\nno language\n#+END_SRC\n\n#+ATTR_LATEX: :float multicolumn\n#+CAPTION: Wide code\n#+BEGIN_SRC ruby\nputs 1\n#+END_SRC\n\n#+ATTR_LATEX: :environment Verbatim\n#+BEGIN_EXAMPLE\nexample\n#+END_EXAMPLE\n\nInline src_python[:exports code]{x = 1} and src_sh[:exports code]{echo hi} here.\n#+TOC: listings\n",
   "point": 0,
   "modes": [
    "org-mode"
@@ -604,7 +604,7 @@
  },
  {
   "name": "latex-src-minted",
-  "text": "#+OPTIONS: toc:nil author:nil\n* Code\n#+NAME: lst:hello\n#+CAPTION: Hello world\n#+BEGIN_SRC python\nprint(\"hello\")\n#+END_SRC\n\n#+BEGIN_SRC emacs-lisp -n\n(message \"one\")\n(message \"two\") (ref:two)\n#+END_SRC\n\nLine [[(two)]] is the second.\n\n#+BEGIN_SRC c -r -n 10\nint x; (ref:decl)\n#+END_SRC\n\n#+ATTR_LATEX: :options frame=single :float t\n#+BEGIN_SRC sh\nls -l\n#+END_SRC\n\n#+BEGIN_SRC\nno language\n#+END_SRC\n\n#+ATTR_LATEX: :float multicolumn\n#+CAPTION: Wide code\n#+BEGIN_SRC ruby\nputs 1\n#+END_SRC\n\n#+ATTR_LATEX: :environment Verbatim\n#+BEGIN_EXAMPLE\nexample\n#+END_EXAMPLE\n\nInline src_python{x = 1} and src_sh[:exports code]{echo hi} here.\n#+TOC: listings\n",
+  "text": "#+OPTIONS: toc:nil author:nil\n* Code\n#+NAME: lst:hello\n#+CAPTION: Hello world\n#+BEGIN_SRC python\nprint(\"hello\")\n#+END_SRC\n\n#+BEGIN_SRC emacs-lisp -n\n(message \"one\")\n(message \"two\") (ref:two)\n#+END_SRC\n\nLine [[(two)]] is the second.\n\n#+BEGIN_SRC c -r -n 10\nint x; (ref:decl)\n#+END_SRC\n\n#+ATTR_LATEX: :options frame=single :float t\n#+BEGIN_SRC sh\nls -l\n#+END_SRC\n\n#+BEGIN_SRC\nno language\n#+END_SRC\n\n#+ATTR_LATEX: :float multicolumn\n#+CAPTION: Wide code\n#+BEGIN_SRC ruby\nputs 1\n#+END_SRC\n\n#+ATTR_LATEX: :environment Verbatim\n#+BEGIN_EXAMPLE\nexample\n#+END_EXAMPLE\n\nInline src_python[:exports code]{x = 1} and src_sh[:exports code]{echo hi} here.\n#+TOC: listings\n",
   "point": 0,
   "modes": [
    "org-mode"
