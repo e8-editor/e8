@@ -2135,6 +2135,101 @@
       "error": null
     },
     {
+      "name": "latex-footnote-separator-nil",
+      "input": {
+        "text": "#+OPTIONS: toc:nil author:nil\nTwo notes[fn:1][fn:2] in a row.\n\n[fn:1] One.\n[fn:2] Two.\n",
+        "point": 0,
+        "keys": "",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [
+          "org-latex-export-as-latex"
+        ],
+        "platform": null,
+        "today": "2026-11-27",
+        "globals": {
+          "org-export-copy-to-kill-ring": false,
+          "user-full-name": "E. Xample",
+          "user-mail-address": "e@example.com",
+          "org-export-timestamp-file": false,
+          "org-export-creator-string": "Org Test",
+          "org-latex-footnote-separator": false
+        }
+      },
+      "text": "% Intended LaTeX compiler: pdflatex\n\\documentclass[11pt]{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{longtable}\n\\usepackage{wrapfig}\n\\usepackage{rotating}\n\\usepackage[normalem]{ulem}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{capt-of}\n\\usepackage{hyperref}\n\\date{\\today}\n\\title{}\n\\hypersetup{\n pdfauthor={E. Xample},\n pdftitle={},\n pdfkeywords={},\n pdfsubject={},\n pdfcreator={Org Test}, \n pdflang={English}}\n\\begin{document}\n\nTwo notes\\footnote{One.}\\footnote{Two.} in a row.\n\\end{document}",
+      "visible": "% Intended LaTeX compiler: pdflatex\n\\documentclass[11pt]{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{longtable}\n\\usepackage{wrapfig}\n\\usepackage{rotating}\n\\usepackage[normalem]{ulem}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{capt-of}\n\\usepackage{hyperref}\n\\date{\\today}\n\\title{}\n\\hypersetup{\n pdfauthor={E. Xample},\n pdftitle={},\n pdfkeywords={},\n pdfsubject={},\n pdfcreator={Org Test}, \n pdflang={English}}\n\\begin{document}\n\nTwo notes\\footnote{One.}\\footnote{Two.} in a row.\n\\end{document}",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "latex-environments-any-case",
+      "input": {
+        "text": "#+OPTIONS: toc:nil author:nil\n#+CAPTION: A figure\n#+NAME: fig\n\\begin{Figure}\nx\n\\end{Figure}\n\n#+NAME: eq\n\\begin{EQUATION}\ny\n\\end{EQUATION}\n\n#+CAPTION: T\n\\begin{Table}\nz\n\\end{Table}\n\nSee [[eq]] and [[fig]].\n",
+        "point": 0,
+        "keys": "",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [
+          "org-latex-export-as-latex"
+        ],
+        "platform": null,
+        "today": "2026-11-27",
+        "globals": {
+          "org-export-copy-to-kill-ring": false,
+          "user-full-name": "E. Xample",
+          "user-mail-address": "e@example.com",
+          "org-export-timestamp-file": false,
+          "org-export-creator-string": "Org Test"
+        }
+      },
+      "text": "% Intended LaTeX compiler: pdflatex\n\\documentclass[11pt]{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{longtable}\n\\usepackage{wrapfig}\n\\usepackage{rotating}\n\\usepackage[normalem]{ulem}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{capt-of}\n\\usepackage{hyperref}\n\\date{\\today}\n\\title{}\n\\hypersetup{\n pdfauthor={E. Xample},\n pdftitle={},\n pdfkeywords={},\n pdfsubject={},\n pdfcreator={Org Test}, \n pdflang={English}}\n\\begin{document}\n\n\\begin{Figure}\nx\n\\caption{\\label{org0000001}A figure}\n\\end{Figure}\n\n\\begin{EQUATION}\n\\label{eq:org0000002}\ny\n\\end{EQUATION}\n\n\\begin{Table}\nz\n\\caption{T}\n\\end{Table}\n\nSee \\ref{eq:org0000002} and \\ref{org0000001}.\n\\end{document}",
+      "visible": "% Intended LaTeX compiler: pdflatex\n\\documentclass[11pt]{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{longtable}\n\\usepackage{wrapfig}\n\\usepackage{rotating}\n\\usepackage[normalem]{ulem}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{capt-of}\n\\usepackage{hyperref}\n\\date{\\today}\n\\title{}\n\\hypersetup{\n pdfauthor={E. Xample},\n pdftitle={},\n pdfkeywords={},\n pdfsubject={},\n pdfcreator={Org Test}, \n pdflang={English}}\n\\begin{document}\n\n\\begin{Figure}\nx\n\\caption{\\label{org0000001}A figure}\n\\end{Figure}\n\n\\begin{EQUATION}\n\\label{eq:org0000002}\ny\n\\end{EQUATION}\n\n\\begin{Table}\nz\n\\caption{T}\n\\end{Table}\n\nSee \\ref{eq:org0000002} and \\ref{org0000001}.\n\\end{document}",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "latex-verb-separator-any-case",
+      "input": {
+        "text": "#+OPTIONS: toc:nil author:nil\nCode src_sh[:exports code]{echo ~,./?;':\"|!@#%^&-_=+A} here.\n",
+        "point": 0,
+        "keys": "",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [
+          "org-latex-export-as-latex"
+        ],
+        "platform": null,
+        "today": "2026-11-27",
+        "globals": {
+          "org-export-copy-to-kill-ring": false,
+          "user-full-name": "E. Xample",
+          "user-mail-address": "e@example.com",
+          "org-export-timestamp-file": false,
+          "org-export-creator-string": "Org Test",
+          "org-latex-src-block-backend": "'listings"
+        }
+      },
+      "text": "% Intended LaTeX compiler: pdflatex\n\\documentclass[11pt]{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{longtable}\n\\usepackage{wrapfig}\n\\usepackage{rotating}\n\\usepackage[normalem]{ulem}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{capt-of}\n\\usepackage{hyperref}\n\\date{\\today}\n\\title{}\n\\hypersetup{\n pdfauthor={E. Xample},\n pdftitle={},\n pdfkeywords={},\n pdfsubject={},\n pdfcreator={Org Test}, \n pdflang={English}}\n\\begin{document}\n\nCode \\lstinline[language=sh]becho ~,./?;':\"|!@#%^&-_=+Ab here.\n\\end{document}",
+      "visible": "% Intended LaTeX compiler: pdflatex\n\\documentclass[11pt]{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{longtable}\n\\usepackage{wrapfig}\n\\usepackage{rotating}\n\\usepackage[normalem]{ulem}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{capt-of}\n\\usepackage{hyperref}\n\\date{\\today}\n\\title{}\n\\hypersetup{\n pdfauthor={E. Xample},\n pdftitle={},\n pdfkeywords={},\n pdfsubject={},\n pdfcreator={Org Test}, \n pdflang={English}}\n\\begin{document}\n\nCode \\lstinline[language=sh]becho ~,./?;':\"|!@#%^&-_=+Ab here.\n\\end{document}",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
       "name": "latex-headline-levels-unnumbered",
       "input": {
         "text": "#+OPTIONS: toc:nil author:nil H:1 num:nil\n* One\n** Two [x]\n** Three\ntext\n* Four\n",

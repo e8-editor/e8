@@ -15,10 +15,14 @@ import { EXPORT_PARAMS } from "org-loaddefs";
 import { publishOrgTo } from "ox-publish";
 import { type Heading, headingIndex, headings, toggleTag } from "org";
 import { entryDelete, entryGet, entryPutHere } from "org-list";
-import { lineAt } from "org-macs";
+import { fillTemplate } from "ob-core";
+import { formatSpec, lineAt } from "org-macs";
 import {
   type Info,
   createBackend,
+  extPlistOf,
+  format as fmt,
+  nw,
   customProtocolMaybe,
   data,
   defineDerivedBackend,
@@ -46,15 +50,12 @@ import {
 import {
   authorLine,
   compile,
-  extPlistOf,
-  fmt,
-  formatSpec,
   generateEngravedPreamble,
   insertCompiler,
+  latexModeMaybe,
   item as latexItem,
   latexFormatSpec,
   makePreamble,
-  nw,
   openFile,
   parentElement,
   publishToPdf,
@@ -136,7 +137,7 @@ function elementHasOverlayP(element: Datum): string | undefined {
 function getLabel(headline: Node, info: Info): string {
   const opt = headline.p.BEAMER_OPT;
   if (typeof opt === "string") {
-    const m = /(?:^|,)label=(.*?)(?:$|,)/m.exec(opt);
+    const m = /(?:^|,)label=(.*?)(?:$|,)/im.exec(opt);
     if (m) return /^\{.*\}$/.test(m[1]) ? m[1].slice(1, -1) : m[1];
   }
   if (nonNil(info["latex-prefer-user-labels"]) && headline.p.CUSTOM_ID) return headline.p.CUSTOM_ID;
@@ -174,7 +175,7 @@ function formatFrame(headline: Node, contents: string | undefined, info: Info): 
   const fragilep = nonNil(mapFirst(headline, VERBATIM_ELEMENTS, (x) => x, mapOpts(info)));
   const c = contents ?? "";
   let frame = "frame";
-  if (fragilep && (c.includes("\\begin{frame}") || c.includes("\\end{frame}"))) frame = String(varValue("org-beamer-frame-environment"));
+  if (fragilep && /\\(?:begin|end)\{frame\}/i.test(c)) frame = String(varValue("org-beamer-frame-environment"));
   if (frame !== "frame") info["beamer-define-frame"] = true;
   const action: string | undefined = headline.p.BEAMER_ACT;
   const actionString = !action ? "" : /^\[.*\]$/.test(action) ? normalizeArgument(action, "defaction") : normalizeArgument(action, "action");
@@ -185,7 +186,7 @@ function formatFrame(headline: Node, contents: string | undefined, info: Info): 
   ].filter(nw);
   const fragile = fragilep && !options.includes("fragile") ? ["fragile"] : [];
   const label =
-    !options.includes("allowframebreaks") && !options.some((s) => /^label=/.test(s))
+    !options.includes("allowframebreaks") && !options.some((s) => /^label=/i.test(s))
       ? (() => {
           const l = getLabel(headline, info);
           return [l.includes(":") ? `label={${l}}` : `label=${l}`];
@@ -202,12 +203,6 @@ function formatFrame(headline: Node, contents: string | undefined, info: Info): 
     (!fragilep ? c : c.replace(/^\n*/, "$& ")) +
     `\\end{${frame}}`
   );
-}
-
-/** The template of an environment, filled, as org-fill-template does. */
-function fillTemplate(template: string, alist: [string, string][]): string {
-  for (const [key, value] of [...alist].sort((a, b) => b[0].length - a[0].length)) template = template.split("%" + key).join(value ?? "");
-  return template;
 }
 
 /** A heading as a block or a column, as org-beamer--format-block. */
@@ -320,9 +315,9 @@ function link(l: Node, contents: string | undefined, info: Info): string | undef
   const latexLink = withBackend("latex", l, contents, info) ?? "";
   const parent = parentElement(l);
   const overlay = parent ? readAttribute("attr_beamer", parent, ":overlay") : undefined;
-  const hyper = /^\\hyperref\[(.*?)\]/.exec(latexLink);
+  const hyper = /^\\hyperref\[(.*?)\]/i.exec(latexLink);
   if (hyper) return `\\hyperlink${elementHasOverlayP(l) ?? ""}{${hyper[1]}}` + latexLink.slice(hyper[0].length);
-  const inc = /\\include(graphics|svg)([[{]?)/.exec(latexLink);
+  const inc = /\\include(graphics|svg)([[{]?)/i.exec(latexLink);
   if (inc) return latexLink.slice(0, inc.index) + `\\include${inc[1]}${overlay ?? ""}${inc[2]}` + latexLink.slice(inc.index + inc[0].length);
   return latexLink;
 }
@@ -472,10 +467,6 @@ function allowedPropertyValues(prop: string): string[] | undefined {
 e8.addHook("org-property-allowed-value-functions", ((p: string) => allowedPropertyValues(p)) as any);
 
 // --- Commands -----------------------------------------------------------------------------------
-
-function latexModeMaybe(): void {
-  if (e8.fboundp("latex-mode")) e8.call("latex-mode" as any);
-}
 
 export function exportAsLatex(_async?: unknown, subtreep?: unknown, visibleOnly?: unknown, bodyOnly?: unknown, extPlist?: unknown): string {
   return toBuffer("beamer", "*Org BEAMER Export*", flag(subtreep), flag(visibleOnly), flag(bodyOnly), extPlistOf(extPlist), latexModeMaybe);

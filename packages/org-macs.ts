@@ -1,6 +1,8 @@
 // What Org's files share, after Org's org-macs.el: markers placed by
 // Org's own rules when it replaces text, and the edits that keep them.
 
+import { shellQuoteArgument } from "dired-aux";
+import { fileRelativeName } from "files";
 import { eraseBuffer } from "subr";
 import { fitWindowToBuffer, popToBuffer, windowFullWidthP } from "window";
 
@@ -252,3 +254,79 @@ export function orgPopToBufferSplit(buffer: string): void {
 export function orgFitWindowToBuffer(window: e8.Window = e8.selectedWindow()): void {
   if (windowFullWidthP(window)) fitWindowToBuffer(window);
 }
+
+/** A template filled from a spec, as format-spec: %% a percent, %X the spec's X, with flags, width and precision; an X not in it is an error. */
+export function formatSpec(template: string, spec: { [k: string]: string }): string {
+  return template.replace(/%(?:%|([-0 ^_<>]*)(\d*)(?:\.(\d+))?([A-Za-z]))/g, (_m, flags: string | undefined, width: string, precision: string | undefined, c: string | undefined) => {
+    if (c === undefined) return "%";
+    if (!(c in spec)) e8.signal("error", `Invalid format character: \`%${c}'`);
+    let v = spec[c] ?? "";
+    if (precision !== undefined) v = v.slice(0, parseInt(precision, 10));
+    if (flags?.includes("^")) v = v.toUpperCase();
+    if (flags?.includes("_")) v = v.toLowerCase();
+    const w = parseInt(width || "0", 10);
+    if (v.length < w) v = flags?.includes("-") ? v.padEnd(w) : v.padStart(w, flags?.includes("0") ? "0" : " ");
+    return v;
+  });
+}
+
+// Compiling a file with a program, as org-compile-file: LaTeX's PDFs, and
+// anything else Org makes from a file.
+
+/** Whether a value names or is a function. */
+const functionP = (v: unknown): boolean => typeof v === "function" || (typeof v === "string" && v !== "" && e8.fboundp(v)) || (typeof v === "symbol" && e8.fboundp(e8.symbolName(v)));
+
+/** A file's modification time, its name relative to default-directory, or undefined. */
+const mtime = (file: string): number | undefined => e8.fileAttributes(e8.expandFileName(file))?.modified;
+
+const defaultDirectory = () => String(e8.variable("default-directory") ?? "./");
+
+/** The commands that compile a file, as org-compile-file-commands: a function, or each shell command with %b, %f, %F, %o, %O and SPEC's escapes filled. */
+export function compileFileCommands(source: string, process: any, ext: string, spec: { [k: string]: string } = {}, errMsg?: string): any[] {
+  const base = e8.fileNameNondirectory(source).replace(/\.[^.]*$/, "");
+  const pwd = e8.fileTruename(defaultDirectory());
+  const absname = e8.expandFileName(source, pwd);
+  const relname = e8.fileNameAbsoluteP(source) ? fileRelativeName(source, pwd) : source;
+  const relpath = e8.fileNameDirectory(relname) ?? "./";
+  const output = absname.replace(/\.[^./]*$/, "") + "." + ext;
+  if (functionP(process)) return [process];
+  if (Array.isArray(process) && process.length) {
+    const full = { ...spec, b: shellQuoteArgument(base), f: shellQuoteArgument(relname), F: shellQuoteArgument(absname), o: shellQuoteArgument(relpath), O: shellQuoteArgument(output) };
+    return process.map((command: any) => formatSpec(String(command), full));
+  }
+  return e8.signal("error", `No valid command to process "${source}"${typeof errMsg === "string" ? ".  " + errMsg : ""}`);
+}
+
+/** Run a shell command, its output at the end of a buffer, as shell-command does with a buffer: through call-process, so an agent asks first. */
+function shellCommand(command: string, logBuf?: string): void {
+  const shell = String(e8.variable("shell-file-name") || "/bin/sh");
+  const switchArg = String(e8.variable("shell-command-switch") || "-c");
+  if (logBuf) e8.withCurrentBuffer(logBuf, () => e8.gotoChar(e8.pointMax()));
+  e8.callProcess(shell, null, logBuf ?? null, false, switchArg, command);
+}
+
+/** Compile SOURCE with PROCESS, as org-compile-file: returns the file it made, SOURCE's name with EXT, or fails with ERR-MSG. */
+export function orgCompileFile(source: string, process: any, ext: string, errMsg?: string, logBuf?: string, spec?: { [k: string]: string }): string {
+  const commands = compileFileCommands(source, process, ext, spec, errMsg);
+  const output = source.replace(/\.[^./]*$/, "") + "." + ext;
+  const relname = e8.fileNameAbsoluteP(source) ? fileRelativeName(source, e8.fileTruename(defaultDirectory())) : source;
+  if (logBuf) e8.getBufferCreate(logBuf);
+  const time = mtime(output);
+  e8.saveWindowExcursion(() => {
+    for (const command of commands) {
+      if (typeof command === "string" && !functionP(command)) shellCommand(command, logBuf);
+      else if (typeof command === "function") command(shellQuoteArgument(relname));
+      else e8.funcall(typeof command === "symbol" ? e8.symbolName(command) : String(command), shellQuoteArgument(relname));
+    }
+  });
+  const after = mtime(output);
+  if (after === undefined || (time !== undefined && !(after > time))) {
+    const msg = errMsg !== undefined && /\S/.test(errMsg) ? "  " + errMsg.replace(/^[ \t\n\r]+|[ \t\n\r]+$/g, "") : errMsg === undefined ? "nil" : errMsg;
+    e8.signal("error", `File "${output}" wasn't produced${msg}`);
+  }
+  return output;
+}
+
+e8.defun("org-compile-file", (source: string, process: any, ext: string, errMsg?: string, logBuf?: string, spec?: any) =>
+  orgCompileFile(source, process, ext, errMsg ?? undefined, logBuf ?? undefined, Array.isArray(spec) ? Object.fromEntries(spec.map((e: any) => [String(e[0]), String(e[1])])) : spec ?? undefined),
+);

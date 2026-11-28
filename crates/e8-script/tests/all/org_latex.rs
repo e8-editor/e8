@@ -220,6 +220,28 @@ fn a_project_publishes_to_latex() {
 }
 
 #[test]
+fn a_project_publishes_to_pdf_compiled_beside_its_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().canonicalize().unwrap();
+    std::fs::write(root.join("page.org"), "#+TITLE: Page\n#+OPTIONS: toc:nil\nBody.\n").unwrap();
+    let (mut ed, s) = editor();
+    ed.set_variable("org-publish-timestamp-directory", Value::Str(format!("{}/ts/", root.display())));
+    // The compiler says where it runs, as pdflatex finds a document's images from there.
+    fake_compiler(&mut ed, &s, "This is pdfTeX, Version 3.14\\n");
+    s.eval_expression(&mut ed, "e8.setVariable(\"org-latex-pdf-process\", [\"pwd > %b.cwd; cp %f %b.pdf\"])").unwrap();
+    s.eval_expression(
+        &mut ed,
+        &format!(
+            "(e8.setVariable(\"org-publish-project-alist\", [[\"pdf\", \":base-directory\", \"{0}/\", \":publishing-directory\", \"{0}/out/\", \":publishing-function\", \"org-latex-publish-to-pdf\"]]), e8.call(\"org-publish\", \"pdf\", true))",
+            root.display()
+        ),
+    )
+    .unwrap();
+    assert!(root.join("out/page.pdf").exists());
+    assert_eq!(std::fs::read_to_string(root.join("page.cwd")).unwrap().trim_end(), root.display().to_string());
+}
+
+#[test]
 fn a_region_is_converted_to_latex_in_place() {
     let (mut ed, _s) = org("Before.\n*bold* and /it/\n- a\n- b\nAfter.\n");
     ed.window_buffer_mut().set_point(8);
@@ -266,4 +288,89 @@ fn a_class_s_sectioning_can_be_a_function() {
         + &hypersetup("")
         + "\\begin{document}\n\n\\chapter{A}\n\\label{sec:org0000002}\n\\section*{B}\n\\label{sec:org0000001}\ntext\n\\end{document}";
     assert_eq!(text(&ed), expected);
+}
+
+/// A PDF "made" by a shell command that writes LOG as a TeX run's output
+/// and copies the .tex file, so no TeX installation is needed.
+fn fake_compiler(ed: &mut Editor, s: &Scripting, log: &str) {
+    ed.set_variable("shell-file-name", Value::Str("/bin/sh".into()));
+    s.eval_expression(ed, &format!("e8.setVariable(\"org-latex-pdf-process\", [{:?}])", format!("printf '{log}'; cp %f %b.pdf"))).unwrap();
+}
+
+fn exists(dir: &tempfile::TempDir, name: &str) -> bool {
+    dir.path().join(name).exists()
+}
+
+#[test]
+fn no_log_file_extensions_delete_nothing() {
+    let (dir, mut ed, s) = visit("paper.org", "#+OPTIONS: toc:nil\nText.\n");
+    std::fs::write(dir.path().join("paper.log"), "old log\n").unwrap();
+    std::fs::write(dir.path().join("mypaper.bib"), "@book{x}\n").unwrap();
+    fake_compiler(&mut ed, &s, "This is pdfTeX, Version 3.14\\n");
+    ed.set_variable("org-latex-remove-logfiles", Value::Bool(true));
+    // Org's (regexp-opt nil) matches no file, so none goes.
+    s.eval_expression(&mut ed, "e8.setVariable(\"org-latex-logfiles-extensions\", [])").unwrap();
+    ed.call("org-latex-export-to-pdf", vec![]).unwrap();
+    for name in ["paper.org", "paper.tex", "paper.pdf", "paper.log", "mypaper.bib"] {
+        assert!(exists(&dir, name), "{name} was deleted");
+    }
+    // With Org's extensions, only the log goes.
+    s.eval_expression(&mut ed, "e8.setVariable(\"org-latex-logfiles-extensions\", [\"aux\", \"log\"])").unwrap();
+    ed.call("org-latex-export-to-pdf", vec![]).unwrap();
+    assert!(!exists(&dir, "paper.log"));
+    for name in ["paper.org", "paper.tex", "paper.pdf", "mypaper.bib"] {
+        assert!(exists(&dir, name), "{name} was deleted");
+    }
+}
+
+#[test]
+fn warnings_are_looked_for_after_a_unicode_error_as_org_does() {
+    let (_dir, mut ed, s) = visit("paper.org", "#+OPTIONS: toc:nil\nText.\n");
+    // A Unicode error alone is no warning: Org looks for them after its line.
+    fake_compiler(&mut ed, &s, "This is pdfTeX, Version 3.14\\n! Package inputenc Error: Unicode character x\\n");
+    ed.call("org-latex-export-to-pdf", vec![]).unwrap();
+    assert!(ed.messages().iter().any(|m| m == "PDF file produced."), "{:?}", ed.messages());
+    // Another error is one.
+    fake_compiler(&mut ed, &s, "This is pdfTeX, Version 3.14\\n! Undefined control sequence.\\n");
+    ed.call("org-latex-export-to-pdf", vec![]).unwrap();
+    let warnings = s.eval_expression(&mut ed, "e8.withCurrentBuffer('*Warnings*', () => e8.bufferText(e8.pointMin(), e8.pointMax()))").unwrap();
+    assert!(warnings.contains("PDF file produced with errors."), "{warnings}");
+}
+
+#[test]
+fn a_file_name_beyond_the_basic_plane_is_quoted_for_the_shell_whole() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().canonicalize().unwrap();
+    std::fs::write(root.join("notes📄.txt"), "x\n").unwrap();
+    std::fs::write(root.join("here.org"), "").unwrap();
+    let (mut ed, s) = editor();
+    // In a buffer whose directory is that one, as a command run from it is.
+    ed.call("find-file", vec![e8_core::Arg::Str(root.join("here.org").display().to_string())]).unwrap();
+    ed.set_variable("shell-file-name", Value::Str("/bin/sh".into()));
+    let out = s.eval_expression(&mut ed, "e8.funcall(\"org-compile-file\", \"notes📄.txt\", [\"cp %f %b.out\"], \"out\")").unwrap();
+    assert_eq!(out, "\"notes📄.out\"");
+    assert_eq!(std::fs::read_to_string(root.join("notes📄.out")).unwrap(), "x\n");
+}
+
+#[test]
+fn a_long_source_block_exports_with_listings() {
+    // More lines than an engine passes as arguments to one call.
+    let code: String = (0..150_000).map(|i| format!("x{i}\n")).collect();
+    let (mut ed, s) = org(&format!("#+OPTIONS: toc:nil author:nil\n#+BEGIN_SRC sh\n{code}#+END_SRC\n"));
+    // Babel's own reading of the block (ob-core's blockBody) is not LaTeX's to test.
+    ed.set_variable("org-export-use-babel", Value::Bool(false));
+    s.eval_expression(&mut ed, "e8.setVariable(\"org-latex-src-block-backend\", e8.intern(\"listings\"))").unwrap();
+    ed.call("org-latex-export-as-latex", vec![]).unwrap();
+    let t = text(&ed);
+    assert!(t.contains("\\begin{lstlisting}[language=sh,numbers=none]\nx0\nx1\n"), "{}", &t[..t.len().min(2000)]);
+    assert!(t.contains("x149999\n\\end{lstlisting}"));
+}
+
+#[test]
+fn a_backend_that_will_not_load_leaves_the_others_in_the_dispatcher() {
+    let (mut ed, s) = org("#+OPTIONS: toc:nil author:nil\n* One\n");
+    s.eval_expression(&mut ed, "e8.setVariable(\"org-export-backends\", [e8.intern(\"ascii\"), e8.intern(\"nosuch\")])").unwrap();
+    ed.press("C-c C-e t A").unwrap();
+    assert_eq!(ed.window_buffer().name, "*Org ASCII Export*");
+    assert!(ed.messages().iter().any(|m| m.starts_with("Cannot load the nosuch export backend")), "{:?}", ed.messages());
 }

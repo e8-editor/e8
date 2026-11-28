@@ -17,12 +17,21 @@ import { EXPORT_PARAMS } from "org-loaddefs";
 import { browseUrl } from "browse-url";
 import { displayWarning } from "warnings";
 import { executableFind } from "subr";
-import { fileRelativeName } from "files";
 import { publishAttachment, publishOrgTo } from "ox-publish";
+import { shellQuoteArgument } from "dired-aux";
+import { capitalizeWords } from "oc";
+import { formatSpec, orgCompileFile } from "org-macs";
 import {
   type Backend,
   type Info,
   activateSmartQuotes,
+  assoc,
+  callFunction,
+  extPlistOf,
+  format as fmt,
+  lispString as str,
+  nw,
+  replaceRegionBy,
   createBackend,
   customProtocolMaybe,
   data,
@@ -42,7 +51,6 @@ import {
   getFootnoteNumber,
   getLoc,
   getNextElement,
-  getNextElements,
   getPreviousElement,
   getReference,
   getRelativeLevel,
@@ -62,7 +70,6 @@ import {
   resolveIdLink,
   resolveRadioLink,
   snippetBackend,
-  stringAs,
   tableCellAlignment,
   tableCellBorders,
   tableDimensions,
@@ -82,58 +89,14 @@ const defvar = (name: string, value: e8.Value, doc: string) => e8.defineVariable
 
 // --- Helpers -------------------------------------------------------------------------
 
-/** Whether a string has a character that is not blank, as org-string-nw-p. */
-export const nw = (s: unknown): s is string => typeof s === "string" && /\S/.test(s);
-
 /** The text with blanks around it removed, as org-trim; with `keepLead`, the first line's indentation kept. */
 export function trim(s: string, keepLead = false): string {
   return (keepLead ? s.replace(/^(?:[ \t]*\n)+/, "") : s.replace(/^[ \t\n\r]+/, "")).replace(/[ \t\n\r]+$/, "");
 }
 
-/** A value as Lisp's format writes it with %s: nil as "nil". */
-const str = (v: unknown): string => (v === undefined || v === null || v === false ? "nil" : v === true ? "t" : String(v));
-
-/** Format with %s, %d and %c, as Lisp's format, for the templates users set. */
-export function fmt(template: string, ...args: unknown[]): string {
-  let i = 0;
-  return template.replace(/%(-?\d*)([sdc%])/g, (_m, width: string, c: string) => {
-    if (c === "%") return "%";
-    const v = args[i++];
-    const s = c === "c" ? String.fromCodePoint(Number(v)) : c === "d" ? String(Math.trunc(Number(v))) : str(v);
-    const w = parseInt(width || "0", 10);
-    return w < 0 ? s.padEnd(-w) : s.padStart(w);
-  });
-}
-
-/** A template filled from a spec, as format-spec: %% a percent, %X the spec's X, with flags, width and precision. */
-export function formatSpec(template: string, spec: { [k: string]: string }): string {
-  return template.replace(/%(?:%|([-0 ^_<>]*)(\d*)(?:\.(\d+))?([A-Za-z]))/g, (m, flags: string | undefined, width: string, precision: string | undefined, c: string | undefined) => {
-    if (c === undefined) return "%";
-    if (!(c in spec)) e8.signal("error", `Invalid format character: \`%${c}'`);
-    let v = spec[c] ?? "";
-    if (precision !== undefined) v = v.slice(0, parseInt(precision, 10));
-    if (flags?.includes("^")) v = v.toUpperCase();
-    if (flags?.includes("_")) v = v.toLowerCase();
-    const w = parseInt(width || "0", 10);
-    if (v.length < w) v = flags?.includes("-") ? v.padEnd(w) : v.padStart(w, flags?.includes("0") ? "0" : " ");
-    void m;
-    return v;
-  });
-}
-
-/** The entry of an alist whose key is `key`. */
-const assoc = (list: any, key: unknown): any[] | undefined => (Array.isArray(list) ? list.find((e: any) => Array.isArray(e) && e[0] === key) : undefined);
 
 /** Whether a value names or is a function. */
 const functionP = (v: unknown): boolean => typeof v === "function" || (typeof v === "string" && v !== "" && e8.fboundp(v)) || (typeof v === "symbol" && e8.fboundp(e8.symbolName(v)));
-
-/** Call a function a variable holds: E8's own default directly, else what it names or is. */
-export function callFunction(fn: any, defaults: { [name: string]: (...args: any[]) => any }, ...args: any[]): any {
-  if (typeof fn === "function") return fn(...args);
-  const name = typeof fn === "symbol" ? e8.symbolName(fn) : String(fn);
-  if (defaults[name]) return defaults[name](...args);
-  return e8.funcall(name, ...args);
-}
 
 /** Remove PRE and POST around a string, when it has both, as org-unbracket-string. */
 export function unbracket(pre: string, post: string, s: string | undefined): string | undefined {
@@ -164,14 +127,6 @@ export function splitString(s: string, separators: RegExp = /[ \f\t\n\r\v]+/): s
 /** The text with its blank lines removed, as org-remove-blank-lines. */
 const removeBlankLines = (s: string) => s.replace(/\n(?:\s*\n)+/g, "\n");
 
-/** A word for the shell, as shell-quote-argument: each character that is not plain gets a backslash. */
-export function shellQuoteArgument(arg: string): string {
-  if (arg === "") return "''";
-  return arg.replace(/[^-0-9a-zA-Z_./\n]/g, "\\$&").replace(/\n/g, "'\n'");
-}
-
-/** A string with each word capitalized, as Lisp's capitalize. */
-const capitalize = (s: string) => s.replace(/[\p{L}\p{N}]+/gu, (w) => w[0].toUpperCase() + w.slice(1).toLowerCase());
 
 /** The element a datum is in, as org-element-parent-element: the closest ancestor that is not an object. */
 export function parentElement(d: Datum, parent?: Node): Node | undefined {
@@ -246,7 +201,7 @@ const TABLE_MATRIX_MACROS: [string, string][] = [["bordermatrix", "\\cr"], ["qbo
 
 /** LaTeX's math environments, as org-latex-math-environments-re. */
 export const MATH_ENVIRONMENTS_RE =
-  /^[ \t]*\\begin\{(?:equation|eqnarray|math|displaymath|align|gather|multline|flalign|alignat|xalignat|xxalignat|subequations|dmath|dseries|dgroup|darray|empheq)\*?\}/;
+  /^[ \t]*\\begin\{(?:equation|eqnarray|math|displaymath|align|gather|multline|flalign|alignat|xalignat|xxalignat|subequations|dmath|dseries|dgroup|darray|empheq)\*?\}/i;
 
 const sectioning = (...levels: string[]) => levels.map((l) => [`\\${l}{%s}`, `\\${l}*{%s}`]);
 
@@ -469,7 +424,7 @@ function inputencOf(): string {
 export function guessInputenc(header: string): string {
   let cs = inputencOf();
   cs = assoc(varValue("org-latex-inputenc-alist"), cs)?.[1] ?? cs;
-  return header.replace(/\\usepackage\[(AUTO)\]\{inputenc\}/g, (m) => m.replace("AUTO", cs));
+  return header.replace(/(\\usepackage\[)(AUTO)(\]\{inputenc\})/gi, (_m, a: string, _auto: string, b: string) => a + cs + b);
 }
 
 /** Set Babel's language from the LANGUAGE keyword, as org-latex-guess-babel-language. */
@@ -479,7 +434,7 @@ export function guessBabelLanguage(header: string, info: Info): string {
   const language = lang?.babel;
   const iniOnly = lang?.babelIniOnly;
   const iniAlt = lang?.babelIniAlt;
-  const m = /\\usepackage\[(.*)\]\{babel\}/.exec(header);
+  const m = /\\usepackage\[(.*)\]\{babel\}/i.exec(header);
   if (!iniOnly && typeof code === "string" && m) {
     const options = splitString(m[1], /,[ \t]*/);
     const chosen = language !== undefined && options.includes(language) ? options.filter((o) => o !== "AUTO") : options.includes("AUTO") ? options : [...options, language];
@@ -487,20 +442,20 @@ export function guessBabelLanguage(header: string, info: Info): string {
     // A language Org does not know is nil, which mapconcat writes as nothing.
     header = header.slice(0, start) + chosen.map((o) => (o === "AUTO" ? language ?? "" : o ?? "")).join(", ") + header.slice(start + m[1].length);
   }
-  const p = /\\babelprovide\[.*\]\{(.+)\}/.exec(header);
+  const p = /\\babelprovide\[.*\]\{(.+)\}/i.exec(header);
   if (!p || p[1] !== "AUTO") return header;
   const name = iniAlt ?? language ?? iniOnly;
-  return header.replace(/(\\babelprovide\[.*\])(\{)AUTO\}/g, (_m, a: string, b: string) => `${a}${b}${str(name)}}`);
+  return header.replace(/(\\babelprovide\[.*\])(\{)AUTO\}/gi, (_m, a: string, b: string) => `${a}${b}${str(name)}}`);
 }
 
 /** Set Polyglossia's languages from the LANGUAGE keyword, as org-latex-guess-polyglossia-language. */
 export function guessPolyglossiaLanguage(header: string, info: Info): string {
   const language = info["language"];
-  const m = /\\usepackage(?:\[([^\]]+?)\])\{polyglossia\}\n/.exec(header);
+  const m = /\\usepackage(?:\[([^\]]+?)\])\{polyglossia\}\n/i.exec(header);
   if (typeof language !== "string" || !m) return header;
   const options = nw(m[1]) ? m[1] : undefined;
   const languages = options ? [...new Set(splitString(options.replace(/AUTO/g, language), /,[ \t]*/))].reverse() : [];
-  let mainSet = /\\setmainlanguage\{.*?\}/.test(header);
+  let mainSet = /\\setmainlanguage\{.*?\}/i.test(header);
   const lang = languageOf(language);
   const replacement =
     "\\usepackage{polyglossia}\n" +
@@ -559,7 +514,9 @@ export function spliceLatexHeader(tpl: string, defPkg: any[], pkg: any[], snippe
 
 /** A character a string does not hold, for \verb, as org-latex--find-verb-separator. */
 function findVerbSeparator(s: string): string | undefined {
-  for (const c of "~,./?;':\"|!@#%^&-_=+abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ<>()[]{}") if (!s.includes(c)) return c;
+  // Case folded, as Org's string-match is: a letter is used only if neither of its cases is.
+  const folded = s.toLowerCase();
+  for (const c of "~,./?;':\"|!@#%^&-_=+abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ<>()[]{}") if (!folded.includes(c.toLowerCase())) return c;
   return undefined;
 }
 
@@ -646,7 +603,7 @@ export function latexFormatSpec(info: Info): { [k: string]: string } {
     d: data(wrapLatexMathBlock(info["description"], info), info),
     c: str(info["creator"]),
     l: language,
-    L: capitalize(language),
+    L: capitalizeWords(language),
     D: data(getDate(info), info),
   };
 }
@@ -901,24 +858,41 @@ function exampleBlock(b: Node, _c: unknown, info: Info): string | undefined {
   return wrapLabel(b, `\\begin{${environment}}\n${formatCodeDefault(b, info)}\\end{${environment}}`, info);
 }
 
+/** The first two footnote references of each label in the export, which it walks once. */
+function labelledReferences(info: Info): Map<string, Node[]> {
+  let refs: Map<string, Node[]> | undefined = info["latex-labelled-footnote-references"];
+  if (!refs) {
+    const found = new Map<string, Node[]>();
+    map(
+      info["parse-tree"],
+      "footnote-reference",
+      (f) => {
+        const label = property("label", f);
+        if (!label) return undefined;
+        const list = found.get(label) ?? [];
+        if (list.length < 2) list.push(f as Node);
+        found.set(label, list);
+        return undefined;
+      },
+      mapOpts(info),
+    );
+    refs = found;
+    info["latex-labelled-footnote-references"] = refs;
+  }
+  return refs;
+}
+
 function footnoteReference(ref: Node, _c: unknown, info: Info): string {
   const label = ref.p.label;
   const prev = getPreviousElement(ref, info);
-  let out = typeOf(prev) === "footnote-reference" ? str(info["latex-footnote-separator"]) : "";
+  let out = typeOf(prev) === "footnote-reference" ? (nonNil(info["latex-footnote-separator"]) ? String(info["latex-footnote-separator"]) : "") : "";
   if (!footnoteFirstReferenceP(ref, info)) return out + fmt(info["latex-footnote-defined-format"], latexLabel(getFootnoteDefinition(ref, info), info, true));
   const pe = parentElement(ref);
   if (ancestor(ref, ["footnote-reference", "footnote-definition", "table-cell", "verse-block"]) || pe?.type === "item") return out + "\\footnotemark";
   const def = getFootnoteDefinition(ref, info);
   let labelPart = "";
-  if (label) {
-    const other = mapFirst(
-      info["parse-tree"],
-      "footnote-reference",
-      (f) => (f !== ref && property("label", f) === label ? trim(latexLabel(def, info, true, true) ?? "") || undefined : undefined),
-      mapOpts(info),
-    );
-    if (other) labelPart = other;
-  }
+  // A \label only if another reference has the label: two of each label's references, found once for the export.
+  if (label && labelledReferences(info).get(label)?.some((f) => f !== ref)) labelPart = trim(latexLabel(def, info, true, true) ?? "");
   out += fmt(info["latex-default-footnote-command"], trim(data(def as any, info)), labelPart);
   return out + delayedFootnotesDefinitions(def as any, info);
 }
@@ -1165,11 +1139,11 @@ export function keyword(k: Node, _c: unknown, info: Info): string | undefined {
 /** What kind of thing a LaTeX environment is, as org-latex--environment-type. */
 function environmentType(env: Node): string {
   const value = removeIndentation(String(env.p.value));
-  const name = /\\begin\{([A-Za-z0-9*]+)\}/.exec(value)?.[1] ?? "";
+  const name = /\\begin\{([A-Za-z0-9*]+)\}/i.exec(value)?.[1] ?? "";
   if (MATH_ENVIRONMENTS_RE.test(value)) return "math";
-  if (/table|longtable|tabular|tabu|longtabu/.test(name)) return "table";
-  if (name.includes("figure")) return "image";
-  if (/lstlisting|listing|verbatim|minted/.test(name)) return "src-block";
+  if (/table|longtable|tabular|tabu|longtabu/i.test(name)) return "table";
+  if (/figure/i.test(name)) return "image";
+  if (/lstlisting|listing|verbatim|minted/i.test(name)) return "src-block";
   return "special-block";
 }
 
@@ -1269,7 +1243,7 @@ export function inlineImage(link: Node, info: Info): string {
       if (nw(height)) options += ",height=" + height;
     }
     const search: string | undefined = link.p["search-option"];
-    if (search && filetype === "pdf" && /^[0-9]+$/.test(search) && !options.includes("page=")) options += ",page=" + search;
+    if (search && filetype === "pdf" && /^[0-9]+$/.test(search) && !/page=/i.test(options)) options += ",page=" + search;
     imageCode = fmt(
       "\\includegraphics%s{%s}",
       !nw(options) ? "" : options.startsWith(",") ? `[${options.slice(1)}]` : `[${options}]`,
@@ -1411,7 +1385,9 @@ interface SrcArgs {
 /** The code of a block with its labels flushed right, as the listings and minted transcoders lay it out. */
 function codeWithRefs(b: Node, retainLabels: boolean): string {
   const [code, refs] = unravelCode(b);
-  const maxWidth = Math.max(...splitString(code, /\n/).map((l) => e8.stringWidth(l)));
+  // A loop, not Math.max(...), which a block of tens of thousands of lines would pass too many arguments.
+  let maxWidth = -Infinity;
+  for (const l of splitString(code, /\n/)) maxWidth = Math.max(maxWidth, e8.stringWidth(l));
   return formatCode(code, (loc, _n, ref) => loc + (ref ? " ".repeat(maxWidth - loc.length + 6) + `(${ref})` : ""), undefined, retainLabels ? refs : []);
 }
 
@@ -1844,19 +1820,8 @@ defineBackend("latex", LATEX_TRANSCODERS, {
 // --- Commands ----------------------------------------------------------------------------
 
 /** The buffer's mode for LaTeX, if E8 has one. */
-function latexModeMaybe(): void {
+export function latexModeMaybe(): void {
   if (e8.fboundp("latex-mode")) e8.call("latex-mode" as any);
-}
-
-/** An export command's ext-plist argument as an object: nothing when it was not given. */
-export function extPlistOf(v: unknown): Info {
-  if (v && typeof v === "object" && !Array.isArray(v)) return v as Info;
-  if (Array.isArray(v)) {
-    const out: Info = {};
-    for (let i = 0; i + 1 < v.length; i += 2) out[(typeof v[i] === "symbol" ? e8.symbolName(v[i]) : String(v[i])).replace(/^:/, "")] = v[i + 1];
-    return out;
-  }
-  return {};
 }
 
 /** Open a file, as org-open-file does a PDF: with the program the system opens it with. */
@@ -1876,64 +1841,7 @@ export function exportToPdf(_async?: unknown, subtreep?: unknown, visibleOnly?: 
   return toFile("latex", outputFileName(".tex", flag(subtreep)), flag(subtreep), flag(visibleOnly), flag(bodyOnly), extPlistOf(extPlist), (f) => compile(f));
 }
 
-/** Replace the active region, as Org text, by its export, as org-export-replace-region-by. */
-export function replaceRegionBy(backend: string): void {
-  const mark = e8.mark();
-  if (mark === undefined || !e8.regionActive()) e8.userError("No active region to replace");
-  const from = Math.min(e8.point(), mark!);
-  const to = Math.max(e8.point(), mark!);
-  const text = e8.deleteRegion(from, to);
-  e8.gotoChar(from);
-  e8.insert(stringAs(text, backend, true));
-}
-
 // Compiling.
-
-/** A file's modification time, its name relative to default-directory, or undefined. */
-const mtime = (file: string): number | undefined => e8.fileAttributes(e8.expandFileName(file))?.modified;
-
-/** The commands that compile a file, as org-compile-file-commands. */
-export function compileFileCommands(source: string, process: any, ext: string, spec: { [k: string]: string } = {}, errMsg?: string): any[] {
-  const base = e8.fileNameNondirectory(source).replace(/\.[^.]*$/, "");
-  const pwd = e8.fileTruename(String(e8.variable("default-directory") ?? "./"));
-  const absname = e8.expandFileName(source, pwd);
-  const relname = e8.fileNameAbsoluteP(source) ? fileRelativeName(source, pwd) : source;
-  const relpath = e8.fileNameDirectory(relname) ?? "./";
-  const output = absname.replace(/\.[^./]*$/, "") + "." + ext;
-  if (functionP(process)) return [process];
-  if (Array.isArray(process) && process.length) {
-    const full = { ...spec, b: shellQuoteArgument(base), f: shellQuoteArgument(relname), F: shellQuoteArgument(absname), o: shellQuoteArgument(relpath), O: shellQuoteArgument(output) };
-    return process.map((command: any) => formatSpec(String(command), full));
-  }
-  return e8.signal("error", `No valid command to process "${source}"${typeof errMsg === "string" ? ".  " + errMsg : ""}`);
-}
-
-/** Run a shell command, its output at the end of a buffer, as shell-command does with a buffer. */
-function shellCommand(command: string, logBuf?: string): void {
-  const shell = String(e8.variable("shell-file-name") || "/bin/sh");
-  const switchArg = String(e8.variable("shell-command-switch") || "-c");
-  if (logBuf) e8.withCurrentBuffer(logBuf, () => e8.gotoChar(e8.pointMax()));
-  e8.callProcess(shell, null, logBuf ?? null, false, switchArg, command);
-}
-
-/** Compile a file with a process, as org-compile-file: returns the file made, or fails. */
-export function orgCompileFile(source: string, process: any, ext: string, errMsg?: string, logBuf?: string, spec?: { [k: string]: string }): string {
-  const commands = compileFileCommands(source, process, ext, spec, errMsg);
-  const output = source.replace(/\.[^./]*$/, "") + "." + ext;
-  const relname = e8.fileNameAbsoluteP(source) ? fileRelativeName(source, e8.fileTruename(String(e8.variable("default-directory") ?? "./"))) : source;
-  if (logBuf) e8.getBufferCreate(logBuf);
-  const time = mtime(output);
-  e8.saveWindowExcursion(() => {
-    for (const command of commands) {
-      if (typeof command === "string" && !functionP(command)) shellCommand(command, logBuf);
-      else callFunction(command, {}, shellQuoteArgument(relname));
-    }
-  });
-  const after = mtime(output);
-  if (after === undefined || (time !== undefined && !(after > time)))
-    e8.signal("error", `File "${output}" wasn't produced${nw(errMsg) ? "  " + trim(errMsg) : str(errMsg)}`);
-  return output;
-}
 
 const LOG_BUFFER = "*Org PDF LaTeX Output*";
 
@@ -1950,7 +1858,7 @@ export function compile(texfile: string, snippet = false): string {
       const text = e8.bufferText();
       const lines = text.split("\n");
       const firstTwo = lines.slice(0, 2).join("\n");
-      const m = /(?:lua|pdf|xe)latex/.exec(firstTwo);
+      const m = /(?:lua|pdf|xe)latex/i.exec(firstTwo);
       if (!m) return undefined;
       const lineStart = firstTwo.lastIndexOf("\n", m.index) + 1;
       return firstTwo[lineStart] === "%" ? m[0] : undefined;
@@ -1984,9 +1892,13 @@ function compilePostprocess(outfile: string, logBuf: string | undefined, snippet
   if (nonNil(varValue("org-latex-remove-logfiles"))) {
     const dir = e8.expandFileName(e8.fileNameDirectory(outfile) ?? String(e8.variable("default-directory") ?? "./"));
     const base = e8.fileNameNondirectory(outfile).replace(/\.[^.]*$/, "");
-    const exts = (varValue("org-latex-logfiles-extensions") as string[]) || [];
-    const re = new RegExp(escapeRegExp(base) + "(?:\\.[0-9]+)?\\.(?:" + exts.map(escapeRegExp).join("|") + ")");
-    for (const f of e8.directoryFiles(dir, { full: true, nosort: true })) if (re.test(e8.fileNameNondirectory(f)) && e8.fileAttributes(f)?.type === "file") e8.deleteFile(f);
+    const given = varValue("org-latex-logfiles-extensions");
+    const exts: string[] = Array.isArray(given) ? given.map(String).filter((x) => x !== "") : [];
+    // No extensions match no file, as Org's (regexp-opt nil) matches nothing: an empty group would match every file.
+    if (exts.length > 0) {
+      const re = new RegExp(escapeRegExp(base) + "(?:\\.[0-9]+)?\\.(?:" + exts.map(escapeRegExp).join("|") + ")");
+      for (const f of e8.directoryFiles(dir, { full: true, nosort: true })) if (re.test(e8.fileNameNondirectory(f)) && e8.fileAttributes(f)?.type === "file") e8.deleteFile(f);
+    }
   }
   const warnings = logBuf ? collectWarnings(logBuf) : undefined;
   const text = "PDF file produced" + (warnings === "error" ? " with errors." : warnings ? " with warnings: " + warnings : ".");
@@ -2004,8 +1916,10 @@ function collectWarnings(buffer: string): string | undefined {
   const rest = text.slice(start);
   const err = /^!(.+)/m.exec(rest);
   if (err && !/Unicode character/.test(err[1])) return "error";
+  // From after a Unicode error's line, where Org's search for it left point, else from the run's start.
+  const from = err ? rest.slice(err.index + err[0].length) : rest;
   let warnings = "";
-  for (const [re, message] of (varValue("org-latex-known-warnings") as [string, string][]) || []) if (e8.stringMatch(re, rest, { caseFold: true }) !== undefined) warnings += " " + message;
+  for (const [re, message] of (varValue("org-latex-known-warnings") as [string, string][]) || []) if (e8.stringMatch(re, from, { caseFold: true }) !== undefined) warnings += " " + message;
   return nw(trim(warnings)) ? trim(warnings) : undefined;
 }
 
@@ -2049,9 +1963,6 @@ e8.defineCommand({
 });
 
 e8.defun("org-latex-compile", (texfile: string, snippet?: unknown) => compile(texfile, nonNil(snippet)));
-e8.defun("org-compile-file", (source: string, process: any, ext: string, errMsg?: string, logBuf?: string, spec?: any) =>
-  orgCompileFile(source, process, ext, errMsg, logBuf ?? undefined, Array.isArray(spec) ? Object.fromEntries(spec.map((e: any) => [String(e[0]), String(e[1])])) : spec ?? undefined),
-);
 e8.defun("org-latex-make-preamble", (info: Info, tpl?: string, snippet?: unknown) => makePreamble(info, tpl ?? undefined, nonNil(snippet)));
 e8.defun("org-splice-latex-header", (tpl: string, defPkg: any[], pkg: any[], snippetsP?: unknown, extra?: string) =>
   spliceLatexHeader(tpl, Array.isArray(defPkg) ? defPkg : [], Array.isArray(pkg) ? pkg : [], nonNil(snippetsP), extra ?? undefined),
@@ -2063,8 +1974,20 @@ e8.defun("org-latex-publish-to-latex", (plist: e8.Value[], filename: string, pub
 
 /** Publish an Org file to PDF, through LaTeX beside it, as org-latex-publish-to-pdf; returns the PDF's copy. */
 export function publishToPdf(backend: string, plist: e8.Value[], filename: string, pubDir: string): string {
-  const dir = e8.fileNameDirectory(filename) ?? "./";
-  const pdf = e8.letBind({ "default-directory": dir }, () => compile(publishOrgTo(backend, filename, ".tex", plist, dir)));
+  const dir = e8.fileNameDirectory(e8.expandFileName(filename)) ?? "./";
+  // Compiled in the file's directory, so its links to other files are found, as Org binds default-directory:
+  // from a buffer whose own directory that is, as the compiler runs in the current buffer's.
+  const name = e8.generateNewBufferName(" *Org LaTeX publish*");
+  e8.getBufferCreate(name);
+  let pdf: string;
+  try {
+    pdf = e8.withCurrentBuffer(name, () => {
+      e8.setVariable("default-directory", dir);
+      return compile(publishOrgTo(backend, filename, ".tex", plist, dir));
+    });
+  } finally {
+    e8.call("kill-buffer", name);
+  }
   return publishAttachment(plist, pdf, pubDir);
 }
 e8.defun("org-latex-publish-to-pdf", (plist: e8.Value[], filename: string, pubDir: string) => publishToPdf("latex", plist, filename, pubDir));

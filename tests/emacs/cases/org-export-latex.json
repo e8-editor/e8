@@ -1415,6 +1415,68 @@
   "today": "2026-11-27"
  },
  {
+  "name": "latex-footnote-separator-nil",
+  "text": "#+OPTIONS: toc:nil author:nil\nTwo notes[fn:1][fn:2] in a row.\n\n[fn:1] One.\n[fn:2] Two.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-latex-footnote-separator": false
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-environments-any-case",
+  "text": "#+OPTIONS: toc:nil author:nil\n#+CAPTION: A figure\n#+NAME: fig\n\\begin{Figure}\nx\n\\end{Figure}\n\n#+NAME: eq\n\\begin{EQUATION}\ny\n\\end{EQUATION}\n\n#+CAPTION: T\n\\begin{Table}\nz\n\\end{Table}\n\nSee [[eq]] and [[fig]].\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-verb-separator-any-case",
+  "text": "#+OPTIONS: toc:nil author:nil\nCode src_sh[:exports code]{echo ~,./?;':\"|!@#%^&-_=+A} here.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-latex-src-block-backend": "'listings"
+  },
+  "today": "2026-11-27"
+ },
+ {
   "name": "latex-headline-levels-unnumbered",
   "text": "#+OPTIONS: toc:nil author:nil H:1 num:nil\n* One\n** Two [x]\n** Three\ntext\n* Four\n",
   "point": 0,

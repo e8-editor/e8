@@ -38,7 +38,7 @@ const keptMark = (variable: string) => (from: string): string | undefined => {
 /** A word for the shell, as shell-quote-argument: each character that is not plain gets a backslash. */
 export function shellQuoteArgument(arg: string): string {
   if (arg === "") return "''";
-  return arg.replace(/[^-0-9a-zA-Z_./\n]/g, "\\$&").replace(/\n/g, "'\n'");
+  return arg.replace(/[^-0-9a-zA-Z_./\n]/gu, "\\$&").replace(/\n/g, "'\n'");
 }
 
 // Links.
