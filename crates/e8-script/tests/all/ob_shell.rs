@@ -106,6 +106,33 @@ fn an_agent_needs_approval_to_type_code_into_a_running_session() {
     assert_eq!(buffer_text(&ed, "zzp"), shell, "nothing was typed into the shell");
 }
 
+/// Input typed after the session's prompt and not sent is set aside while a
+/// block runs and put back after, at the process mark, as
+/// org-babel-comint-with-output does; the shell's earlier text stays.
+#[test]
+fn input_typed_in_a_session_is_kept_while_a_block_runs() {
+    let (mut ed, _s) = org(
+        "#+begin_src sh :session zzd :results output\necho first\n#+end_src\n\n#+begin_src sh :session zzd :results output\necho second\n#+end_src\n",
+    );
+    ed.press("C-c C-c").unwrap();
+    assert!(text(&ed).contains("#+RESULTS:\n: first\n"));
+    let org_buffer = ed.window_buffer().name.clone();
+    ed.call("switch-to-buffer", vec![Arg::Str("zzd".into())]).unwrap();
+    ed.press("M->").unwrap();
+    ed.type_text("half typed");
+    let before = buffer_text(&ed, "zzd");
+    ed.call("switch-to-buffer", vec![Arg::Str(org_buffer)]).unwrap();
+    let at = text(&ed).rfind("#+begin_src").unwrap();
+    let chars = text(&ed)[..at].chars().count();
+    ed.window_buffer_mut().set_point(chars);
+    ed.press("C-c C-c").unwrap();
+    assert!(text(&ed).ends_with("echo second\n#+end_src\n\n#+RESULTS:\n: second\n"), "{}", text(&ed));
+    let after = buffer_text(&ed, "zzd");
+    let kept = before.strip_suffix("half typed").unwrap();
+    assert!(after.starts_with(kept), "the shell's earlier text stays: {after:?}");
+    assert!(after.ends_with("half typed"), "the typed input is put back at the end: {after:?}");
+}
+
 #[test]
 fn session_code_stays_out_of_the_shell_s_history() {
     let (mut ed, _s) = org("#+begin_src sh :session zzh :results output\necho remembered\n#+end_src\n");

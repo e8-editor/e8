@@ -18,7 +18,7 @@ import {
   refResolve,
   resultCond,
 } from "ob-core";
-import { sendInput } from "comint";
+import { processMark, sendInput } from "comint";
 import { startShell } from "shell";
 import { truthy } from "subr";
 
@@ -269,7 +269,7 @@ function approve(session: string, code: string): void {
 function inputCommand(buffer: string, cmd: string): void {
   e8.withCurrentBuffer(buffer, () =>
     e8.saveExcursion(() => {
-      e8.gotoChar(e8.processMark(e8.getBufferProcess(buffer)!) ?? e8.pointMax());
+      e8.gotoChar(processMark(e8.getBufferProcess(buffer)!));
       e8.insert(cmd);
     }),
   );
@@ -319,7 +319,7 @@ function sessionEvaluate(session: string, body: string): string {
   let dangling = "";
   e8.withCurrentBuffer(session, () =>
     e8.saveExcursion(() => {
-      const mark = e8.processMark(process) ?? e8.pointMax();
+      const mark = processMark(process);
       dangling = e8.bufferSubstringNoProperties(mark, e8.pointMax());
       e8.deleteRegion(mark, e8.pointMax());
       e8.gotoChar(mark);
@@ -332,7 +332,7 @@ function sessionEvaluate(session: string, body: string): string {
   } finally {
     e8.withCurrentBuffer(session, () =>
       e8.saveExcursion(() => {
-        e8.gotoChar(e8.processMark(process) ?? e8.pointMax());
+        e8.gotoChar(processMark(process));
         e8.insert(dangling);
       }),
     );
@@ -370,7 +370,7 @@ export function loadSession(session: string, body: string, params: e8.Value): st
     const buffer = prepSession(session, params);
     if (buffer !== undefined)
       e8.withCurrentBuffer(buffer, () => {
-        e8.gotoChar(e8.processMark(e8.getBufferProcess(buffer)!) ?? e8.pointMax());
+        e8.gotoChar(processMark(e8.getBufferProcess(buffer)!));
         e8.insert(body.replace(/[ \f\t\n\r\v]+$/, ""));
       });
     return buffer;

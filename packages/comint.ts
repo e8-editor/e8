@@ -97,7 +97,8 @@ function bufferProcess(): e8.Process {
   return p;
 }
 
-const processMark = (p: e8.ProcessLike): number => e8.markerPosition(e8.processMark(p)!)!;
+/** Where a process's output goes, as (marker-position (process-mark PROCESS)). */
+export const processMark = (p: e8.ProcessLike): number => e8.markerPosition(e8.processMark(p)!)!;
 
 const PROMPT_REAR_NONSTICKY = ["field", "inhibit-line-move-field-capture", "read-only", "font-lock-face", "insert-in-front-hooks"];
 
