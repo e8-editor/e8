@@ -1,0 +1,417 @@
+{
+  "emacs_version": "30.2",
+  "system_type": "darwin",
+  "cases": [
+    {
+      "name": "inline-lookup-set-property",
+      "input": {
+        "text": "* A\n:PROPERTIES:\n:COLOR: red\n:END:\n*************** TODO Task\n:PROPERTIES:\n:COLOR: blue\n:END:\n*************** END\nAfter the task.\n",
+        "point": 113,
+        "keys": "C-c C-x p",
+        "require": [
+          "org-inlinetask"
+        ],
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28",
+        "answers": [
+          "COLOR",
+          "green"
+        ]
+      },
+      "text": "* A\n:PROPERTIES:\n:COLOR:    green\n:END:\n*************** TODO Task\n:PROPERTIES:\n:COLOR: blue\n:END:\n*************** END\nAfter the task.\n",
+      "visible": "* A\n:PROPERTIES:\n:COLOR:    green\n:END:\n*************** TODO Task\n:PROPERTIES:\n:COLOR: blue\n:END:\n*************** END\nAfter the task.\n",
+      "point": 118,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "inline-lookup-cookie",
+      "input": {
+        "text": "* A [/]\n** TODO one\n*************** TODO Task\n*************** END\n** DONE two\n",
+        "point": 74,
+        "keys": "C-c #",
+        "require": [
+          "org-inlinetask"
+        ],
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* A [/]\n** TODO one\n*************** TODO Task\n*************** END\n** DONE two\n",
+      "visible": "* A [/]\n** TODO one\n*************** TODO Task\n*************** END\n** DONE two\n",
+      "point": 74,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "inline-lookup-cookie-in-body",
+      "input": {
+        "text": "* A [0/1]\n*************** TODO Task\n*************** END\nbody\n** DONE b\n",
+        "point": 56,
+        "keys": "C-c #",
+        "require": [
+          "org-inlinetask"
+        ],
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* A [0/0]\n*************** TODO Task\n*************** END\nbody\n** DONE b\n",
+      "visible": "* A [0/0]\n*************** TODO Task\n*************** END\nbody\n** DONE b\n",
+      "point": 56,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "inline-lookup-table-property",
+      "input": {
+        "text": "* A\n:PROPERTIES:\n:COLOR: red\n:END:\n*************** TODO Task\n:PROPERTIES:\n:COLOR: blue\n:END:\n*************** END\n| x |\n#+TBLFM: $1=$PROP_COLOR\n",
+        "point": 119,
+        "keys": "C-c C-c",
+        "require": [
+          "org-inlinetask"
+        ],
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* A\n:PROPERTIES:\n:COLOR: red\n:END:\n*************** TODO Task\n:PROPERTIES:\n:COLOR: blue\n:END:\n*************** END\n| red |\n#+TBLFM: $1=$PROP_COLOR\n",
+      "visible": "* A\n:PROPERTIES:\n:COLOR: red\n:END:\n*************** TODO Task\n:PROPERTIES:\n:COLOR: blue\n:END:\n*************** END\n| red |\n#+TBLFM: $1=$PROP_COLOR\n",
+      "point": 121,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "inline-lookup-agenda-timestamp",
+      "input": {
+        "text": "* TODO A\n*************** TODO Task\n*************** END\nMeet <2026-11-28 Sat> after the task.\n* B\n",
+        "point": 55,
+        "keys": "",
+        "require": [
+          "org-inlinetask"
+        ],
+        "modes": [
+          "org-mode"
+        ],
+        "call": [
+          "org-agenda-list"
+        ],
+        "platform": null,
+        "windows": true,
+        "visit": "e8-agenda.org",
+        "today": "2026-11-28",
+        "agenda_files": true,
+        "globals": {
+          "org-agenda-use-time-grid": false,
+          "org-agenda-start-with-follow-mode": false,
+          "org-agenda-restore-windows-after-quit": false
+        }
+      },
+      "text": "Week-agenda (W48):\nMonday     23 November 2026 W48\nTuesday    24 November 2026\nWednesday  25 November 2026\nThursday   26 November 2026\nFriday     27 November 2026\nSaturday   28 November 2026\n  e8-agenda:  END\nSunday     29 November 2026\n",
+      "visible": "Week-agenda (W48):\nMonday     23 November 2026 W48\nTuesday    24 November 2026\nWednesday  25 November 2026\nThursday   26 November 2026\nFriday     27 November 2026\nSaturday   28 November 2026\n  e8-agenda:  END\nSunday     29 November 2026\n",
+      "point": 163,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null,
+      "windows": [
+        {
+          "buffer": "*e8-oracle*",
+          "point": 55,
+          "width": 80,
+          "height": 12,
+          "selected": false
+        },
+        {
+          "buffer": "*Org Agenda*",
+          "point": 163,
+          "width": 80,
+          "height": 12,
+          "selected": true
+        }
+      ]
+    },
+    {
+      "name": "inline-lookup-agenda-todo",
+      "input": {
+        "text": "* TODO A\n*************** TODO Task\n*************** END\nMeet <2026-11-28 Sat> after the task.\n* B\n",
+        "point": 55,
+        "keys": "n t",
+        "require": [
+          "org-inlinetask"
+        ],
+        "modes": [
+          "org-mode"
+        ],
+        "call": [
+          "org-agenda-list"
+        ],
+        "platform": null,
+        "windows": true,
+        "visit": "e8-agenda.org",
+        "today": "2026-11-28",
+        "agenda_files": true,
+        "globals": {
+          "org-agenda-use-time-grid": false,
+          "org-agenda-start-with-follow-mode": false,
+          "org-agenda-restore-windows-after-quit": false
+        }
+      },
+      "text": "Week-agenda (W48):\nMonday     23 November 2026 W48\nTuesday    24 November 2026\nWednesday  25 November 2026\nThursday   26 November 2026\nFriday     27 November 2026\nSaturday   28 November 2026\n  e8-agenda:  DONE A\nSunday     29 November 2026\n",
+      "visible": "Week-agenda (W48):\nMonday     23 November 2026 W48\nTuesday    24 November 2026\nWednesday  25 November 2026\nThursday   26 November 2026\nFriday     27 November 2026\nSaturday   28 November 2026\n  e8-agenda:  DONE A\nSunday     29 November 2026\n",
+      "point": 191,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null,
+      "windows": [
+        {
+          "buffer": "*e8-oracle*",
+          "point": 55,
+          "width": 80,
+          "height": 12,
+          "selected": false
+        },
+        {
+          "buffer": "*Org Agenda*",
+          "point": 191,
+          "width": 80,
+          "height": 12,
+          "selected": true
+        }
+      ]
+    },
+    {
+      "name": "inline-lookup-agenda-todo-file",
+      "input": {
+        "text": "* TODO A\n*************** TODO Task\n*************** END\nMeet <2026-11-28 Sat> after the task.\n* B\n",
+        "point": 55,
+        "keys": "n t RET",
+        "require": [
+          "org-inlinetask"
+        ],
+        "modes": [
+          "org-mode"
+        ],
+        "call": [
+          "org-agenda-list"
+        ],
+        "platform": null,
+        "windows": true,
+        "visit": "e8-agenda.org",
+        "today": "2026-11-28",
+        "agenda_files": true,
+        "globals": {
+          "org-agenda-use-time-grid": false,
+          "org-agenda-start-with-follow-mode": false,
+          "org-agenda-restore-windows-after-quit": false
+        }
+      },
+      "text": "* DONE A\n*************** TODO Task\n*************** END\nMeet <2026-11-28 Sat> after the task.\n* B\n",
+      "visible": "* DONE A\n*************** TODO Task\n*************** END\nMeet <2026-11-28 Sat> after the task.\n* B\n",
+      "point": 60,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null,
+      "windows": [
+        {
+          "buffer": "*e8-oracle*",
+          "point": 55,
+          "width": 80,
+          "height": 12,
+          "selected": false
+        },
+        {
+          "buffer": "*e8-oracle*",
+          "point": 60,
+          "width": 80,
+          "height": 12,
+          "selected": true
+        }
+      ]
+    },
+    {
+      "name": "inline-down-into-task",
+      "input": {
+        "text": "* H\n*************** TODO task\nbody\n*************** END\n",
+        "point": 20,
+        "keys": "C-c C-_",
+        "require": [
+          "org-inlinetask"
+        ],
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* H\n*************** TODO task\nbody\n*************** END\n",
+      "visible": "* H\n*************** TODO task\nbody\n*************** END\n",
+      "point": 30,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "inline-down-past-blank",
+      "input": {
+        "text": "* A\n\nText\n",
+        "point": 2,
+        "keys": "C-c C-_",
+        "require": [
+          "org-inlinetask"
+        ],
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* A\n\nText\n",
+      "visible": "* A\n\nText\n",
+      "point": 5,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "inline-down-blank-then-heading",
+      "input": {
+        "text": "* A\n\n* B\n",
+        "point": 2,
+        "keys": "C-c C-_",
+        "require": [
+          "org-inlinetask"
+        ],
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* A\n\n* B\n",
+      "visible": "* A\n\n* B\n",
+      "point": 2,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": "No content for this element"
+    },
+    {
+      "name": "inline-down-blank-at-end",
+      "input": {
+        "text": "* A\n\n",
+        "point": 2,
+        "keys": "C-c C-_",
+        "require": [
+          "org-inlinetask"
+        ],
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* A\n\n",
+      "visible": "* A\n\n",
+      "point": 2,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": "No content for this element"
+    },
+    {
+      "name": "inline-lookup-end-line-property",
+      "input": {
+        "text": "* A\n:PROPERTIES:\n:COLOR: red\n:END:\n*************** TODO Task\n:PROPERTIES:\n:COLOR: blue\n:END:\n*************** END\n",
+        "point": 93,
+        "keys": "C-c C-x p",
+        "require": [
+          "org-inlinetask"
+        ],
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28",
+        "answers": [
+          "COLOR",
+          "green"
+        ]
+      },
+      "text": "* A\n:PROPERTIES:\n:COLOR: red\n:END:\n*************** TODO Task\n:PROPERTIES:\n:COLOR:    green\n:END:\n*************** END\n",
+      "visible": "* A\n:PROPERTIES:\n:COLOR: red\n:END:\n*************** TODO Task\n:PROPERTIES:\n:COLOR:    green\n:END:\n*************** END\n",
+      "point": 97,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "inline-all-cookies-narrowed",
+      "input": {
+        "text": "* A [/]\n- [X] a\n- [ ] b\n* B [/]\n** DONE x\n** TODO y\n",
+        "point": 26,
+        "keys": "C-x n s C-u C-c #",
+        "require": [
+          "org-inlinetask"
+        ],
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* A [1/2]\n- [X] a\n- [ ] b\n* B [1/2]\n** DONE x\n** TODO y\n",
+      "visible": "* A [1/2]\n- [X] a\n- [ ] b\n* B [1/2]\n** DONE x\n** TODO y\n",
+      "point": 28,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    }
+  ]
+}

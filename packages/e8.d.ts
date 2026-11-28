@@ -6703,6 +6703,12 @@ declare global {
        */
       "org-do-promote": [];
       /**
+       * Move to inner element.
+       *
+       * Defined in packages/org.ts.
+       */
+      "org-down-element": [];
+      /**
        * Move the element at point, such as a paragraph or a list, with its affiliated keywords, before the one above it.
        *
        * Defined in packages/org-element.ts.
@@ -8605,6 +8611,12 @@ declare global {
        */
       "org-tree-to-indirect-buffer": [arg?: PrefixArg | boolean];
       /**
+       * Move to upper element.
+       *
+       * Defined in packages/org.ts.
+       */
+      "org-up-element": [];
+      /**
        * Update every dynamic block in an Org buffer.
        *
        * Defined in packages/org.ts.
@@ -8617,11 +8629,13 @@ declare global {
        */
       "org-update-dblock": [];
       /**
-       * Bring the statistics cookies, such as [1/3], of the heading or item point is in up to date.
+       * Bring the statistics cookies, such as [1/3], of the heading or item point is in up to date. With C-u, every one in the buffer.
+       *
+       * @param all raw prefix argument
        *
        * Defined in packages/org.ts.
        */
-      "org-update-statistics-cookies": [];
+      "org-update-statistics-cookies": [all?: PrefixArg | boolean];
       /**
        * C-y in Org: yank, folding the subtrees yanked at the start of a line, as org-yank-folded-subtrees says, unless that would hide text after them.
        *

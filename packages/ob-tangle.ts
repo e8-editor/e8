@@ -8,7 +8,7 @@
 
 import { type Block, blockAtPoint, collectBlocks, commentIn, commentLinks, expandNowebReferences, nowebP, nowebWrap, pairs } from "ob-core";
 import { fileRelativeName } from "files";
-import { headingIndex, headings } from "org";
+import { entryIndex, headingIndex, headings, limitedHeadings } from "org";
 import { truthy } from "subr";
 
 e8.defineVariable({
@@ -67,9 +67,12 @@ function removeIndentation(text: string): string {
 function sourceName(block: Block, single = false): string {
   if (block.name !== undefined) return block.name;
   const all = headings();
-  const i = headingIndex(all, block.line);
+  const i = entryIndex(all, block.line);
+  // Counted from the heading the block's lineage has, which an inline task is not, as org-babel-tangle-collect-blocks counts.
+  const limited = limitedHeadings(all);
+  const j = headingIndex(limited, block.line);
   let counter = 0;
-  for (let l = i === undefined ? 0 : all[i].line + 1; l <= block.line; l++) {
+  for (let l = j === undefined ? 0 : limited[j].line + 1; l <= block.line; l++) {
     if (/^[ \t]*#\+begin_src[ \t]/i.test(e8.lineText(l))) counter++;
   }
   // A block tangled on its own is the first, as org-babel-tangle passes its counter.
@@ -79,7 +82,7 @@ function sourceName(block: Block, single = false): string {
 /** The Org text before a block, from its heading or the block before, for :comments org, as org-babel-tangle-single-block takes it. */
 function orgCommentText(block: Block): string {
   const all = headings();
-  const i = headingIndex(all, block.line);
+  const i = entryIndex(all, block.line);
   // After the heading's stars, as (re-search-forward org-outline-regexp) leaves point.
   const afterStars = i === undefined ? e8.pointMin() : all[i].start + all[i].level + 1;
   // The end of the last block before it that has a language, as Org's src block regexp needs one.

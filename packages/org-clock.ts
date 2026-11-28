@@ -31,6 +31,7 @@ import {
   type Heading,
   headingIndex,
   headings,
+  indentLine,
   inlinetaskOrHeading,
   isDone,
   keepMarkerThroughSort,
@@ -251,6 +252,9 @@ function findPosition(all: Heading[], i: number): number {
     if (drawer === undefined || (threshold !== undefined && threshold >= 2)) return at;
     e8.gotoChar(at);
     e8.insertBeforeMarkers(`:${drawer}:\n:END:\n`);
+    // Indented as org-indent-region indents the drawer, as with org-adapt-indentation.
+    indentLine(lineAt(at));
+    indentLine(lineAt(at) + 1);
     toggleDrawerOrBlock(lineAt(at), true);
     return e8.lineStart(lineAt(at) + 1);
   }
@@ -696,6 +700,8 @@ function clockInHere(selected?: number, startTime?: DateTime, leftover?: DateTim
         e8.gotoChar(at);
         // The markers there after the new line, as Org's newline goes in before them.
         e8.insertBeforeMarkers(`CLOCK: ${stamp}\n`);
+        // Indented as org-indent-line indents it, as with org-adapt-indentation.
+        indentLine(lineAt(at));
       }
       clock = { line: e8.makeMarker(at), heading: e8.makeMarker(h.start), title, start: millis(start), before };
     });
