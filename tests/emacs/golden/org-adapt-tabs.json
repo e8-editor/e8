@@ -1,0 +1,307 @@
+{
+  "emacs_version": "30.2",
+  "system_type": "darwin",
+  "cases": [
+    {
+      "name": "tabs-tab-indents-body",
+      "input": {
+        "text": "******** Deep\nbody\n",
+        "point": 0,
+        "keys": "C-n TAB",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28",
+        "vars": {
+          "org-adapt-indentation": true
+        }
+      },
+      "text": "******** Deep\n\t body\n",
+      "visible": "******** Deep\n\t body\n",
+      "point": 16,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "tabs-tab-indents-body-nine",
+      "input": {
+        "text": "********* Deeper\nbody\n",
+        "point": 0,
+        "keys": "C-n TAB",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28",
+        "vars": {
+          "org-adapt-indentation": true
+        }
+      },
+      "text": "********* Deeper\n\t  body\n",
+      "visible": "********* Deeper\n\t  body\n",
+      "point": 20,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "tabs-schedule",
+      "input": {
+        "text": "******** Deep\nbody\n",
+        "point": 0,
+        "keys": "C-c C-s RET",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28",
+        "vars": {
+          "org-adapt-indentation": true
+        }
+      },
+      "text": "\n******** Deep\nbody\n",
+      "visible": "\n******** Deep\nbody\n",
+      "point": 1,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": "Minibuffer read in batch"
+    },
+    {
+      "name": "tabs-deadline",
+      "input": {
+        "text": "********* Deeper\nbody\n",
+        "point": 0,
+        "keys": "C-c C-d RET",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28",
+        "vars": {
+          "org-adapt-indentation": true
+        }
+      },
+      "text": "\n********* Deeper\nbody\n",
+      "visible": "\n********* Deeper\nbody\n",
+      "point": 1,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": "Minibuffer read in batch"
+    },
+    {
+      "name": "tabs-property",
+      "input": {
+        "text": "******** Deep\nbody\n",
+        "point": 0,
+        "keys": "C-c C-x p F o o RET b a r RET",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28",
+        "vars": {
+          "org-adapt-indentation": true
+        }
+      },
+      "text": "Foo\nbar\n******** Deep\nbody\n",
+      "visible": "Foo\nbar\n******** Deep\nbody\n",
+      "point": 8,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": "Minibuffer read in batch"
+    },
+    {
+      "name": "tabs-demote",
+      "input": {
+        "text": "******* Seven\nbody\n",
+        "point": 0,
+        "keys": "M-<right>",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28",
+        "vars": {
+          "org-adapt-indentation": true
+        }
+      },
+      "text": "******** Seven\n body\n",
+      "visible": "******** Seven\n body\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "tabs-promote",
+      "input": {
+        "text": "********* Nine\n\t\t  body\n",
+        "point": 0,
+        "keys": "M-<left>",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28",
+        "vars": {
+          "org-adapt-indentation": true
+        }
+      },
+      "text": "******** Nine\n\t\t body\n",
+      "visible": "******** Nine\n\t\t body\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "tabs-newline-and-indent",
+      "input": {
+        "text": "******** Deep\nbody",
+        "point": 0,
+        "keys": "M-> RET x",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28",
+        "vars": {
+          "org-adapt-indentation": true
+        }
+      },
+      "text": "******** Deep\nbody\nx",
+      "visible": "******** Deep\nbody\nx",
+      "point": 20,
+      "mark": 0,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "tabs-clock-in-out",
+      "input": {
+        "text": "******** Deep\nbody\n",
+        "point": 0,
+        "keys": "C-c C-x C-i C-c C-x C-o",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28",
+        "vars": {
+          "org-adapt-indentation": true
+        }
+      },
+      "text": "******** Deep\n\t :LOGBOOK:\n\t CLOCK: [2026-11-28 Sat 12:00]--[2026-11-28 Sat 12:00] =>  0:00\n\t :END:\nbody\n",
+      "visible": "******** Deep\n\t :LOGBOOK:\nbody\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "tabs-note",
+      "input": {
+        "text": "******** Deep\nbody\n",
+        "point": 0,
+        "keys": "C-c C-z n o t e C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28",
+        "vars": {
+          "org-adapt-indentation": true
+        }
+      },
+      "text": "******** Deep\n\t - Note taken on [2026-11-28 Sat 12:00] \\\\\n\t   note\nbody\n",
+      "visible": "******** Deep\n\t - Note taken on [2026-11-28 Sat 12:00] \\\\\n\t   note\nbody\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "tabs-done-logged",
+      "input": {
+        "text": "******** TODO Deep\nbody\n",
+        "point": 0,
+        "keys": "C-c C-t",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28",
+        "vars": {
+          "org-adapt-indentation": true,
+          "org-log-done": "time"
+        }
+      },
+      "text": "******** DONE Deep\n\t CLOSED: [2026-11-28 Sat 12:00]\nbody\n",
+      "visible": "******** DONE Deep\n\t CLOSED: [2026-11-28 Sat 12:00]\nbody\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "tabs-insert-heading-subtree",
+      "input": {
+        "text": "******** Deep\nbody\n",
+        "point": 0,
+        "keys": "C-c C-x p A RET 1 RET",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28",
+        "vars": {
+          "org-adapt-indentation": true
+        }
+      },
+      "text": "A\n1\n******** Deep\nbody\n",
+      "visible": "A\n1\n******** Deep\nbody\n",
+      "point": 4,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": "Minibuffer read in batch"
+    }
+  ]
+}

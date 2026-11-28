@@ -43,3 +43,18 @@ fn references_without_ids_tracked() {
     assert_eq!(std::fs::read_to_string(dir.path().join("out.el")).unwrap(), "(a (x))\n");
     assert!(!dir.path().join(".org-id-locations").exists());
 }
+
+/// With org-inlinetask, a block in a task is named by the task, and one
+/// after its END line by the heading the task is in, numbered among that
+/// heading's blocks, as Emacs 30's Org 9.7 tangles them.
+#[test]
+fn blocks_around_an_inline_task() {
+    let (mut ed, s, dir) = visit("* A\nIntro.\n#+begin_src sh :tangle out.sh :comments both\necho one\n#+end_src\n*************** TODO Task\nIn task.\n#+begin_src sh :tangle out.sh :comments both\necho two\n#+end_src\n*************** END\nAfter.\n#+begin_src sh :tangle out.sh :comments both\necho three\n#+end_src\n");
+    s.eval_typescript(&mut ed, "setup.ts", "e8.require(\"org-inlinetask\");".to_string()).unwrap();
+    ed.press("C-c C-v t").unwrap();
+    assert_eq!(ed.take_error().map(|e| e.to_string()), None);
+    assert_eq!(
+        std::fs::read_to_string(dir.path().join("out.sh")).unwrap(),
+        "# A\n# Intro.\n\n# [[file:a.org::*A][A:1]]\necho one\n# A:1 ends here\n\n# TODO Task\n# In task.\n\n# [[file:a.org::*Task][Task:2]]\necho two\n# Task:2 ends here\n\n\n# *************** END\n# After.\n\n# [[file:a.org::*A][A:3]]\necho three\n# A:3 ends here\n"
+    );
+}

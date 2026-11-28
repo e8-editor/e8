@@ -1,0 +1,241 @@
+[
+  {
+    "name": "comment-heading",
+    "text": "* Heading\nbody\n",
+    "keys": "C-c ;",
+    "point": 0,
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28"
+  },
+  {
+    "name": "uncomment-heading",
+    "text": "* COMMENT Heading\nbody\n",
+    "keys": "C-c ;",
+    "point": 0,
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28"
+  },
+  {
+    "name": "comment-heading-todo",
+    "text": "** TODO [#A] Heading :tag:\nbody\n",
+    "keys": "C-c ;",
+    "point": 0,
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28"
+  },
+  {
+    "name": "up-from-item",
+    "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+    "keys": "C-c C-^",
+    "point": 30,
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28"
+  },
+  {
+    "name": "up-from-nested-item",
+    "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+    "keys": "C-c C-^",
+    "point": 38,
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28"
+  },
+  {
+    "name": "up-from-paragraph",
+    "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+    "keys": "C-c C-^",
+    "point": 6,
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28"
+  },
+  {
+    "name": "up-from-heading",
+    "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+    "keys": "C-c C-^",
+    "point": 13,
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28"
+  },
+  {
+    "name": "up-from-top-heading",
+    "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+    "keys": "C-c C-^",
+    "point": 0,
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28"
+  },
+  {
+    "name": "up-from-quote-text",
+    "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+    "keys": "C-c C-^",
+    "point": 79,
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28"
+  },
+  {
+    "name": "up-from-cell",
+    "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+    "keys": "C-c C-^",
+    "point": 57,
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28"
+  },
+  {
+    "name": "down-into-list",
+    "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+    "keys": "C-c C-_",
+    "point": 22,
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28"
+  },
+  {
+    "name": "down-into-table",
+    "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+    "keys": "C-c C-_",
+    "point": 45,
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28"
+  },
+  {
+    "name": "down-into-quote",
+    "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+    "keys": "C-c C-_",
+    "point": 65,
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28"
+  },
+  {
+    "name": "down-into-heading",
+    "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+    "keys": "C-c C-_",
+    "point": 13,
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28"
+  },
+  {
+    "name": "down-into-folded-heading",
+    "text": "* A\nbody\n* B\n",
+    "keys": "S-<tab> M-< C-c C-_",
+    "point": 0,
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28"
+  },
+  {
+    "name": "down-paragraph-no-inner",
+    "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+    "keys": "C-c C-_",
+    "point": 6,
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28"
+  },
+  {
+    "name": "down-empty-heading",
+    "text": "* A\n* B\n",
+    "keys": "C-c C-_",
+    "point": 0,
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28"
+  },
+  {
+    "name": "cookies-all",
+    "text": "* Top [/]\n** TODO a\n** DONE b\n* List [%]\n- [X] x\n- [ ] y\n- Sub [/]\n  - [X] p\n  - [X] q\n",
+    "keys": "C-u C-c #",
+    "point": 0,
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28"
+  },
+  {
+    "name": "cookies-all-nested",
+    "text": "* A [/]\n** B [/]\n*** DONE c\n*** TODO d\n** DONE e\n",
+    "keys": "C-u C-c #",
+    "point": 0,
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28"
+  },
+  {
+    "name": "clock-in-level-one",
+    "text": "* A\nbody\n",
+    "keys": "C-c C-x C-i C-c C-x C-o",
+    "point": 0,
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28",
+    "vars": {
+      "org-adapt-indentation": true
+    }
+  },
+  {
+    "name": "clock-in-not-adapted",
+    "text": "******** Deep\nbody\n",
+    "keys": "C-c C-x C-i C-c C-x C-o",
+    "point": 0,
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28"
+  },
+  {
+    "name": "clock-in-gathers",
+    "text": "******** Deep\nCLOCK: [2026-11-27 Fri 10:00]--[2026-11-27 Fri 11:00] =>  1:00\nbody\n",
+    "keys": "C-c C-x C-i C-c C-x C-o",
+    "point": 0,
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28",
+    "vars": {
+      "org-adapt-indentation": true
+    }
+  },
+  {
+    "name": "note-level-one",
+    "text": "* A\nbody\n",
+    "keys": "C-c C-z n o t e RET m o r e C-c C-c",
+    "point": 0,
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28",
+    "vars": {
+      "org-adapt-indentation": true
+    }
+  }
+]

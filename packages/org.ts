@@ -15,7 +15,7 @@
 // an "org-link" text property, so [[https://gnu.org][GNU]] shows as GNU.
 
 import { jump, type Link, linkHere, linkUnescape, searchInBuffer, setOwnLinkTypes, showContext } from "ol";
-import { AFFILIATED, type Elem, elementAt, endBeforeBlank, FOOTNOTE_DEFINITION, keepingParse, PLANNING, parseShifts, startsElement, withAffiliated } from "org-element";
+import { AFFILIATED, type Elem, elementAt, endBeforeBlank, FOOTNOTE_DEFINITION, keepingParse, linkParser, PLANNING, parseShifts, startsElement, withAffiliated } from "org-element";
 import { createImage, imageMap } from "image";
 import {
   ancestors,
@@ -805,7 +805,7 @@ function entryGetInheritedWide(h: Heading, property: string, literalNil: boolean
 // table is in, inherited, as org-table-get-constant asks org-entry-get.
 setEntryPropertyLookup((name) => {
   const all = headings();
-  const i = headingIndex(all, lineAt());
+  const i = entryIndex(all, lineAt());
   if (i !== undefined) return entryGetInherited(all[i]!, name);
   return e8.saveRestriction(() => {
     e8.widen();
@@ -1432,6 +1432,34 @@ export function isInlinetaskEnd(h: Heading): boolean {
   return isInlinetask(h) && /^\*+[ \t]+END[ \t]*$/i.test(e8.lineText(h.line));
 }
 
+/**
+ * For each heading of `all`, the one whose entry the lines after it are
+ * in, as Org's parser has them with org-inlinetask: after an END line, or
+ * after a task that has none, the heading the task is in (undefined above
+ * the first); after any other heading, itself.
+ */
+export function bodyOwners(all: Heading[]): (number | undefined)[] {
+  const stars = inlinetaskStars();
+  return all.map((h, i) => {
+    if (stars === undefined || h.level < stars) return i;
+    if (!isInlinetaskEnd(h) && all[i + 1] !== undefined && isInlinetaskEnd(all[i + 1])) return i;
+    let k = i;
+    while (k >= 0 && all[k].level >= stars) k--;
+    return k < 0 ? undefined : k;
+  });
+}
+
+/**
+ * The heading whose entry a line is in, as org-back-to-heading finds it
+ * through the parser: with org-inlinetask, after an inline task's END line
+ * the heading the task is in.
+ */
+export function entryIndex(all: Heading[], line: number): number | undefined {
+  const i = headingIndex(all, line);
+  if (i === undefined || !isInlinetask(all[i]) || all[i].line === line) return i;
+  return bodyOwners(all.slice(0, i + 2))[i];
+}
+
 /** Whether a heading is an inline task's line, with org-inlinetask loaded. */
 export function isInlinetask(h: Heading): boolean {
   const stars = inlinetaskStars();
@@ -1911,7 +1939,7 @@ function storeLogNote(
     const body = listBodyColumn(e8.lineStart(lineAt()));
     for (const line of items.slice(1)) {
       edInsert(e8.point(), "\n");
-      if (line !== "") edInsert(e8.point(), " ".repeat(body) + line);
+      if (line !== "") edInsert(e8.point(), indentString(body) + line);
     }
     if (newDrawerLine !== undefined) toggleDrawerOrBlock(newDrawerLine, true);
     newDrawerLine = undefined;
@@ -5837,7 +5865,7 @@ function blockFromHierarchy(change: e8.Value[]): boolean | null {
   if (!truthy(e8.variable("org-enforce-todo-dependencies"))) return true;
   if (!changeIsToDone(change)) return true;
   const all = headings();
-  const i = headingIndex(all, lineAt());
+  const i = entryIndex(all, lineAt());
   if (i === undefined) return true;
   // A child to do, not done, blocks it.
   for (let k = i + 1; k < all.length && all[k].level > all[i].level; k++) {
@@ -8339,7 +8367,7 @@ function addPlanningInfo(headingLine: number, what: string, ts: string, remove: 
   if (!(next < e8.lineCount() && PLANNING.test(e8.lineText(next)))) {
     const end = e8.lineEnd(headingLine);
     // Indented one past the stars with org-adapt-indentation, as org-add-planning-info.
-    replaceText(end, end, `\n${" ".repeat(adaptColumn(headingLine))}${what}: ${ts}`);
+    replaceText(end, end, `\n${indentString(adaptColumn(headingLine))}${what}: ${ts}`);
     return;
   }
   const ind = /^[ \t]*/.exec(e8.lineText(next))![0].length;
@@ -8385,7 +8413,7 @@ function setPlanning(headingLine: number, keyword: string, ts: string | undefine
   if (!planning) {
     if (ts === undefined) return;
     const end = e8.lineEnd(headingLine);
-    replaceText(end, end, `\n${" ".repeat(adaptColumn(headingLine))}${keyword}: ${ts}`);
+    replaceText(end, end, `\n${indentString(adaptColumn(headingLine))}${keyword}: ${ts}`);
     return;
   }
   const text = e8.lineText(next);
@@ -9136,7 +9164,7 @@ e8.defineCommand({
   doc: "Say where point is in the outline: its heading and the ones above it.",
   run: () => {
     const all = headings();
-    const i = headingIndex(all, lineAt());
+    const i = entryIndex(all, lineAt());
     if (i === undefined) {
       e8.message("");
       return;
@@ -11086,8 +11114,26 @@ e8.defineCommand({
 
 e8.defineCommand({
   name: "org-update-statistics-cookies",
-  doc: "Bring the statistics cookies, such as [1/3], of the heading or item point is in up to date.",
-  run: () => {
+  doc: "Bring the statistics cookies, such as [1/3], of the heading or item point is in up to date. With C-u, every one in the buffer.",
+  params: [{ name: "all", kind: "prefix" }],
+  run: (allCookies: e8.PrefixArg) => {
+    if (allCookies !== null && allCookies !== undefined) {
+      // As org-update-checkbox-count 'all, each section's checkbox cookies,
+      // then each heading's parent's from its children's TODO states, as
+      // org-map-region calls org-update-parent-todo-statistics.
+      e8.saveExcursion(() => {
+        const starts = [e8.pointMin(), ...headings().map((h) => h.start)];
+        const marks = starts.map((p) => marker(p));
+        for (const m of marks) {
+          e8.gotoChar(m.pos);
+          updateCheckboxCount();
+        }
+        for (const m of marks) dropMarker(m);
+        const first = headings()[0];
+        if (first) mapHeadingsFrom(first.start, () => true, (h) => updateParentTodoStatistics(h.line));
+      });
+      return;
+    }
     if (!headingHere()) {
       updateCheckboxCount();
       return;
@@ -12293,6 +12339,12 @@ export function displayInlineImages(includeLinked = false, refresh = false, beg 
           const typed = /^(file|attachment):(.*)$/is.exec(target);
           if (typed) [linkType, path] = [typed[1].toLowerCase(), typed[2]];
           else if (/^[./~]/.test(target)) [linkType, path] = ["file", target];
+          else {
+            // An abbreviation, #+LINK or org-link-abbrev-alist, that expands to a file, as Org's parser reads the link.
+            const parsed = linkParser(`[[${m[1]}]]`);
+            const kind = parsed?.p.type;
+            if (kind === "file" || kind === "attachment") [linkType, path] = [kind, parsed!.p.path];
+          }
           path = path?.replace(/::.*$/s, "");
         } else {
           // A description that is all one plain or angle link to a file.
@@ -14186,6 +14238,61 @@ const orgBackwardElementCommand = e8.defineCommand({
   doc: "Move back to the start of this element, or the one before at the same level; from a heading, the heading before at its level or its parent.",
   run: () => orgBackwardElement(),
 });
+/**
+ * Moves to the element point's element is in, as org-up-element: from a
+ * heading, its parent heading; elsewhere the greater element around, or the
+ * heading of the section, a section being no place of its own.
+ */
+function orgUpElement(): void {
+  const all = limitedHeadings();
+  const line = lineAt();
+  const here = all.findIndex((h) => h.line === line);
+  if (here >= 0) {
+    const parent = ancestors(all, here)[0];
+    if (parent === undefined) e8.userError("No surrounding element");
+    e8.gotoChar(all[parent].start);
+    return;
+  }
+  let parent = elementAt(e8.point())?.parent;
+  if (parent?.type === "section") parent = parent.parent;
+  if (parent && parent.type !== "org-data") {
+    e8.gotoChar(parent.begin);
+    return;
+  }
+  const i = headingIndex(all, line);
+  if (i === undefined) e8.userError("No surrounding element");
+  e8.gotoChar(all[i].start);
+}
+
+/**
+ * Moves into point's element, as org-down-element: to a list's first item
+ * or a table's first cell, or into a greater element's contents, shown
+ * first if they are folded.
+ */
+function orgDownElement(): void {
+  const e = elementAt(e8.point());
+  if (e && (e.type === "plain-list" || e.type === "table")) {
+    e8.gotoChar((e.contentsBegin ?? e.begin) + 1);
+    return;
+  }
+  if (e && GREATER_ELEMENTS.includes(e.type)) {
+    if (e8.invisibleAt(e8.lineEnd(lineAt()))) e8.call("org-cycle");
+    // A heading's contents start on the line after it, where its section is.
+    const next = lineStartOrEnd(lineAt(e.begin) + 1);
+    const begin = e.type === "headline" ? (next < e.end ? next : undefined) : e.contentsBegin;
+    if (begin === undefined) e8.userError("No content for this element");
+    e8.gotoChar(begin);
+    return;
+  }
+  e8.userError("No inner element");
+}
+
+const upElementCommand = e8.defineCommand({ name: "org-up-element", doc: "Move to upper element.", run: () => orgUpElement() });
+const downElementCommand = e8.defineCommand({ name: "org-down-element", doc: "Move to inner element.", run: () => orgDownElement() });
+e8.bindKey("C-c C-^", upElementCommand, "org-mode-map");
+e8.bindKey("C-c C-_", downElementCommand, "org-mode-map");
+e8.bindKey("C-c ;", "org-toggle-comment", "org-mode-map");
+e8.bindKey("C-c #", "org-update-statistics-cookies", "org-mode-map");
 e8.bindKey("M-}", orgForwardElementCommand, "org-mode-map");
 e8.bindKey("M-{", orgBackwardElementCommand, "org-mode-map");
 e8.bindKey("S-RET", "org-table-copy-down", "org-mode-map");

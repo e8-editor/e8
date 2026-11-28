@@ -90,6 +90,17 @@ fn toggling_shows_and_hides_the_images() {
     assert_eq!(ed.echo(), Some("3 images displayed inline"));
 }
 
+/// A link abbreviation that expands to a file shows its image, as Org's
+/// parser expands it before org-display-inline-images looks at the link.
+#[test]
+fn an_abbreviated_link_to_an_image_shows() {
+    let dir = image("");
+    let (mut ed, s) = org(&format!("#+LINK: img file:{dir}%s\n* Pictures\n[[img:red-blue.png]]\n"), true);
+    ed.press("C-c C-x C-v").unwrap();
+    assert_eq!(ed.echo(), Some("1 images displayed inline"));
+    assert_eq!(shown(&mut ed, &s), "[[img:red-blue.png]] nil");
+}
+
 /// Nothing shows on a terminal, or when no link is to an image.
 #[test]
 fn no_images_on_a_terminal_or_without_links() {

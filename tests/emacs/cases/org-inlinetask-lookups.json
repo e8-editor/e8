@@ -1,0 +1,130 @@
+[
+ {
+  "name": "inline-lookup-set-property",
+  "text": "* A\n:PROPERTIES:\n:COLOR: red\n:END:\n*************** TODO Task\n:PROPERTIES:\n:COLOR: blue\n:END:\n*************** END\nAfter the task.\n",
+  "point": 113,
+  "require": [
+   "org-inlinetask"
+  ],
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-x p",
+  "today": "2026-11-28",
+  "answers": [
+   "COLOR",
+   "green"
+  ]
+ },
+ {
+  "name": "inline-lookup-cookie",
+  "text": "* A [/]\n** TODO one\n*************** TODO Task\n*************** END\n** DONE two\n",
+  "point": 74,
+  "require": [
+   "org-inlinetask"
+  ],
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c #",
+  "today": "2026-11-28"
+ },
+ {
+  "name": "inline-lookup-cookie-in-body",
+  "text": "* A [0/1]\n*************** TODO Task\n*************** END\nbody\n** DONE b\n",
+  "point": 56,
+  "require": [
+   "org-inlinetask"
+  ],
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c #",
+  "today": "2026-11-28"
+ },
+ {
+  "name": "inline-lookup-table-property",
+  "text": "* A\n:PROPERTIES:\n:COLOR: red\n:END:\n*************** TODO Task\n:PROPERTIES:\n:COLOR: blue\n:END:\n*************** END\n| x |\n#+TBLFM: $1=$PROP_COLOR\n",
+  "point": 119,
+  "require": [
+   "org-inlinetask"
+  ],
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "today": "2026-11-28"
+ },
+ {
+  "name": "inline-lookup-agenda-timestamp",
+  "text": "* TODO A\n*************** TODO Task\n*************** END\nMeet <2026-11-28 Sat> after the task.\n* B\n",
+  "point": 55,
+  "require": [
+   "org-inlinetask"
+  ],
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "",
+  "today": "2026-11-28",
+  "visit": "e8-agenda.org",
+  "agenda_files": true,
+  "windows": true,
+  "call": [
+   "org-agenda-list"
+  ],
+  "globals": {
+   "org-agenda-use-time-grid": false,
+   "org-agenda-start-with-follow-mode": false,
+   "org-agenda-restore-windows-after-quit": false
+  }
+ },
+ {
+  "name": "inline-lookup-agenda-todo",
+  "text": "* TODO A\n*************** TODO Task\n*************** END\nMeet <2026-11-28 Sat> after the task.\n* B\n",
+  "point": 55,
+  "require": [
+   "org-inlinetask"
+  ],
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "n t",
+  "today": "2026-11-28",
+  "visit": "e8-agenda.org",
+  "agenda_files": true,
+  "windows": true,
+  "call": [
+   "org-agenda-list"
+  ],
+  "globals": {
+   "org-agenda-use-time-grid": false,
+   "org-agenda-start-with-follow-mode": false,
+   "org-agenda-restore-windows-after-quit": false
+  }
+ },
+ {
+  "name": "inline-lookup-agenda-todo-file",
+  "text": "* TODO A\n*************** TODO Task\n*************** END\nMeet <2026-11-28 Sat> after the task.\n* B\n",
+  "point": 55,
+  "require": [
+   "org-inlinetask"
+  ],
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "n t RET",
+  "today": "2026-11-28",
+  "visit": "e8-agenda.org",
+  "agenda_files": true,
+  "windows": true,
+  "call": [
+   "org-agenda-list"
+  ],
+  "globals": {
+   "org-agenda-use-time-grid": false,
+   "org-agenda-start-with-follow-mode": false,
+   "org-agenda-restore-windows-after-quit": false
+  }
+ }
+]

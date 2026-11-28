@@ -1,0 +1,147 @@
+[
+  {
+    "name": "tabs-tab-indents-body",
+    "text": "******** Deep\nbody\n",
+    "keys": "C-n TAB",
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28",
+    "vars": {
+      "org-adapt-indentation": true
+    }
+  },
+  {
+    "name": "tabs-tab-indents-body-nine",
+    "text": "********* Deeper\nbody\n",
+    "keys": "C-n TAB",
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28",
+    "vars": {
+      "org-adapt-indentation": true
+    }
+  },
+  {
+    "name": "tabs-schedule",
+    "text": "******** Deep\nbody\n",
+    "keys": "C-c C-s RET",
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28",
+    "vars": {
+      "org-adapt-indentation": true
+    }
+  },
+  {
+    "name": "tabs-deadline",
+    "text": "********* Deeper\nbody\n",
+    "keys": "C-c C-d RET",
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28",
+    "vars": {
+      "org-adapt-indentation": true
+    }
+  },
+  {
+    "name": "tabs-property",
+    "text": "******** Deep\nbody\n",
+    "keys": "C-c C-x p F o o RET b a r RET",
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28",
+    "vars": {
+      "org-adapt-indentation": true
+    }
+  },
+  {
+    "name": "tabs-demote",
+    "text": "******* Seven\nbody\n",
+    "keys": "M-<right>",
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28",
+    "vars": {
+      "org-adapt-indentation": true
+    }
+  },
+  {
+    "name": "tabs-promote",
+    "text": "********* Nine\n\t\t  body\n",
+    "keys": "M-<left>",
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28",
+    "vars": {
+      "org-adapt-indentation": true
+    }
+  },
+  {
+    "name": "tabs-newline-and-indent",
+    "text": "******** Deep\nbody",
+    "keys": "M-> RET x",
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28",
+    "vars": {
+      "org-adapt-indentation": true
+    }
+  },
+  {
+    "name": "tabs-clock-in-out",
+    "text": "******** Deep\nbody\n",
+    "keys": "C-c C-x C-i C-c C-x C-o",
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28",
+    "vars": {
+      "org-adapt-indentation": true
+    }
+  },
+  {
+    "name": "tabs-note",
+    "text": "******** Deep\nbody\n",
+    "keys": "C-c C-z n o t e C-c C-c",
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28",
+    "vars": {
+      "org-adapt-indentation": true
+    }
+  },
+  {
+    "name": "tabs-done-logged",
+    "text": "******** TODO Deep\nbody\n",
+    "keys": "C-c C-t",
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28",
+    "vars": {
+      "org-adapt-indentation": true,
+      "org-log-done": "time"
+    }
+  },
+  {
+    "name": "tabs-insert-heading-subtree",
+    "text": "******** Deep\nbody\n",
+    "keys": "C-c C-x p A RET 1 RET",
+    "modes": [
+      "org-mode"
+    ],
+    "today": "2026-11-28",
+    "vars": {
+      "org-adapt-indentation": true
+    }
+  }
+]
