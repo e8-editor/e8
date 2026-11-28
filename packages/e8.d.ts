@@ -6097,6 +6097,54 @@ declare global {
        */
       "org-backward-sentence": [arg?: number];
       /**
+       * Export current buffer as a Beamer buffer.
+       *
+       * @param async raw prefix argument
+       * @param subtreep raw prefix argument
+       * @param visible-only raw prefix argument
+       * @param body-only raw prefix argument
+       * @param ext-plist raw prefix argument
+       *
+       * Defined in packages/org-loaddefs.ts.
+       */
+      "org-beamer-export-as-latex": [async?: PrefixArg | boolean, subtreep?: PrefixArg | boolean, visibleOnly?: PrefixArg | boolean, bodyOnly?: PrefixArg | boolean, extPlist?: PrefixArg | boolean];
+      /**
+       * Export current buffer as a Beamer presentation (tex).
+       *
+       * @param async raw prefix argument
+       * @param subtreep raw prefix argument
+       * @param visible-only raw prefix argument
+       * @param body-only raw prefix argument
+       * @param ext-plist raw prefix argument
+       *
+       * Defined in packages/org-loaddefs.ts.
+       */
+      "org-beamer-export-to-latex": [async?: PrefixArg | boolean, subtreep?: PrefixArg | boolean, visibleOnly?: PrefixArg | boolean, bodyOnly?: PrefixArg | boolean, extPlist?: PrefixArg | boolean];
+      /**
+       * Export current buffer as a Beamer presentation (PDF).
+       *
+       * @param async raw prefix argument
+       * @param subtreep raw prefix argument
+       * @param visible-only raw prefix argument
+       * @param body-only raw prefix argument
+       * @param ext-plist raw prefix argument
+       *
+       * Defined in packages/org-loaddefs.ts.
+       */
+      "org-beamer-export-to-pdf": [async?: PrefixArg | boolean, subtreep?: PrefixArg | boolean, visibleOnly?: PrefixArg | boolean, bodyOnly?: PrefixArg | boolean, extPlist?: PrefixArg | boolean];
+      /**
+       * Support for editing Beamer oriented Org mode files.
+       *
+       * Defined in packages/org-loaddefs.ts.
+       */
+      "org-beamer-mode": [];
+      /**
+       * Select the environment to be used by beamer for this entry.
+       *
+       * Defined in packages/org-loaddefs.ts.
+       */
+      "org-beamer-select-environment": [];
+      /**
        * Move to the start of the line; with org-special-ctrl-a/e, on a heading first to its title, after the stars, TODO state and priority, and on an item to its text, after the bullet and checkbox. With a prefix argument, move N - 1 lines first.
        *
        * @param n prefix count
@@ -7259,6 +7307,48 @@ declare global {
        * Defined in packages/org.ts.
        */
       "org-kill-note-or-show-branches": [];
+      /**
+       * Assume the current region has Org syntax, and convert it to LaTeX.
+       *
+       * Defined in packages/org-loaddefs.ts.
+       */
+      "org-latex-convert-region-to-latex": [];
+      /**
+       * Export current buffer as a LaTeX buffer.
+       *
+       * @param async raw prefix argument
+       * @param subtreep raw prefix argument
+       * @param visible-only raw prefix argument
+       * @param body-only raw prefix argument
+       * @param ext-plist raw prefix argument
+       *
+       * Defined in packages/org-loaddefs.ts.
+       */
+      "org-latex-export-as-latex": [async?: PrefixArg | boolean, subtreep?: PrefixArg | boolean, visibleOnly?: PrefixArg | boolean, bodyOnly?: PrefixArg | boolean, extPlist?: PrefixArg | boolean];
+      /**
+       * Export current buffer to a LaTeX file.
+       *
+       * @param async raw prefix argument
+       * @param subtreep raw prefix argument
+       * @param visible-only raw prefix argument
+       * @param body-only raw prefix argument
+       * @param ext-plist raw prefix argument
+       *
+       * Defined in packages/org-loaddefs.ts.
+       */
+      "org-latex-export-to-latex": [async?: PrefixArg | boolean, subtreep?: PrefixArg | boolean, visibleOnly?: PrefixArg | boolean, bodyOnly?: PrefixArg | boolean, extPlist?: PrefixArg | boolean];
+      /**
+       * Export current buffer to LaTeX then process through to PDF.
+       *
+       * @param async raw prefix argument
+       * @param subtreep raw prefix argument
+       * @param visible-only raw prefix argument
+       * @param body-only raw prefix argument
+       * @param ext-plist raw prefix argument
+       *
+       * Defined in packages/org-loaddefs.ts.
+       */
+      "org-latex-export-to-pdf": [async?: PrefixArg | boolean, subtreep?: PrefixArg | boolean, visibleOnly?: PrefixArg | boolean, bodyOnly?: PrefixArg | boolean, extPlist?: PrefixArg | boolean];
       /**
        * Check current Org buffer for syntax mistakes.
        *
@@ -16319,7 +16409,7 @@ declare global {
        */
       "org-entities-user": Value;
       /**
-       * The export backends the dispatcher offers, loaded with it: ascii, html, icalendar and md.
+       * The export backends the dispatcher offers, loaded with it: ascii, html, icalendar, latex and md; beamer too when added.
        *
        * Defined in packages/org-loaddefs.ts.
        */

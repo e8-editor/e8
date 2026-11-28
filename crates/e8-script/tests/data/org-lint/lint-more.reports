@@ -7,6 +7,7 @@
 7|nil|Invalid cite export processor declaration|invalid-cite-export-declaration
 9|nil|Incorrect contents for PROPERTIES drawer|obsolete-properties-drawer
 15|nil|Unknown header argument ":nosuch"|wrong-header-argument
+16|low|Potentially misspelled nilexport option "LATEX_CLASS" in latex export backend.  Consider "EXPORT_LATEX_CLASS".|misspelled-export-option
 18|nil|Incorrect contents for PROPERTIES drawer|obsolete-properties-drawer
 22|low|Possible misleading drawer entry ":INNER:"|incomplete-drawer
 25|nil|Unknown coderef "nolabel"|invalid-coderef-link

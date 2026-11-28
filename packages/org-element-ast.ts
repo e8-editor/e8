@@ -91,6 +91,8 @@ export function isObject(d: Datum, parent?: Node): boolean {
   // class, as org-element-class reads it.
   const up = parent ?? d.parent;
   if (!up) return false;
+  // In an anonymous node, or a secondary string, as a heading's title, it is an object too.
+  if (up.type === "anonymous" || (SECONDARY_VALUES[up.type] ?? []).some((name) => Array.isArray(up.p[name]) && up.p[name].includes(d))) return true;
   return OBJECT_CONTAINERS.includes(up.type) || isObject(up);
 }
 

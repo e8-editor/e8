@@ -227,7 +227,8 @@ export type Transcoder = (datum: any, contents: any, info: Info) => string | und
 export type Filter = (value: any, backend: string | undefined, info: Info) => any;
 /** An option, as an entry of org-export-options-alist: the property, its keyword, its #+OPTIONS: item, its default (a variable's name, or a function), and how several keywords combine. */
 export type OptionEntry = [string, string | undefined, string | undefined, string | (() => any) | undefined, ("parse" | "split" | "space" | "newline" | "replace" | undefined)?];
-export type MenuEntry = [string, string, ([string, string, (...args: any[]) => any][] | ((...args: any[]) => any))?];
+/** A backend's dispatcher menu: its key, its title, or a number for entries added to another backend's menu, ordered by it, and its sub-menu or action. */
+export type MenuEntry = [string, string | number, ([string, string, (...args: any[]) => any][] | ((...args: any[]) => any))?];
 
 export interface Backend {
   name?: string;
@@ -2940,7 +2941,7 @@ let lastPosition: e8.Marker | undefined;
 
 interface Entry {
   key: string;
-  name: string;
+  name: string | number;
   sub: [string, string, (...args: any[]) => any][] | ((...args: any[]) => any) | undefined;
 }
 
@@ -2957,7 +2958,9 @@ function menuEntries(): Entry[] {
     const [key, name, sub] = b.menu;
     out.push({ key, name, sub: sub as Entry["sub"] });
   }
-  return out.sort((a, b) => a.key.codePointAt(0)! - b.key.codePointAt(0)!);
+  // A menu's own entry before those added to it, which go in their numbers' order, as Org sorts them.
+  const rank = (e: Entry) => (typeof e.name === "number" ? e.name : -1e9);
+  return out.sort((a, b) => a.key.codePointAt(0)! - b.key.codePointAt(0)! || rank(a) - rank(b));
 }
 
 const KEY_NAMES: { [key: string]: string } = { "\u0002": "body", "\u0016": "visible", "\u0013": "subtree", "\u0006": "force", "\u0001": "async" };

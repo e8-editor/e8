@@ -47,6 +47,15 @@ const AUTOLOADS: [string, string, string, e8.Param[]][] = [
   ["org-md-export-as-markdown", "ox-md", "Export current buffer to a Markdown buffer.", EXPORT_PARAMS],
   ["org-md-export-to-markdown", "ox-md", "Export current buffer to a Markdown file.", EXPORT_PARAMS],
   ["org-md-convert-region-to-md", "ox-md", "Assume the current region has Org syntax, and convert it to Markdown.", []],
+  ["org-latex-export-as-latex", "ox-latex", "Export current buffer as a LaTeX buffer.", EXPORT_PARAMS],
+  ["org-latex-export-to-latex", "ox-latex", "Export current buffer to a LaTeX file.", EXPORT_PARAMS],
+  ["org-latex-export-to-pdf", "ox-latex", "Export current buffer to LaTeX then process through to PDF.", EXPORT_PARAMS],
+  ["org-latex-convert-region-to-latex", "ox-latex", "Assume the current region has Org syntax, and convert it to LaTeX.", []],
+  ["org-beamer-export-as-latex", "ox-beamer", "Export current buffer as a Beamer buffer.", EXPORT_PARAMS],
+  ["org-beamer-export-to-latex", "ox-beamer", "Export current buffer as a Beamer presentation (tex).", EXPORT_PARAMS],
+  ["org-beamer-export-to-pdf", "ox-beamer", "Export current buffer as a Beamer presentation (PDF).", EXPORT_PARAMS],
+  ["org-beamer-select-environment", "ox-beamer", "Select the environment to be used by beamer for this entry.", []],
+  ["org-beamer-mode", "ox-beamer", "Support for editing Beamer oriented Org mode files.", []],
   ["org-org-export-as-org", "ox-org", "Export current buffer to an Org buffer.", EXPORT_PARAMS],
   ["org-org-export-to-org", "ox-org", "Export current buffer to an Org file.", EXPORT_PARAMS],
   ...["org-publish", "org-publish-project"].map((name): [string, string, string, e8.Param[]] => [name, "ox-publish", "Publish PROJECT.", PUBLISH_PROJECT_PARAMS]),
@@ -75,6 +84,11 @@ const PUBLISHING_FUNCTIONS: [string, string][] = [
   ["org-ascii-publish-to-latin1", "ox-ascii"],
   ["org-ascii-publish-to-utf8", "ox-ascii"],
   ["org-md-publish-to-md", "ox-md"],
+  ["org-latex-publish-to-latex", "ox-latex"],
+  ["org-latex-publish-to-pdf", "ox-latex"],
+  ["org-latex-make-preamble", "ox-latex"],
+  ["org-beamer-publish-to-latex", "ox-beamer"],
+  ["org-beamer-publish-to-pdf", "ox-beamer"],
   ["org-org-publish-to-org", "ox-org"],
   ["org-publish-attachment", "ox-publish"],
   // Not a publishing function, but autoloaded the same way, as a config calls it.
@@ -144,6 +158,6 @@ e8.defineKey("org-mode-map", "C-c C-a", "org-attach" as any);
 
 e8.defineVariable({
   name: "org-export-backends",
-  value: [e8.intern("ascii"), e8.intern("html"), e8.intern("icalendar"), e8.intern("md")],
-  doc: "The export backends the dispatcher offers, loaded with it: ascii, html, icalendar and md.",
+  value: [e8.intern("ascii"), e8.intern("html"), e8.intern("icalendar"), e8.intern("latex"), e8.intern("md")],
+  doc: "The export backends the dispatcher offers, loaded with it: ascii, html, icalendar, latex and md; beamer too when added.",
 });
