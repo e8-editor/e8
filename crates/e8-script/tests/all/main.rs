@@ -15,6 +15,7 @@ mod autorevert;
 mod awaiting;
 mod babel;
 mod ob_shell;
+mod ob_python;
 mod batch;
 mod blocking;
 mod bookmark;

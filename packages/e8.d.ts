@@ -15761,6 +15761,12 @@ declare global {
        */
       "org-babel-default-header-args:zsh": Value;
       /**
+       * The header arguments inline source blocks start with.
+       *
+       * Defined in packages/ob-core.ts.
+       */
+      "org-babel-default-inline-header-args": Value;
+      /**
        * The header arguments a #+CALL: line or inline call takes over those of the block it calls.
        *
        * Defined in packages/ob-core.ts.

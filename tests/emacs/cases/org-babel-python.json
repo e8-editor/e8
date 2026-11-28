@@ -1,0 +1,1422 @@
+[
+ {
+  "name": "value-return",
+  "text": "#+begin_src python\nreturn 1 + 2\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-no-return-is-none",
+  "text": "#+begin_src python\nx = 1\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-string",
+  "text": "#+begin_src python\nreturn \"hello\"\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-string-quotes",
+  "text": "#+begin_src python\nreturn \"it's \\\"so\\\"\"\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-string-lines",
+  "text": "#+begin_src python\nreturn \"a\\nb\"\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-float-whole",
+  "text": "#+begin_src python\nreturn 2.0\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-float",
+  "text": "#+begin_src python\nreturn 1.5\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-bool",
+  "text": "#+begin_src python\nreturn True\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-list",
+  "text": "#+begin_src python\nreturn [1, 2, 3]\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-table",
+  "text": "#+begin_src python\nreturn [[1, 2], [3, 4]]\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-table-strings",
+  "text": "#+begin_src python\nreturn [['a b', 'c,d'], ['e', \"f'g\"]]\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-table-none-is-hline",
+  "text": "#+begin_src python\nreturn [['a', 'b'], None, [1, 2]]\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-none-in-row-kept",
+  "text": "#+begin_src python\nreturn [[1, None], [3, 4]]\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-tuple",
+  "text": "#+begin_src python\nreturn (1, 'two', 3.5)\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-nested-escape",
+  "text": "#+begin_src python\nreturn ['a\\nb', 'c\\\\d']\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-dict-is-string",
+  "text": "#+begin_src python\nreturn {'a': 1, 'b': 2}\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-dict-table",
+  "text": "#+begin_src python :results table\nreturn {'a': 1, 'b': 2}\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-dict-list",
+  "text": "#+begin_src python :results list\nreturn {'a': 1, 'b': 2}\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-list-results-list",
+  "text": "#+begin_src python :results list\nreturn ['x', 'y']\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-scalar",
+  "text": "#+begin_src python :results scalar\nreturn [1, 2]\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-verbatim",
+  "text": "#+begin_src python :results verbatim\nreturn [1, 2]\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-raw",
+  "text": "#+begin_src python :results raw\nreturn '*bold*'\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-pp",
+  "text": "#+begin_src python :results value pp\nreturn {'key%d' % i: list(range(i)) for i in range(6)}\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-table-scalar",
+  "text": "#+begin_src python :results value table\nreturn 7\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-empty-list",
+  "text": "#+begin_src python\nreturn []\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-none",
+  "text": "#+begin_src python\nreturn None\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-drawer",
+  "text": "#+begin_src python :results drawer\nreturn 'x'\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-html",
+  "text": "#+begin_src python :results html\nreturn '<b>x</b>'\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-indented-body",
+  "text": "#+begin_src python\nif True:\n    y = 2\nelse:\n    y = 3\nreturn y\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-tab-indented-body",
+  "text": "#+begin_src python\nif True:\n\ty = 2\nreturn y\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-triple-quoted-not-shifted",
+  "text": "#+begin_src python\ns = \"\"\"a\n  b\nc\"\"\"\nreturn s.split(\"\\n\")\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-blank-lines-in-body",
+  "text": "#+begin_src python\nx = 1\n\n   \ny = 2\nreturn x + y\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-comment-with-quote",
+  "text": "#+begin_src python\n# it's a comment\nreturn 'ok'\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-def-in-body",
+  "text": "#+begin_src python\ndef f(n):\n    return n * 2\nreturn f(21)\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "value-error",
+  "text": "#+begin_src python\nreturn 1/0\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "output",
+  "text": "#+begin_src python :results output\nprint(\"hello\")\nprint(2)\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "output-nothing",
+  "text": "#+begin_src python :results output\nx = 1\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "output-table",
+  "text": "#+begin_src python :results output table\nprint('1 2')\nprint('3 4')\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "output-list-repr-stays-string",
+  "text": "#+begin_src python :results output\nprint([1, 2])\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "output-error",
+  "text": "#+begin_src python :results output\nprint('before')\nraise ValueError('bad')\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "output-long-example",
+  "text": "#+begin_src python :results output\nfor i in range(12):\n    print(i)\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "output-escapes-headings",
+  "text": "#+begin_src python :results output\nprint('* not a heading')\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "return-header",
+  "text": "#+begin_src python :return x\nx = [1, 2]\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "return-header-ignored-for-output",
+  "text": "#+begin_src python :results output :return x\nx = 5\nprint(x)\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "python-header",
+  "text": "#+begin_src python :python python3 -B\nimport sys\nreturn sys.dont_write_bytecode\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "preamble",
+  "text": "#+begin_src python :preamble import math\nreturn math.floor(2.5)\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "prologue-epilogue",
+  "text": "#+begin_src python :prologue x = 1 :epilogue x += 1 :results output\nx += 10\nprint(x)\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "var-number",
+  "text": "#+begin_src python :var n=5\nreturn n * 2\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "var-float",
+  "text": "#+begin_src python :var f=2.0\nreturn type(f).__name__\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "var-string",
+  "text": "#+begin_src python :var s=\"it's\"\nreturn s.upper()\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "var-string-with-quote",
+  "text": "#+begin_src python :var s=\"say \\\"hi\\\"\"\nreturn s\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "var-table",
+  "text": "#+name: tbl\n| 1 | 2 |\n| 3 | 4 |\n\n#+begin_src python :var t=tbl\nreturn [[c * 10 for c in r] for r in t]\n#+end_src\n",
+  "point": 33,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "var-table-colnames-dropped",
+  "text": "#+name: tbl\n| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n\n#+begin_src python :var t=tbl\nreturn t\n#+end_src\n",
+  "point": 53,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "var-table-colnames-kept-on-result",
+  "text": "#+name: tbl\n| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n\n#+begin_src python :var t=tbl\nreturn [[r[0], r[1] * 2] for r in t]\n#+end_src\n",
+  "point": 53,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "var-table-colnames-no",
+  "text": "#+name: tbl\n| a | b |\n|---+---|\n| 1 | 2 |\n\n#+begin_src python :var t=tbl :colnames no\nreturn t\n#+end_src\n",
+  "point": 43,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "var-table-hlines-yes",
+  "text": "#+name: tbl\n| a | b |\n|---+---|\n| 1 | 2 |\n\n#+begin_src python :var t=tbl :hlines yes :colnames no\nreturn t\n#+end_src\n",
+  "point": 43,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "var-table-hlines-repr",
+  "text": "#+name: tbl\n| a | b |\n|---+---|\n| 1 | 2 |\n\n#+begin_src python :var t=tbl :hlines yes :colnames no :results scalar\nreturn repr(t)\n#+end_src\n",
+  "point": 43,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "var-table-rownames",
+  "text": "#+name: tbl\n| x | 1 | 2 |\n| y | 3 | 4 |\n\n#+begin_src python :var t=tbl :rownames yes\nreturn [[c + 1 for c in r] for r in t]\n#+end_src\n",
+  "point": 41,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "var-table-empty-cell",
+  "text": "#+name: tbl\n| 1 |   |\n| 3 | 4 |\n\n#+begin_src python :var t=tbl :results scalar\nreturn repr(t)\n#+end_src\n",
+  "point": 33,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "var-table-strings-repr",
+  "text": "#+name: tbl\n| a b | 2.5 |\n| \"q\" | 1e3 |\n\n#+begin_src python :var t=tbl :results scalar\nreturn repr(t)\n#+end_src\n",
+  "point": 41,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "var-list",
+  "text": "#+name: lst\n- one\n- two\n\n#+begin_src python :var l=lst :results scalar\nreturn repr(l)\n#+end_src\n",
+  "point": 25,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "var-from-block",
+  "text": "#+name: src\n#+begin_src python\nreturn [1, 2, 3]\n#+end_src\n\n#+begin_src python :var x=src\nreturn sum(x)\n#+end_src\n",
+  "point": 59,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "var-multiline-string",
+  "text": "#+name: ex\n#+begin_example\nline one\nline two\n#+end_example\n\n#+begin_src python :var e=ex :results scalar\nreturn repr(e)\n#+end_src\n",
+  "point": 60,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "colnames-yes-value",
+  "text": "#+begin_src python :colnames yes\nreturn [['h1', 'h2'], [1, 2]]\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "call-line",
+  "text": "#+name: double\n#+begin_src python :var n=1\nreturn n * 2\n#+end_src\n\n#+CALL: double(n=21)\n",
+  "point": 67,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "inline-src",
+  "text": "Inline src_python{return 6 * 7} here.\n",
+  "point": 7,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "inline-src-output",
+  "text": "Out src_python[:results output]{print('hi')} end.\n",
+  "point": 4,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "results-replace-twice",
+  "text": "#+begin_src python\nreturn [1, 2]\n#+end_src\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3"
+  }
+ },
+ {
+  "name": "hline-to-custom",
+  "text": "#+name: tbl\n| a |\n|---|\n| 1 |\n\n#+begin_src python :var t=tbl :hlines yes :colnames no :results scalar\nreturn repr(t)\n#+end_src\n",
+  "point": 31,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-c",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3",
+   "org-babel-python-hline-to": "\"-\""
+  }
+ },
+ {
+  "name": "export-results",
+  "text": "#+OPTIONS: toc:nil author:nil title:nil timestamp:nil\n#+begin_src python :exports results\nreturn [[1, 2], [3, 4]]\n#+end_src\n",
+  "point": 54,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3",
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-ascii-charset": "'ascii"
+  },
+  "call": [
+   "org-org-export-as-org"
+  ],
+  "today": "2026-11-27 10:00"
+ },
+ {
+  "name": "export-both",
+  "text": "#+OPTIONS: toc:nil author:nil title:nil timestamp:nil\n#+begin_src python :exports both :results output\nprint('out')\n#+end_src\n",
+  "point": 54,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3",
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-ascii-charset": "'ascii"
+  },
+  "call": [
+   "org-ascii-export-as-ascii"
+  ],
+  "today": "2026-11-27 10:00"
+ },
+ {
+  "name": "export-inline",
+  "text": "#+OPTIONS: toc:nil author:nil title:nil timestamp:nil\nValue src_python[:exports results]{return 'v'} and code src_python[:exports code]{return 1}.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3",
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-ascii-charset": "'ascii"
+  },
+  "call": [
+   "org-org-export-as-org"
+  ],
+  "today": "2026-11-27 10:00"
+ },
+ {
+  "name": "export-var-table",
+  "text": "#+OPTIONS: toc:nil author:nil title:nil timestamp:nil\n#+name: tbl\n| 1 | 2 |\n\n#+begin_src python :var t=tbl :exports results\nreturn [sum(r) for r in t]\n#+end_src\n",
+  "point": 77,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "",
+  "globals": {
+   "org-babel-load-languages": [
+    [
+     "'python",
+     true
+    ]
+   ],
+   "org-confirm-babel-evaluate": false,
+   "org-babel-python-command": "python3",
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-ascii-charset": "'ascii"
+  },
+  "call": [
+   "org-ascii-export-as-ascii"
+  ],
+  "today": "2026-11-27 10:00"
+ }
+]
