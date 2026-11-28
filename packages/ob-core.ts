@@ -44,6 +44,16 @@ e8.defineVariable({
   ],
 });
 e8.defineVariable({
+  name: "org-babel-default-inline-header-args",
+  doc: "The header arguments inline source blocks start with.",
+  value: [
+    [":session", "none"],
+    [":results", "replace"],
+    [":exports", "results"],
+    [":hlines", "yes"],
+  ],
+});
+e8.defineVariable({
   name: "org-src-preserve-indentation",
   doc: "Whether a source block's code keeps its indentation when tangled, rather than losing what all its lines share.",
   value: false,
@@ -1168,8 +1178,9 @@ export function refParse(assignment: string): [string, e8.Value] {
   const name = m[1].trim();
   const ref = assignment.slice(m[0].length).trim();
   const out = babelRead(ref);
-  // Lisp data is its value even when it reads as its own text, as a vector does.
-  if (out !== ref || /^[('`[]/.test(ref)) return [name, out];
+  // Lisp data is its value even when it reads as its own text, as a vector
+  // does, and so is a whole float, which Babel keeps written as it is, 2.0.
+  if (out !== ref || /^[('`[]/.test(ref) || stringToNumber(ref) !== undefined) return [name, out];
   if (ref.startsWith('"') && ref.endsWith('"') && ref.length > 1) return [name, e8.readFromString(ref)[0]];
   return [name, refResolve(ref)];
 }
@@ -1607,6 +1618,24 @@ export function babelEval(command: string, query: string): string {
   }
 }
 
+// --- Sessions, as ob-comint.el ------------------------------------------------
+
+/** Whether BUFFER is there with its program running, as org-babel-comint-buffer-livep. */
+export function comintBufferLiveP(buffer: string): boolean {
+  if (e8.getBuffer(buffer) === undefined) return false;
+  const p = e8.getBufferProcess(buffer);
+  return p !== undefined && e8.processLiveP(p);
+}
+
+/**
+ * Asks, while an agent acts, the user's approval of running CODE in a
+ * session's program, WHERE, as starting a program asks it: an error until
+ * it is given, before anything is sent to it.
+ */
+export function approveSessionCode(where: string, code: string): void {
+  e8.checkPermission(`run in ${where}: ${code.trim()}`);
+}
+
 e8.defineKey("org-mode-map", "C-c C-v e", executeMaybe);
 e8.defineKey("org-mode-map", "C-c C-v C-e", executeMaybe);
 
@@ -1639,6 +1668,29 @@ const executeTypescript = (body: string, params?: e8.Value): unknown => {
 };
 e8.defun("org-babel-execute:typescript", executeTypescript);
 e8.defun("org-babel-execute:ts", executeTypescript);
+
+// --- Languages loaded when a block of theirs first runs ---------------------
+// As org-loaddefs.ts autoloads export: each language's package defines
+// its org-babel-execute: function in the stub's place, which then runs.
+// Shell's, ob-shell.ts, is preloaded.
+
+for (const [feature, language] of [
+  ["ob-python", "python"],
+  ["ob-sqlite", "sqlite"],
+]) {
+  const name = `org-babel-execute:${language}`;
+  let loading = false;
+  e8.defun(name, (body: string, params: e8.Value) => {
+    if (loading) e8.userError(`Autoloading ${feature} did not define ${name}`);
+    loading = true;
+    try {
+      e8.require(feature);
+      return e8.funcall(name, body, params);
+    } finally {
+      loading = false;
+    }
+  });
+}
 
 // --- Noweb references, as org-babel-expand-noweb-references ----------------
 

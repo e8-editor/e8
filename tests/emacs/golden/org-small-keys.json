@@ -1,0 +1,521 @@
+{
+  "emacs_version": "30.2",
+  "system_type": "darwin",
+  "cases": [
+    {
+      "name": "comment-heading",
+      "input": {
+        "text": "* Heading\nbody\n",
+        "point": 0,
+        "keys": "C-c ;",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* COMMENT Heading\nbody\n",
+      "visible": "* COMMENT Heading\nbody\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "uncomment-heading",
+      "input": {
+        "text": "* COMMENT Heading\nbody\n",
+        "point": 0,
+        "keys": "C-c ;",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* Heading\nbody\n",
+      "visible": "* Heading\nbody\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "comment-heading-todo",
+      "input": {
+        "text": "** TODO [#A] Heading :tag:\nbody\n",
+        "point": 0,
+        "keys": "C-c ;",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "** TODO [#A] COMMENT Heading :tag:\nbody\n",
+      "visible": "** TODO [#A] COMMENT Heading :tag:\nbody\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "up-from-item",
+      "input": {
+        "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+        "point": 30,
+        "keys": "C-c C-^",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+      "visible": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+      "point": 28,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "up-from-nested-item",
+      "input": {
+        "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+        "point": 38,
+        "keys": "C-c C-^",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+      "visible": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+      "point": 34,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "up-from-paragraph",
+      "input": {
+        "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+        "point": 6,
+        "keys": "C-c C-^",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+      "visible": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "up-from-heading",
+      "input": {
+        "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+        "point": 13,
+        "keys": "C-c C-^",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+      "visible": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "up-from-top-heading",
+      "input": {
+        "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+        "point": 0,
+        "keys": "C-c C-^",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+      "visible": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": "No surrounding element"
+    },
+    {
+      "name": "up-from-quote-text",
+      "input": {
+        "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+        "point": 79,
+        "keys": "C-c C-^",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+      "visible": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+      "point": 65,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "up-from-cell",
+      "input": {
+        "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+        "point": 57,
+        "keys": "C-c C-^",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+      "visible": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+      "point": 45,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "down-into-list",
+      "input": {
+        "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+        "point": 22,
+        "keys": "C-c C-_",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+      "visible": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+      "point": 23,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "down-into-table",
+      "input": {
+        "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+        "point": 45,
+        "keys": "C-c C-_",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+      "visible": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+      "point": 46,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "down-into-quote",
+      "input": {
+        "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+        "point": 65,
+        "keys": "C-c C-_",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+      "visible": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+      "point": 79,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "down-into-heading",
+      "input": {
+        "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+        "point": 13,
+        "keys": "C-c C-_",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+      "visible": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+      "point": 22,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "down-into-folded-heading",
+      "input": {
+        "text": "* A\nbody\n* B\n",
+        "point": 0,
+        "keys": "S-<tab> M-< C-c C-_",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* A\nbody\n* B\n",
+      "visible": "* A\nbody\n* B\n",
+      "point": 4,
+      "mark": 0,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "down-paragraph-no-inner",
+      "input": {
+        "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+        "point": 6,
+        "keys": "C-c C-_",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+      "visible": "* Top\nIntro.\n** Child\n- one\n- two\n  - nested\n| a | b |\n| c | d |\n#+begin_quote\nQuoted.\n#+end_quote\n",
+      "point": 6,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": "No inner element"
+    },
+    {
+      "name": "down-empty-heading",
+      "input": {
+        "text": "* A\n* B\n",
+        "point": 0,
+        "keys": "C-c C-_",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* A\n* B\n",
+      "visible": "* A\n* B\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": "No content for this element"
+    },
+    {
+      "name": "cookies-all",
+      "input": {
+        "text": "* Top [/]\n** TODO a\n** DONE b\n* List [%]\n- [X] x\n- [ ] y\n- Sub [/]\n  - [X] p\n  - [X] q\n",
+        "point": 0,
+        "keys": "C-u C-c #",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* Top [1/2]\n** TODO a\n** DONE b\n* List [50%]\n- [X] x\n- [ ] y\n- Sub [2/2]\n  - [X] p\n  - [X] q\n",
+      "visible": "* Top [1/2]\n** TODO a\n** DONE b\n* List [50%]\n- [X] x\n- [ ] y\n- Sub [2/2]\n  - [X] p\n  - [X] q\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "cookies-all-nested",
+      "input": {
+        "text": "* A [/]\n** B [/]\n*** DONE c\n*** TODO d\n** DONE e\n",
+        "point": 0,
+        "keys": "C-u C-c #",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "* A [1/1]\n** B [1/2]\n*** DONE c\n*** TODO d\n** DONE e\n",
+      "visible": "* A [1/1]\n** B [1/2]\n*** DONE c\n*** TODO d\n** DONE e\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "clock-in-level-one",
+      "input": {
+        "text": "* A\nbody\n",
+        "point": 0,
+        "keys": "C-c C-x C-i C-c C-x C-o",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28",
+        "vars": {
+          "org-adapt-indentation": true
+        }
+      },
+      "text": "* A\n  :LOGBOOK:\n  CLOCK: [2026-11-28 Sat 12:00]--[2026-11-28 Sat 12:00] =>  0:00\n  :END:\nbody\n",
+      "visible": "* A\n  :LOGBOOK:\nbody\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "clock-in-not-adapted",
+      "input": {
+        "text": "******** Deep\nbody\n",
+        "point": 0,
+        "keys": "C-c C-x C-i C-c C-x C-o",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28"
+      },
+      "text": "******** Deep\n:LOGBOOK:\nCLOCK: [2026-11-28 Sat 12:00]--[2026-11-28 Sat 12:00] =>  0:00\n:END:\nbody\n",
+      "visible": "******** Deep\n:LOGBOOK:\nbody\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "clock-in-gathers",
+      "input": {
+        "text": "******** Deep\nCLOCK: [2026-11-27 Fri 10:00]--[2026-11-27 Fri 11:00] =>  1:00\nbody\n",
+        "point": 0,
+        "keys": "C-c C-x C-i C-c C-x C-o",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28",
+        "vars": {
+          "org-adapt-indentation": true
+        }
+      },
+      "text": "******** Deep\n:LOGBOOK:\nCLOCK: [2026-11-27 Fri 10:00]--[2026-11-27 Fri 11:00] =>  1:00\nCLOCK: [2026-11-28 Sat 12:00]--[2026-11-28 Sat 12:00] =>  0:00\n:END:\nbody\n",
+      "visible": "******** Deep\n:LOGBOOK:\nCLOCK: [2026-11-27 Fri 10:00]--[2026-11-27 Fri 11:00] =>  1:00\nCLOCK: [2026-11-28 Sat 12:00]--[2026-11-28 Sat 12:00] =>  0:00\n:END:\nbody\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "note-level-one",
+      "input": {
+        "text": "* A\nbody\n",
+        "point": 0,
+        "keys": "C-c C-z n o t e RET m o r e C-c C-c",
+        "modes": [
+          "org-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "today": "2026-11-28",
+        "vars": {
+          "org-adapt-indentation": true
+        }
+      },
+      "text": "* A\n  - Note taken on [2026-11-28 Sat 12:00] \\\\\n    note\n    more\nbody\n",
+      "visible": "* A\n  - Note taken on [2026-11-28 Sat 12:00] \\\\\n    note\n    more\nbody\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    }
+  ]
+}

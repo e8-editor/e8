@@ -36,7 +36,6 @@ e8.defineVariable({
   doc: "The template an inline source block is exported with, as org-babel-exp-code-template.",
 });
 e8.defineVariable({ name: "org-babel-exp-call-line-template", value: "", doc: "The template a #+CALL: line is exported with: %line is the call." });
-e8.defineVariable({ name: "org-babel-default-inline-header-args", value: [[":session", "none"], [":results", "replace"], [":exports", "results"], [":hlines", "yes"]], doc: "The header arguments inline source blocks start with." });
 
 /** A template filled from an alist, as org-fill-template: each %KEY, longest keys first. */
 function fillTemplate(template: string, data: [string, string][]): string {

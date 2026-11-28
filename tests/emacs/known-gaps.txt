@@ -83,3 +83,8 @@ org-columns/columns-priority-prev  # tags aligned by the displayed column
 # substitute-command-keys gave it; E8 prints the string.
 org-columns/columns-typing-read-only  # the string's properties in the error
 
+
+# Org writes the END line before a timestamp after an inline task on the
+# agenda line, though t there changes the heading the task is in; E8 shows
+# that heading (deliberate, docs/differences.md).
+org-inlinetask-lookups/inline-lookup-agenda-timestamp  # the END line as the entry

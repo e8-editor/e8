@@ -3157,14 +3157,20 @@ export function parseSecondaryString(s: string, allowed: string[], parent?: Node
 
 /** A link written out as TEXT parsed, as org-element-link-parser at the start of a buffer holding it, or undefined when it is none. */
 export function linkParser(text: string): Node | undefined {
-  return withText(text, () => {
-    const n = linkParser_(0);
-    if (!n) return undefined;
-    const cb = n.p["contents-begin"];
-    if (cb !== undefined) parseObjects(cb, n.p["contents-end"], n, restriction("link"));
-    convertPositions(n, positionsOf(text, 0));
-    return n;
-  });
+  // With the current buffer's settings, as org-element-link-parser expands
+  // the buffer's #+LINK abbreviations and knows its radio targets.
+  return withText(
+    text,
+    () => {
+      const n = linkParser_(0);
+      if (!n) return undefined;
+      const cb = n.p["contents-begin"];
+      if (cb !== undefined) parseObjects(cb, n.p["contents-end"], n, restriction("link"));
+      convertPositions(n, positionsOf(text, 0));
+      return n;
+    },
+    bufferSettings,
+  );
 }
 
 // ----- Interpreters -----
