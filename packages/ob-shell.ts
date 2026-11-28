@@ -8,8 +8,10 @@
 // of that interpreter, and with :session in a shell buffer that lasts.
 
 import {
+  approveSessionCode,
   assq,
   babelEval,
+  comintBufferLiveP,
   expandBodyGeneric,
   getVars,
   importTable,
@@ -205,13 +207,6 @@ initialize();
 
 // --- Sessions, as ob-shell.el runs them through ob-comint.el ------------------
 
-/** Whether BUFFER is a shell's, with its process running, as org-babel-comint-buffer-livep. */
-function comintLive(buffer: string): boolean {
-  if (e8.getBuffer(buffer) === undefined) return false;
-  const p = e8.getBufferProcess(buffer);
-  return p !== undefined && e8.processLiveP(p);
-}
-
 /** How long to wait for a shell's output before trying again, as org-babel-comint-fallback-regexp-threshold. */
 e8.defineVariable({ name: "org-babel-comint-fallback-regexp-threshold", doc: "How many seconds to wait for a session's prompt at a time.", value: 5.0 });
 
@@ -256,14 +251,8 @@ function sendAndWait(buffer: string, after?: RegExp): string {
 
 e8.defun("org-babel-comint--no-history", () => false);
 
-/**
- * Asks, while an agent acts, the user's approval of running CODE in
- * SESSION's shell, as starting a program asks it: an error until it is
- * given, before anything is typed there.
- */
-function approve(session: string, code: string): void {
-  e8.checkPermission(`run in the shell of ${session}: ${code.trim()}`);
-}
+/** Asks, while an agent acts, the user's approval of running CODE in SESSION's shell, before anything is typed there. */
+const approve = (session: string, code: string): void => approveSessionCode(`the shell of ${session}`, code);
 
 /** Types CMD into BUFFER's shell and waits for its prompt, as org-babel-comint-input-command. */
 function inputCommand(buffer: string, cmd: string): void {
@@ -283,7 +272,7 @@ function inputCommand(buffer: string, cmd: string): void {
  */
 function initiateSession(session: string | undefined): string | undefined {
   if (session === undefined || session === "none") return undefined;
-  if (comintLive(session)) return session;
+  if (comintBufferLiveP(session)) return session;
   e8.saveWindowExcursion(() => startShell(session));
   // Its first prompt waited for, as shell-prompt-pattern finds one, so what is typed comes after it.
   const process = e8.getBufferProcess(session);
