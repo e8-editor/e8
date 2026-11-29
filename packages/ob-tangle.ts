@@ -59,7 +59,7 @@ function tangledFile(block: Block, orgFile: string): string | undefined {
 function removeIndentation(text: string): string {
   const lines = text.split("\n");
   const indents = lines.filter((l) => /\S/.test(l)).map((l) => /^[ \t]*/.exec(l)![0].length);
-  const n = indents.length === 0 ? 0 : Math.min(...indents);
+  const n = indents.length === 0 ? 0 : indents.reduce((a, b) => Math.min(a, b));
   return n === 0 ? text : lines.map((l) => l.slice(Math.min(n, /^[ \t]*/.exec(l)![0].length))).join("\n");
 }
 
@@ -105,7 +105,7 @@ function orgCommentText(block: Block): string {
   }
   const lines = text.split("\n");
   const indents = lines.filter((l) => /\S/.test(l)).map((l) => /^[ \t]*/.exec(l)![0].length);
-  const n = indents.length === 0 ? 0 : Math.min(...indents);
+  const n = indents.length === 0 ? 0 : indents.reduce((a, b) => Math.min(a, b));
   return lines.map((l) => l.slice(Math.min(n, /^[ \t]*/.exec(l)![0].length))).join("\n");
 }
 

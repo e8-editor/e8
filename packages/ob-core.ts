@@ -381,7 +381,7 @@ function blockBody(lines: string[], preserve: boolean): string {
   let out = lines;
   if (!preserve) {
     const indents = out.filter((l) => l.trim() !== "").map((l) => /^[ \t]*/.exec(l)![0].length);
-    const common = indents.length ? Math.min(...indents) : 0;
+    const common = indents.length ? indents.reduce((a, b) => Math.min(a, b)) : 0;
     out = out.map((l) => l.slice(Math.min(common, /^[ \t]*/.exec(l)![0].length)));
   }
   // As org-unescape-code-in-string: one comma less before * and #+ at a line's start.

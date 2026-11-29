@@ -44,6 +44,20 @@ fn references_without_ids_tracked() {
     assert!(!dir.path().join(".org-id-locations").exists());
 }
 
+/// A block of 150,000 indented lines tangles, its shared indentation taken
+/// off, without passing a value a line to Math.min, which overflows the
+/// engine's arguments.
+#[test]
+fn a_block_of_many_lines_tangles() {
+    let body: String = (0..150_000).map(|i| format!("  echo {i}\n")).collect();
+    let (mut ed, _s, dir) = visit(&format!("* H\n#+begin_src sh :tangle out.sh\n{body}#+end_src\n"));
+    ed.press("C-c C-v t").unwrap();
+    assert_eq!(ed.take_error().map(|e| e.to_string()), None);
+    let out = std::fs::read_to_string(dir.path().join("out.sh")).unwrap();
+    assert_eq!(out.lines().count(), 150_000);
+    assert!(out.starts_with("echo 0\necho 1\n"), "{}", &out[..40]);
+}
+
 /// With org-inlinetask, a block in a task is named by the task, and one
 /// after its END line by the heading the task is in, numbered among that
 /// heading's blocks, as Emacs 30's Org 9.7 tangles them.
