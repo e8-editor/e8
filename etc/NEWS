@@ -8,6 +8,57 @@ A package that is a repository of its own keeps its news in a NEWS file
 of the same form, which 'C-h P' shows under its description.
 
 
+* Changes in E8 0.5.25
+
+** LaTeX and Beamer export.
+'C-c C-e l' exports an Org file to LaTeX, as Org's ox-latex does: to a
+buffer ('l L'), a '.tex' file ('l l') or a PDF ('l p', and 'l o' to
+open it), with the classes and packages of 'org-latex-classes' and
+'org-latex-packages-alist', '#+LATEX_CLASS:', '#+LATEX_HEADER:' and
+the rest, tables, figures, math, footnotes and source blocks as
+verbatim, listings or minted.  'C-c C-e l b', 'l B', 'l P' and 'l O'
+export to Beamer slides, frames from headings, with blocks, columns,
+notes, overlays and themes, and 'org-beamer-mode' with 'C-c C-b'.
+Publishing writes LaTeX and PDF too, and natbib and biblatex join the
+citation processors.  Making the PDF runs 'org-latex-pdf-process', and
+while the agent acts it asks first.
+
+** Python and SQLite source blocks run.
+'C-c C-c' on a 'python' block runs it, its value or output as results,
+with ':var', ':return', ':results' table, list, verbatim, raw, file
+and graphics, and ':session' in a Python buffer of its own.  A
+'sqlite' block runs its SQL with sqlite3 on ':db', its output a table,
+with ':header', ':csv', ':column', ':separator' and the rest, and
+'$name' replaced by a ':var''s value, a table as CSV.  While the agent
+acts, every block asks before it runs.
+
+** More of Org's keys.
+'C-c ;' comments a heading out, 'C-c C-^' and 'C-c C-_' move up to the
+element around point and down into the first inside it, and 'C-u C-c
+#' brings every statistics cookie in the buffer up to date.
+
+** Org writes tabs where Emacs does.
+With 'org-adapt-indentation', the planning lines, notes, clock lines
+and drawers Org writes under deep headings are indented with tabs, as
+'indent-tabs-mode' and 'tab-width' say, as Emacs indents them.
+
+** Inline tasks keep to their own lines.
+With 'org-inlinetask', the text after a task's END line belongs to the
+heading the task is in: the agenda, inherited properties in table
+formulas, the outline path, TODO dependencies and tangling now find
+that heading, not the task.
+
+** Images behind '#+LINK' abbreviations show inline.
+'C-c C-x C-v' shows the images of links that '#+LINK' or
+'org-link-abbrev-alist' expand to file links.
+
+** Shell sessions keep what was typed in them.
+Input typed after a shell session's prompt and not yet sent is set
+aside while a block runs there and put back after it; before, it, and
+the shell's earlier text, could be lost.  Blocks of very many lines run
+and tangle too.
+
+
 * Changes in E8 0.5.24
 
 ** Shell source blocks run.
