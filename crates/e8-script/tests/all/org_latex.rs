@@ -357,8 +357,6 @@ fn a_long_source_block_exports_with_listings() {
     // More lines than an engine passes as arguments to one call.
     let code: String = (0..150_000).map(|i| format!("x{i}\n")).collect();
     let (mut ed, s) = org(&format!("#+OPTIONS: toc:nil author:nil\n#+BEGIN_SRC sh\n{code}#+END_SRC\n"));
-    // Babel's own reading of the block (ob-core's blockBody) is not LaTeX's to test.
-    ed.set_variable("org-export-use-babel", Value::Bool(false));
     s.eval_expression(&mut ed, "e8.setVariable(\"org-latex-src-block-backend\", e8.intern(\"listings\"))").unwrap();
     ed.call("org-latex-export-as-latex", vec![]).unwrap();
     let t = text(&ed);
