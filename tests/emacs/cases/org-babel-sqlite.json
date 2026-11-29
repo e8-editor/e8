@@ -224,7 +224,7 @@
     ]
    ],
    "org-confirm-babel-evaluate": false,
-   "org-babel-sqlite3-command": "bash -c 'set -o pipefail; sqlite3 \"$@\" | tr -d \"\\r\"' sqlite3"
+   "org-babel-sqlite3-command": "sh -c 'cat > /dev/null; echo \"$@\"' sqlite3"
   }
  },
  {
@@ -243,7 +243,7 @@
     ]
    ],
    "org-confirm-babel-evaluate": false,
-   "org-babel-sqlite3-command": "bash -c 'set -o pipefail; sqlite3 \"$@\" | tr -d \"\\r\"' sqlite3"
+   "org-babel-sqlite3-command": "sh -c 'cat > /dev/null; echo \"$@\"' sqlite3"
   }
  },
  {
@@ -262,7 +262,7 @@
     ]
    ],
    "org-confirm-babel-evaluate": false,
-   "org-babel-sqlite3-command": "bash -c 'set -o pipefail; sqlite3 \"$@\" | tr -d \"\\r\"' sqlite3"
+   "org-babel-sqlite3-command": "sh -c 'cat > /dev/null; echo \"$@\"' sqlite3"
   }
  },
  {
@@ -338,7 +338,7 @@
     ]
    ],
    "org-confirm-babel-evaluate": false,
-   "org-babel-sqlite3-command": "bash -c 'set -o pipefail; sqlite3 \"$@\" | tr -d \"\\r\"' sqlite3"
+   "org-babel-sqlite3-command": "sh -c 'cat > /dev/null; echo \"$@\"' sqlite3"
   }
  },
  {

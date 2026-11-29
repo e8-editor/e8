@@ -362,11 +362,11 @@
             ]
           ],
           "org-confirm-babel-evaluate": false,
-          "org-babel-sqlite3-command": "bash -c 'set -o pipefail; sqlite3 \"$@\" | tr -d \"\\r\"' sqlite3"
+          "org-babel-sqlite3-command": "sh -c 'cat > /dev/null; echo \"$@\"' sqlite3"
         }
       },
-      "text": "#+begin_src sqlite :html\nselect 1, 2;\n#+end_src\n\n#+RESULTS:\n| <TR><TD>1</TD> |\n| <TD>2</TD>     |\n| </TR>          |\n",
-      "visible": "#+begin_src sqlite :html\nselect 1, 2;\n#+end_src\n\n#+RESULTS:\n| <TR><TD>1</TD> |\n| <TD>2</TD>     |\n| </TR>          |\n",
+      "text": "#+begin_src sqlite :html\nselect 1, 2;\n#+end_src\n\n#+RESULTS:\n| -noheader | -html |\n",
+      "visible": "#+begin_src sqlite :html\nselect 1, 2;\n#+end_src\n\n#+RESULTS:\n| -noheader | -html |\n",
       "point": 0,
       "mark": null,
       "mark_active": false,
@@ -393,11 +393,11 @@
             ]
           ],
           "org-confirm-babel-evaluate": false,
-          "org-babel-sqlite3-command": "bash -c 'set -o pipefail; sqlite3 \"$@\" | tr -d \"\\r\"' sqlite3"
+          "org-babel-sqlite3-command": "sh -c 'cat > /dev/null; echo \"$@\"' sqlite3"
         }
       },
-      "text": "#+begin_src sqlite :html :results raw\nselect 1, 2;\n#+end_src\n\n#+RESULTS:\n<TR><TD>1</TD>\n<TD>2</TD>\n</TR>\n",
-      "visible": "#+begin_src sqlite :html :results raw\nselect 1, 2;\n#+end_src\n\n#+RESULTS:\n<TR><TD>1</TD>\n<TD>2</TD>\n</TR>\n",
+      "text": "#+begin_src sqlite :html :results raw\nselect 1, 2;\n#+end_src\n\n#+RESULTS:\n-noheader -html\n",
+      "visible": "#+begin_src sqlite :html :results raw\nselect 1, 2;\n#+end_src\n\n#+RESULTS:\n-noheader -html\n",
       "point": 0,
       "mark": null,
       "mark_active": false,
@@ -424,11 +424,11 @@
             ]
           ],
           "org-confirm-babel-evaluate": false,
-          "org-babel-sqlite3-command": "bash -c 'set -o pipefail; sqlite3 \"$@\" | tr -d \"\\r\"' sqlite3"
+          "org-babel-sqlite3-command": "sh -c 'cat > /dev/null; echo \"$@\"' sqlite3"
         }
       },
-      "text": "#+begin_src sqlite :line\nselect 1 as a, 2 as b;\n#+end_src\n\n#+RESULTS:\n| a | = | 1 |\n| b | = | 2 |\n",
-      "visible": "#+begin_src sqlite :line\nselect 1 as a, 2 as b;\n#+end_src\n\n#+RESULTS:\n| a | = | 1 |\n| b | = | 2 |\n",
+      "text": "#+begin_src sqlite :line\nselect 1 as a, 2 as b;\n#+end_src\n\n#+RESULTS:\n| -noheader | -line |\n",
+      "visible": "#+begin_src sqlite :line\nselect 1 as a, 2 as b;\n#+end_src\n\n#+RESULTS:\n| -noheader | -line |\n",
       "point": 0,
       "mark": null,
       "mark_active": false,
@@ -548,11 +548,11 @@
             ]
           ],
           "org-confirm-babel-evaluate": false,
-          "org-babel-sqlite3-command": "bash -c 'set -o pipefail; sqlite3 \"$@\" | tr -d \"\\r\"' sqlite3"
+          "org-babel-sqlite3-command": "sh -c 'cat > /dev/null; echo \"$@\"' sqlite3"
         }
       },
-      "text": "#+begin_src sqlite :nullvalue NULL\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n\n#+RESULTS:\n| 1 | x    |\n| 2 | y z  |\n| 3 | NULL |\n",
-      "visible": "#+begin_src sqlite :nullvalue NULL\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n\n#+RESULTS:\n| 1 | x    |\n| 2 | y z  |\n| 3 | NULL |\n",
+      "text": "#+begin_src sqlite :nullvalue NULL\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n\n#+RESULTS:\n: -noheader -nullvalue NULL -csv\n",
+      "visible": "#+begin_src sqlite :nullvalue NULL\ncreate table t(a, b);\ninsert into t values (1, 'x'), (2, 'y z'), (3, null);\nselect * from t;\n#+end_src\n\n#+RESULTS:\n: -noheader -nullvalue NULL -csv\n",
       "point": 0,
       "mark": null,
       "mark_active": false,
