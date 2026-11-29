@@ -13,6 +13,9 @@ fn org(text: &str) -> (Editor, Scripting) {
     ed.call("org-mode", vec![]).unwrap();
     ed.set_variable("org-confirm-babel-evaluate", Value::Bool(false));
     ed.set_variable("org-babel-python-command", Value::Str("python3".into()));
+    // CSV rows ending in a newline whatever SQLite's version (3.54 ends
+    // them in CRLF, which Org keeps), as the oracle's SQLite cases have it.
+    ed.set_variable("org-babel-sqlite3-command", Value::Str(r#"bash -c 'set -o pipefail; sqlite3 "$@" | tr -d "\r"' sqlite3"#.into()));
     ed.window_buffer_mut().set_point(0);
     (ed, scripting)
 }

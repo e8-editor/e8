@@ -26,7 +26,7 @@ import {
   resultCond,
   stringToNumber,
 } from "ob-core";
-import { makeComintInBuffer, sendInput } from "comint";
+import { makeComintInBuffer, processMark, sendInput } from "comint";
 import { executableFind } from "subr";
 
 const AUTO = e8.intern("auto");
@@ -520,12 +520,6 @@ function processOf(buffer: string): e8.Process {
   return p!;
 }
 
-/** Where a process's output goes, its mark's position. */
-const markPosition = (process: e8.Process): number => {
-  const mark = e8.processMark(process);
-  return (mark === undefined ? undefined : e8.markerPosition(mark)) ?? e8.pointMax();
-};
-
 /** A string as Python reads it, as python-shell--encode-string writes it, in JSON. */
 const encode = (s: string): string => JSON.stringify(s);
 
@@ -540,7 +534,7 @@ function sendString(buffer: string, code: string, quiet = false): void {
   if (!quiet)
     e8.withCurrentBuffer(buffer, () =>
       e8.saveExcursion(() => {
-        e8.gotoChar(markPosition(process));
+        e8.gotoChar(processMark(process));
         e8.insertBeforeMarkers("\n");
       }),
     );
@@ -752,7 +746,7 @@ export function loadSession(session: string, body: string, params: e8.Value): st
     const buffer = prepSession(session, params);
     if (buffer !== undefined)
       e8.withCurrentBuffer(buffer, () => {
-        e8.gotoChar(markPosition(processOf(buffer)));
+        e8.gotoChar(processMark(processOf(buffer)));
         e8.insert(body.replace(/[ \f\t\n\r\v]+$/, ""));
       });
     return buffer;
