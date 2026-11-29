@@ -32,6 +32,17 @@ thread_local! {
     /// Whether the page's own text field has the focus, which the window
     /// then counts as its own.
     static TYPING: Cell<bool> = const { Cell::new(false) };
+    /// The runner drawing the window, for reading what it shows. Main thread only.
+    static RUNNER: Cell<Option<&'static eframe::WebRunner>> = const { Cell::new(None) };
+}
+
+/// What the editor shows, as text: each window's buffer and rows, then the
+/// echo area (`E8App::screen_text`). Empty before the editor has described
+/// a frame. The website's smoke test (website/smoke.mjs) reads it to check
+/// E8 started and runs commands.
+#[wasm_bindgen]
+pub fn screen_text() -> String {
+    RUNNER.get().and_then(|r| r.app_mut::<Web>().map(|w| w.0.screen_text())).unwrap_or_default()
 }
 
 /// How big the editor worker's stack is, in the shared memory. Natively it
@@ -56,6 +67,7 @@ pub async fn start(canvas: web_sys::HtmlCanvasElement, files: js_sys::Array, sto
     STORE.with_borrow_mut(|s| *s = Some(store));
     vfs::watch(keep);
     let runner: &'static eframe::WebRunner = Box::leak(Box::new(eframe::WebRunner::new()));
+    RUNNER.set(Some(runner));
     runner
         .start(
             canvas,
@@ -92,6 +104,11 @@ impl eframe::App for Web {
             self.0.key(key);
         }
         self.0.ui(ui, frame);
+    }
+
+    // For screen_text, which reaches the app through WebRunner::app_mut.
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(&mut *self)
     }
 
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw_input: &mut egui::RawInput) {

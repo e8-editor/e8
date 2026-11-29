@@ -561,6 +561,40 @@ impl E8App {
         self.minimised.retain(|f, _| frames.contains(f));
     }
 
+    /// What the frames the editor last described show, as text: each
+    /// window's buffer name and rows, then the echo area. Empty before the
+    /// editor's thread has described a frame. For checking the page from
+    /// outside, as the website's smoke test does (website/smoke.mjs).
+    pub fn screen_text(&self) -> String {
+        let row_text = |r: &RowDescription| r.row.segments.iter().map(|s| s.text.as_str()).collect::<String>();
+        let mut out = String::new();
+        for frame in &self.frames {
+            for w in &frame.windows {
+                out.push_str(&format!("--- {}\n", w.buffer));
+                for r in &w.rows {
+                    out.push_str(&row_text(r));
+                    out.push('\n');
+                }
+            }
+            out.push_str("--- echo\n");
+            match &frame.echo {
+                Echo::Message(lines) => {
+                    for line in lines {
+                        out.push_str(line);
+                        out.push('\n');
+                    }
+                }
+                Echo::Prompt { rows, .. } => {
+                    for r in rows {
+                        out.push_str(&row_text(r));
+                        out.push('\n');
+                    }
+                }
+            }
+        }
+        out
+    }
+
     /// The frames there are, and the one selected.
     fn frame_list(&self) -> (Vec<FrameId>, FrameId) {
         match &self.backend {
