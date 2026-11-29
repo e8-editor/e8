@@ -19,6 +19,7 @@ import {
   fileUri,
   firstSiblingP,
   flag,
+  format,
   formatCodeDefault,
   getAltTitle,
   getCaption,
@@ -37,6 +38,7 @@ import {
   numberedHeadlineP,
   outputFileName,
   removeIndentation,
+  replaceRegionBy,
   resolveCoderef,
   resolveFuzzyLink,
   resolveIdLink,
@@ -48,7 +50,7 @@ import {
   varValue,
   withBackend,
 } from "ox";
-import { convertSpecialStrings, extPlistOf, format, htmlAnchor, reference, replaceRegionBy, translateHtml } from "ox-html";
+import { convertSpecialStrings, htmlAnchor, reference, translateHtml } from "ox-html";
 
 const S = (name: string) => e8.intern(name);
 const defvar = (name: string, value: e8.Value, doc: string) => e8.defineVariable({ name, value, doc });
@@ -397,4 +399,3 @@ e8.defineCommand({
 /** Publish an Org file to Markdown, as org-md-publish-to-md; returns the file written. */
 e8.defun("org-md-publish-to-md", (plist: e8.Value[], filename: string, pubDir: string) => publishOrgTo("md", filename, ".md", plist, pubDir));
 
-void extPlistOf;

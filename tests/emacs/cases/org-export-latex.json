@@ -1,0 +1,1935 @@
+[
+ {
+  "name": "latex-basic",
+  "text": "#+TITLE: A Title\n#+AUTHOR: A. Writer\n#+DATE: 2026-11-27\n\nSome intro text with *bold*, /italic/, _underline_, +strike+, =verbatim= and ~code~.\n\n* First heading\nParagraph one in the first heading,\nspanning two lines.\n\nParagraph two.\n** A subheading\nText under it.\n* Second heading\nMore text.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-lists",
+  "text": "#+OPTIONS: toc:nil author:nil\n* Lists\n- one\n- two\n  - nested a\n  - nested b\n- three\n\n1. first\n2. second\n   continued here\n3. third\n\n- [ ] open task\n- [X] done task\n- [-] partial\n\n- term :: its description\n- another term :: another description\n  with a second line\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-tables",
+  "text": "#+OPTIONS: toc:nil author:nil\n* Tables\n| Name  | Qty | Price |\n|-------+-----+-------|\n| Apple |   3 |  1.50 |\n| Pear  |  12 |  0.75 |\n|-------+-----+-------|\n| Total |  15 |       |\n\n#+CAPTION: Small table\n| a | b |\n| c | d |\n\n| <l> | <r>  |\n| left | right |\n| x | 10 |\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-blocks",
+  "text": "#+OPTIONS: toc:nil author:nil\n* Blocks\n#+BEGIN_SRC python\ndef f(x):\n    return x + 1\n#+END_SRC\n\n#+BEGIN_EXAMPLE\n  example text\n    indented\n#+END_EXAMPLE\n\n#+BEGIN_QUOTE\nA quotation that runs on for a little while, long enough to need filling when it is exported to plain text.\n#+END_QUOTE\n\n#+BEGIN_CENTER\nCentred text\n#+END_CENTER\n\n#+BEGIN_VERSE\n  Roses are red,\n    violets are blue.\n#+END_VERSE\n\n: fixed width line\n: another one\n\n-----\n\n#+BEGIN_note\nA special block.\n#+END_note\n\n#+BEGIN_COMMENT\nNot exported.\n#+END_COMMENT\n# a comment line\nAfter the comment.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-footnotes",
+  "text": "#+OPTIONS: toc:nil author:nil\n* Notes\nText with a footnote[fn:1] and another[fn:named].\nAn inline one[fn:: Inline definition.] too.\nAgain the first[fn:1].\n\n[fn:1] The first footnote.\n\n[fn:named] The named footnote,\nwith two lines.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-links",
+  "text": "#+OPTIONS: toc:nil author:nil\n* Links\nSee [[https://example.com][Example]] and https://plain.example.org/path.\nA bare [[https://example.com/bare]] link.\nA file [[file:notes.org][notes]] and [[file:image.png]].\nGo to [[*Target heading]] or [[#custom][custom]] or <<here>>a target, see [[here]].\n* Target heading\n:PROPERTIES:\n:CUSTOM_ID: custom\n:END:\nArrived.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-todo",
+  "text": "#+OPTIONS: toc:nil author:nil\n* TODO [#A] Write the report                                  :work:urgent:\nSCHEDULED: <2026-11-28 Sat> DEADLINE: <2026-11-30 Mon>\nBody of the task.\n* DONE Finished thing                                         :home:\nCLOSED: [2026-11-26 Thu 10:00]\n* Plain heading\n:PROPERTIES:\n:EFFORT:   1:00\n:END:\n:LOGBOOK:\n- Note taken on [2026-11-20 Fri 09:00]\n:END:\nText with <2026-12-01 Tue> and [2026-12-02 Wed 14:00].\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-misc",
+  "text": "#+OPTIONS: toc:nil author:nil\n* Misc\nEntities: \\alpha, \\to, \\nbsp{}x, \\copy and \\mdash.\nSub and super: H_2O and x^2 and a_{ij}.\nSpecial strings: a -- b --- c ... and \\-shy.\nA line\\\\\nbreak here.\nStatistics [2/3] and [66%].\nQuotes \"double\" and 'single'.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-numbering",
+  "text": "#+TITLE: Numbered\n#+OPTIONS: toc:2 num:t H:2 author:nil\n* One\n** One point one\n*** Deep heading\nDeep text.\n**** Deeper\nDeeper text.\n** One point two\n* Two\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-options",
+  "text": "#+TITLE: Options\n#+OPTIONS: toc:nil num:nil todo:nil tags:nil pri:nil ^:nil author:nil date:nil\n* TODO [#B] Heading with stuff :tag:\na_b and c^d stay.\n* COMMENT A commented heading\nHidden.\n* Kept heading\n* Not exported :noexport:\nGone.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-macros",
+  "text": "#+TITLE: Macro Title\n#+AUTHOR: Someone\n#+MACRO: greet Hello, $1!\n#+OPTIONS: toc:nil\nThe title is {{{title}}} by {{{author}}}.\n{{{greet(World)}}}\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-select",
+  "text": "#+OPTIONS: toc:nil author:nil\n#+SELECT_TAGS: pick\n* Left out\n* Chosen :pick:\n** Under chosen\nText.\n* Also out\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-preamble",
+  "text": "Text before any heading.\n\n#+begin_src emacs-lisp :exports none\n(+ 1 2)\n#+end_src\n\n* Heading\n#+NAME: tbl\n| 1 | 2 |\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-wrapping",
+  "text": "#+OPTIONS: toc:nil author:nil\n* A heading that is rather long, long enough that it has to be wrapped when exported to plain text\nA paragraph that is long enough to be filled by the ASCII backend, which fills paragraphs to its text width of seventy-two columns, with words that run on and on.\n- An item whose text is also long enough to wrap onto a second line when it is exported to ASCII.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "beamer-basic",
+  "text": "#+TITLE: A Title\n#+AUTHOR: A. Writer\n#+DATE: 2026-11-27\n\nSome intro text with *bold*, /italic/, _underline_, +strike+, =verbatim= and ~code~.\n\n* First heading\nParagraph one in the first heading,\nspanning two lines.\n\nParagraph two.\n** A subheading\nText under it.\n* Second heading\nMore text.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-beamer-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "beamer-blocks",
+  "text": "#+OPTIONS: toc:nil author:nil\n* Blocks\n#+BEGIN_SRC python\ndef f(x):\n    return x + 1\n#+END_SRC\n\n#+BEGIN_EXAMPLE\n  example text\n    indented\n#+END_EXAMPLE\n\n#+BEGIN_QUOTE\nA quotation that runs on for a little while, long enough to need filling when it is exported to plain text.\n#+END_QUOTE\n\n#+BEGIN_CENTER\nCentred text\n#+END_CENTER\n\n#+BEGIN_VERSE\n  Roses are red,\n    violets are blue.\n#+END_VERSE\n\n: fixed width line\n: another one\n\n-----\n\n#+BEGIN_note\nA special block.\n#+END_note\n\n#+BEGIN_COMMENT\nNot exported.\n#+END_COMMENT\n# a comment line\nAfter the comment.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-beamer-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "beamer-footnotes",
+  "text": "#+OPTIONS: toc:nil author:nil\n* Notes\nText with a footnote[fn:1] and another[fn:named].\nAn inline one[fn:: Inline definition.] too.\nAgain the first[fn:1].\n\n[fn:1] The first footnote.\n\n[fn:named] The named footnote,\nwith two lines.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-beamer-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "beamer-links",
+  "text": "#+OPTIONS: toc:nil author:nil\n* Links\nSee [[https://example.com][Example]] and https://plain.example.org/path.\nA bare [[https://example.com/bare]] link.\nA file [[file:notes.org][notes]] and [[file:image.png]].\nGo to [[*Target heading]] or [[#custom][custom]] or <<here>>a target, see [[here]].\n* Target heading\n:PROPERTIES:\n:CUSTOM_ID: custom\n:END:\nArrived.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-beamer-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "beamer-todo",
+  "text": "#+OPTIONS: toc:nil author:nil\n* TODO [#A] Write the report                                  :work:urgent:\nSCHEDULED: <2026-11-28 Sat> DEADLINE: <2026-11-30 Mon>\nBody of the task.\n* DONE Finished thing                                         :home:\nCLOSED: [2026-11-26 Thu 10:00]\n* Plain heading\n:PROPERTIES:\n:EFFORT:   1:00\n:END:\n:LOGBOOK:\n- Note taken on [2026-11-20 Fri 09:00]\n:END:\nText with <2026-12-01 Tue> and [2026-12-02 Wed 14:00].\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-beamer-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "beamer-misc",
+  "text": "#+OPTIONS: toc:nil author:nil\n* Misc\nEntities: \\alpha, \\to, \\nbsp{}x, \\copy and \\mdash.\nSub and super: H_2O and x^2 and a_{ij}.\nSpecial strings: a -- b --- c ... and \\-shy.\nA line\\\\\nbreak here.\nStatistics [2/3] and [66%].\nQuotes \"double\" and 'single'.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-beamer-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "beamer-numbering",
+  "text": "#+TITLE: Numbered\n#+OPTIONS: toc:2 num:t H:2 author:nil\n* One\n** One point one\n*** Deep heading\nDeep text.\n**** Deeper\nDeeper text.\n** One point two\n* Two\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-beamer-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-table-attributes",
+  "text": "#+OPTIONS: toc:nil author:nil\n* Tables\n#+NAME: tab:plain\n#+CAPTION[Short]: A captioned table\n| Name  | Qty |\n|-------+-----|\n| Apple |   3 |\n\n#+ATTR_LATEX: :environment longtable :align l|r\n| Head A | Head B |\n|--------+--------|\n| a      | b      |\n| c      | d      |\n\n#+ATTR_LATEX: :environment tabularx :width \\textwidth :align lX\n| x | a longer cell |\n\n#+ATTR_LATEX: :booktabs t :center nil :font \\small\n| one | two |\n|-----+-----|\n| 1   | 2   |\n|-----+-----|\n| 3   | 4   |\n\n#+ATTR_LATEX: :float sideways :placement [p]\n#+CAPTION: Sideways\n| s | t |\n\n#+ATTR_LATEX: :float nil\n#+CAPTION: Not floating\n| n | f |\n\n#+ATTR_LATEX: :mode math :environment pmatrix\n| 1 | 0 |\n| 0 | 1 |\n#+ATTR_LATEX: :mode math :environment pmatrix\n| a | b |\n\n#+ATTR_LATEX: :mode inline-math :environment bmatrix\n| x | y |\n\n#+ATTR_LATEX: :mode verbatim\n| v | w |\n\n#+ATTR_LATEX: :mode tabbing\n| t1 | t2 | t3 |\n| u1 | u2 | u3 |\n\n| / | <  |    > |\n|   | a  | b    |\n|   | c  | 1e10 |\n\nSee table [[tab:plain]].\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-table-scientific",
+  "text": "#+OPTIONS: toc:nil author:nil\n| 1.5e3 | x |\n| 2e-4 | y |\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-latex-table-scientific-notation": "%s\\times10^{%s}"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-table-booktabs-longtable",
+  "text": "#+OPTIONS: toc:nil author:nil\n#+CAPTION: Long\n#+ATTR_LATEX: :environment longtable :booktabs t\n| A | B |\n| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-figures",
+  "text": "#+OPTIONS: toc:nil author:nil\n* Figures\n#+NAME: fig:one\n#+CAPTION: A figure\n#+ATTR_LATEX: :width 5cm :placement [H]\n[[file:image.png]]\n\n#+ATTR_LATEX: :float wrap :width 0.38\\textwidth :placement {r}{0.4\\textwidth}\n#+CAPTION: Wrapped\n[[file:wrap.jpg]]\n\n#+ATTR_LATEX: :float multicolumn\n[[file:wide.pdf]]\n\n[[file:plain.png]]\n\n#+ATTR_LATEX: :center nil :options angle=90\n[[file:rotated.png]]\n\n#+ATTR_LATEX: :float t :scale 0.5\n[[file:scaled.eps]]\n\nAn inline [[file:inline.png]] image in text.\n\n#+ATTR_LATEX: :width 3cm\n[[file:drawing.tikz]]\n\n[[file:vector.svg]]\n\n[[file:doc.pdf::3]]\n\n[[https://example.com/remote.png][file:thumb.png]]\n\n#+CAPTION: Caption from attribute is used\n#+ATTR_LATEX: :caption \\caption{Mine}\n[[file:attr.png]]\n\nSee [[fig:one]] and [[fig:one][the figure]].\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-figures-caption-above",
+  "text": "#+OPTIONS: toc:nil author:nil\n#+CAPTION: Above\n[[file:a.png]]\n\n#+CAPTION: Table above\n| a |\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-latex-caption-above": true
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-math",
+  "text": "#+OPTIONS: toc:nil author:nil\n#+TITLE: Math $x^2$ title\n* Math\nInline $x^2$ and \\(a + b\\) and $$c$$ and \\[d\\].\nEntities \\alpha\\beta $\\gamma$ and \\alpha \\to x.\nText with a \\LaTeX{} command and \\ref{eq:1}.\n\n#+NAME: eq:energy\n\\begin{equation}\nE = mc^2\n\\end{equation}\n\n\\begin{align*}\na &= b \\\\\nc &= d\n\\end{align*}\n\n#+CAPTION: An environment with a caption\n#+NAME: env:fig\n\\begin{figure}\n\\centering\n\\end{figure}\n\nSee [[eq:energy]].\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-math-off",
+  "text": "#+OPTIONS: toc:nil author:nil tex:nil\nA $x$ fragment and\n\\begin{equation}\ny\n\\end{equation}\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-src-verbatim",
+  "text": "#+OPTIONS: toc:nil author:nil\n* Code\n#+NAME: lst:hello\n#+CAPTION: Hello world\n#+BEGIN_SRC python\nprint(\"hello\")\n#+END_SRC\n\n#+BEGIN_SRC emacs-lisp -n\n(message \"one\")\n(message \"two\") (ref:two)\n#+END_SRC\n\nLine [[(two)]] is the second.\n\n#+BEGIN_SRC c -r -n 10\nint x; (ref:decl)\n#+END_SRC\n\n#+ATTR_LATEX: :options frame=single :float t\n#+BEGIN_SRC sh\nls -l\n#+END_SRC\n\n#+BEGIN_SRC\nno language\n#+END_SRC\n\n#+ATTR_LATEX: :float multicolumn\n#+CAPTION: Wide code\n#+BEGIN_SRC ruby\nputs 1\n#+END_SRC\n\n#+ATTR_LATEX: :environment Verbatim\n#+BEGIN_EXAMPLE\nexample\n#+END_EXAMPLE\n\nInline src_python[:exports code]{x = 1} and src_sh[:exports code]{echo hi} here.\n#+TOC: listings\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-src-listings",
+  "text": "#+OPTIONS: toc:nil author:nil\n* Code\n#+NAME: lst:hello\n#+CAPTION: Hello world\n#+BEGIN_SRC python\nprint(\"hello\")\n#+END_SRC\n\n#+BEGIN_SRC emacs-lisp -n\n(message \"one\")\n(message \"two\") (ref:two)\n#+END_SRC\n\nLine [[(two)]] is the second.\n\n#+BEGIN_SRC c -r -n 10\nint x; (ref:decl)\n#+END_SRC\n\n#+ATTR_LATEX: :options frame=single :float t\n#+BEGIN_SRC sh\nls -l\n#+END_SRC\n\n#+BEGIN_SRC\nno language\n#+END_SRC\n\n#+ATTR_LATEX: :float multicolumn\n#+CAPTION: Wide code\n#+BEGIN_SRC ruby\nputs 1\n#+END_SRC\n\n#+ATTR_LATEX: :environment Verbatim\n#+BEGIN_EXAMPLE\nexample\n#+END_EXAMPLE\n\nInline src_python[:exports code]{x = 1} and src_sh[:exports code]{echo hi} here.\n#+TOC: listings\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-latex-src-block-backend": "'listings"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-src-minted",
+  "text": "#+OPTIONS: toc:nil author:nil\n* Code\n#+NAME: lst:hello\n#+CAPTION: Hello world\n#+BEGIN_SRC python\nprint(\"hello\")\n#+END_SRC\n\n#+BEGIN_SRC emacs-lisp -n\n(message \"one\")\n(message \"two\") (ref:two)\n#+END_SRC\n\nLine [[(two)]] is the second.\n\n#+BEGIN_SRC c -r -n 10\nint x; (ref:decl)\n#+END_SRC\n\n#+ATTR_LATEX: :options frame=single :float t\n#+BEGIN_SRC sh\nls -l\n#+END_SRC\n\n#+BEGIN_SRC\nno language\n#+END_SRC\n\n#+ATTR_LATEX: :float multicolumn\n#+CAPTION: Wide code\n#+BEGIN_SRC ruby\nputs 1\n#+END_SRC\n\n#+ATTR_LATEX: :environment Verbatim\n#+BEGIN_EXAMPLE\nexample\n#+END_EXAMPLE\n\nInline src_python[:exports code]{x = 1} and src_sh[:exports code]{echo hi} here.\n#+TOC: listings\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-latex-src-block-backend": "'minted"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-src-listings-options",
+  "text": "#+OPTIONS: toc:nil author:nil\n#+BEGIN_SRC python\nx\n#+END_SRC\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-latex-src-block-backend": "'listings",
+   "org-latex-listings-options": [
+    [
+     "basicstyle",
+     "\\small"
+    ],
+    [
+     "numbers",
+     "left"
+    ]
+   ]
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-src-minted-options",
+  "text": "#+OPTIONS: toc:nil author:nil\n#+BEGIN_SRC python -n\nx\n#+END_SRC\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-latex-src-block-backend": "'minted",
+   "org-latex-minted-options": [
+    [
+     "bgcolor",
+     "bg"
+    ],
+    [
+     "frame",
+     "lines"
+    ]
+   ]
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-classes",
+  "text": "#+TITLE: A Report\n#+SUBTITLE: With a subtitle\n#+AUTHOR: R. Author\n#+EMAIL: r@example.com\n#+DATE: <2026-11-27 Fri>\n#+KEYWORDS: one two\n#+DESCRIPTION: What it is about\n#+LATEX_CLASS: report\n#+LATEX_CLASS_OPTIONS: [a4paper,12pt]\n#+LATEX_HEADER: \\usepackage{lmodern}\n#+LATEX_HEADER: \\usepackage{xcolor}\n#+LATEX_HEADER_EXTRA: \\newcommand{\\foo}{bar}\n#+LATEX_COMPILER: xelatex\n#+OPTIONS: email:t toc:1 num:2\n* Part one\n** Chapter\n*** Section\n**** Subsection\n* Part two\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-class-book",
+  "text": "#+LATEX_CLASS: book\n#+OPTIONS: toc:nil author:nil date:nil title:nil\n* P\n** C\nText.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-language-babel",
+  "text": "#+LANGUAGE: sv\n#+OPTIONS: toc:nil author:nil\nText.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-latex-packages-alist": [
+    [
+     "AUTO",
+     "babel"
+    ]
+   ]
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-language-babel-extra",
+  "text": "#+LANGUAGE: de\n#+OPTIONS: toc:nil author:nil\nText.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-latex-packages-alist": [
+    [
+     "english,AUTO",
+     "babel"
+    ],
+    "\\babelprovide[import]{AUTO}"
+   ]
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-language-polyglossia",
+  "text": "#+LANGUAGE: fr\n#+LATEX_COMPILER: lualatex\n#+OPTIONS: toc:nil author:nil\nText.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-latex-packages-alist": [
+    [
+     "AUTO",
+     "polyglossia",
+     true,
+     [
+      "xelatex",
+      "lualatex"
+     ]
+    ]
+   ]
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-header-placeholders",
+  "text": "#+LATEX_CLASS: mine\n#+LATEX_HEADER: \\usepackage{h}\n#+OPTIONS: toc:nil author:nil\n* H\nx\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-latex-classes": [
+    [
+     "mine",
+     "\\documentclass{article}\n[NO-DEFAULT-PACKAGES]\n[EXTRA]\n\\providecommand{\\alert}[1]{\\textbf{#1}}\n[PACKAGES]",
+     [
+      "\\section{%s}",
+      "",
+      "\\section*{%s}",
+      ""
+     ]
+    ]
+   ],
+   "org-latex-packages-alist": [
+    [
+     "",
+     "pkg"
+    ]
+   ]
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-class-environments",
+  "text": "#+LATEX_CLASS: envs\n#+OPTIONS: toc:nil author:nil num:1\n* Numbered\nA\n** Two\nB\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-latex-classes": [
+    [
+     "envs",
+     "\\documentclass{article}",
+     [
+      "\\begin{sec}{%s}",
+      "\\end{sec}",
+      "\\begin{sec*}{%s}",
+      "\\end{sec*}"
+     ],
+     [
+      "\\begin{sub}{%s}",
+      "\\end{sub}"
+     ]
+    ]
+   ]
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-hyperref-nil",
+  "text": "#+TITLE: T\n#+OPTIONS: toc:nil\nx\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-latex-hyperref-template": false,
+   "org-latex-title-command": "\\maketitle{} %% for %a"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-subtitle-separate",
+  "text": "#+TITLE: T\n#+SUBTITLE: S\n#+OPTIONS: toc:nil author:nil creator:t\nx\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-latex-subtitle-separate": true
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-misc-elements",
+  "text": "#+TITLE: Misc\n#+OPTIONS: toc:nil author:nil H:2 d:t c:t p:t ':t \\n:nil inline:t\n* Heading with a footnote[fn:: In the title.]\n* Lists\n#+ATTR_LATEX: :environment compactitem :options [$\\bullet$]\n- a\n- b\n\n1. one\n2. [@5] five\n   1. nested\n   2. [@3] three\n\n- [X] done :: tagged\n- [ ] open\n- [ ] [bracket] text\n\n- tag with note[fn:2] :: description\n\n[fn:2] Note in a tag.\n\n* Blocks\n#+NAME: quote:1\n#+ATTR_LATEX: :environment quotation :options [x]\n#+BEGIN_QUOTE\nQuoted \"text\" here.\n#+END_QUOTE\n\n#+CAPTION: Special caption\n#+BEGIN_theorem\nA theorem.\n#+END_theorem\n\n#+ATTR_LATEX: :options [Euclid]\n#+BEGIN_proof\nTrivial.\n#+END_proof\n\n#+ATTR_LATEX: :width .5\\textwidth :thickness 1pt\n-----\n\n#+ATTR_LATEX: :lines 5 :center t :versewidth Longest\n#+BEGIN_VERSE\nLine one\n  indented two\n\nStanza two\n#+END_VERSE\n\n#+ATTR_LATEX: :literal t\n#+BEGIN_VERSE\n\nLiteral one\n\nLiteral two\n#+END_VERSE\n\n#+BEGIN_EXPORT latex\n\\raw{export}\n#+END_EXPORT\n#+LATEX: \\rawkeyword\nSnippet @@latex:\\snip@@ and @@html:<b>@@ gone.\n#+INDEX: Term\n#+TOC: headlines 2\n#+TOC: tables\n** Low level heading\n*** Too deep\nDeep text.\n*** Also deep\nMore.\n** TODO [#A] Task :tag1:tag_2:\nDEADLINE: <2026-11-30 Mon> SCHEDULED: <2026-11-28 Sat>\n:LOGBOOK:\nCLOCK: [2026-11-27 Fri 10:00]--[2026-11-27 Fri 11:30] =>  1:30\n:END:\n:PROPERTIES:\n:ALT_TITLE: Short title\n:END:\nText with <2026-12-01 Tue> and [2026-12-02 Wed] and <%%(diary-float t 4 2)>.\n* Unnumbered\n:PROPERTIES:\n:UNNUMBERED: t\n:END:\nSpecial chars: # $ % & ~ _ ^ \\ { } < > | and TeX and LaTeX and ... and \\-.\nA [bracket] and\n[at line start].\nStats [1/2] and [50%].\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-preserve-breaks",
+  "text": "#+OPTIONS: toc:nil author:nil \\n:t\nLine one\nLine two \\\\\nLine three\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-smart-quotes-en",
+  "text": "#+OPTIONS: toc:nil author:nil ':t\n\"Double\" and 'single' and don't.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-smart-quotes-de",
+  "text": "#+LANGUAGE: de\n#+OPTIONS: toc:nil author:nil ':t\n\"Double\" and 'single'.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-prefer-user-labels",
+  "text": "#+OPTIONS: toc:nil author:nil\n* Section\n:PROPERTIES:\n:CUSTOM_ID: sec:intro\n:END:\nSee [[#sec:intro]] and [[tbl]].\n#+NAME: tbl\n| a |\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-latex-prefer-user-labels": true,
+   "org-latex-reference-command": "\\cref{%s}"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-footnotes-elsewhere",
+  "text": "#+OPTIONS: toc:nil author:nil\n| cell[fn:1] | b |\n\nAgain[fn:1] and an inline[fn:: With a nested one[fn:3].].\n\n#+BEGIN_VERSE\nVerse[fn:4]\n#+END_VERSE\n\n[fn:1] In a cell.\n[fn:3] Nested.\n[fn:4] In verse.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-latex-footnote-defined-format": "\\footref{%s}"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-body-only",
+  "text": "#+TITLE: T\n* H\nText.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-e",
+  "answers": [
+   "\u0002",
+   "l",
+   "L"
+  ],
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-subtree",
+  "text": "#+TITLE: Doc\n* First\nOne.\n* Second\n:PROPERTIES:\n:EXPORT_TITLE: Sub Title\n:EXPORT_LATEX_CLASS: report\n:END:\nTwo.\n** Under\nThree.\n",
+  "point": 26,
+  "modes": [
+   "org-mode"
+  ],
+  "keys": "C-c C-e",
+  "answers": [
+   "\u0013",
+   "l",
+   "L"
+  ],
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-text-markup",
+  "text": "#+OPTIONS: toc:nil author:nil\n=a|b= and ~x~ and =~^&-- <<x>>=.\n* =code= in /title/ _under_\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-timestamps-format",
+  "text": "#+OPTIONS: toc:nil author:nil\n<2026-11-27 Fri>--<2026-11-28 Sat> [2026-11-27 Fri]\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-latex-active-timestamp-format": "\\emph{%s}",
+   "org-latex-inactive-timestamp-format": "[%s]"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-alt-title",
+  "text": "#+OPTIONS: toc:t author:nil tags:t\n* A [long] title :tg:\n:PROPERTIES:\n:ALT_TITLE: Short [one]\n:END:\nx\n* Title with \\alpha and =code=\ny\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-images-not-centered",
+  "text": "#+OPTIONS: toc:nil author:nil\n[[file:a.png]]\n\n#+CAPTION: C\n[[./b.jpg]]\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-latex-images-centered": false,
+   "org-latex-image-default-width": "",
+   "org-latex-image-default-height": "3cm"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-default-table-mode-math",
+  "text": "#+OPTIONS: toc:nil author:nil\n| 1 | 2 |\n|---+---|\n| 3 | 4 |\n\n#+NAME: m\n#+CAPTION: M\n| a |\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-latex-default-table-mode": "'math",
+   "org-latex-default-table-environment": "bmatrix"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-table-matrix-macros",
+  "text": "#+OPTIONS: toc:nil author:nil\n#+ATTR_LATEX: :mode math :environment bordermatrix :math-prefix A= :math-suffix .\n| & c1 | c2 |\n| r1 | 1 | 2 |\n\n#+ATTR_LATEX: :mode math :environment array\n| < | > |\n| a | b |\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-tables-not-centered",
+  "text": "#+OPTIONS: toc:nil author:nil\n#+CAPTION: Cap\n| a |\n\n| b |\n\n#+ATTR_LATEX: :font \\tiny\n| c |\n\n#+ATTR_LATEX: :environment tabu :width 10cm :spread t\n| d |\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-latex-tables-centered": false
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-src-custom-environment",
+  "text": "#+OPTIONS: toc:nil author:nil\n#+BEGIN_SRC python\nx = 1\n#+END_SRC\n\n#+CAPTION: Cap\n#+NAME: n\n#+ATTR_LATEX: :options a=b\n#+BEGIN_SRC ocaml\nlet x = 1\n#+END_SRC\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-latex-src-block-backend": "'custom",
+   "org-latex-custom-lang-environments": [
+    [
+     "'python",
+     "pythoncode"
+    ],
+    [
+     "'ocaml",
+     "\\begin{listing}\n\\begin{minted}[%o]{ocaml}\n%s\\end{minted}\n\\caption{%c}\n\\label{%l}\n\\end{listing}"
+    ]
+   ]
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-title-command-format",
+  "text": "#+TITLE: The Title\n#+SUBTITLE: Sub\n#+OPTIONS: toc:nil author:nil\nx\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-latex-title-command": "\\mytitle{%s} %%t is %t",
+   "org-latex-subtitle-format": " -- %s"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-email-and-keywords",
+  "text": "#+TITLE: T\n#+AUTHOR: A\n#+EMAIL: a@b.c\n#+KEYWORDS: $x$ and y\n#+DESCRIPTION: About \\alpha\n#+OPTIONS: toc:nil email:t\nx\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-tex-verbatim",
+  "text": "#+OPTIONS: toc:nil author:nil tex:verbatim\nA $x$ and \\alpha.\n\\begin{equation}\ny\n\\end{equation}\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-footnote-command",
+  "text": "#+LATEX_FOOTNOTE_COMMAND: \\sidenote{%s%s}\n#+OPTIONS: toc:nil author:nil\nText[fn:a] and again[fn:a].\n\n[fn:a] Side.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-radio-and-targets",
+  "text": "#+OPTIONS: toc:nil author:nil\n<<<Radio>>> text, then Radio again.\nA <<tgt>>target and [[tgt]] and [[tgt][desc]].\n#+NAME: par\nA named paragraph, see [[par]].\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-description-lists",
+  "text": "#+OPTIONS: toc:nil author:nil\n1. [X] done\n2. term :: def\n3. [ ] open :: with tag\n\n- [-] partial\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-planning-closed",
+  "text": "#+OPTIONS: toc:nil author:nil p:t\n* DONE Task\nCLOSED: [2026-11-26 Thu 10:00]\nBody.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-footnote-separator-nil",
+  "text": "#+OPTIONS: toc:nil author:nil\nTwo notes[fn:1][fn:2] in a row.\n\n[fn:1] One.\n[fn:2] Two.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-latex-footnote-separator": false
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-environments-any-case",
+  "text": "#+OPTIONS: toc:nil author:nil\n#+CAPTION: A figure\n#+NAME: fig\n\\begin{Figure}\nx\n\\end{Figure}\n\n#+NAME: eq\n\\begin{EQUATION}\ny\n\\end{EQUATION}\n\n#+CAPTION: T\n\\begin{Table}\nz\n\\end{Table}\n\nSee [[eq]] and [[fig]].\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-verb-separator-any-case",
+  "text": "#+OPTIONS: toc:nil author:nil\nCode src_sh[:exports code]{echo ~,./?;':\"|!@#%^&-_=+A} here.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-latex-src-block-backend": "'listings"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "latex-headline-levels-unnumbered",
+  "text": "#+OPTIONS: toc:nil author:nil H:1 num:nil\n* One\n** Two [x]\n** Three\ntext\n* Four\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "beamer-frames",
+  "text": "#+TITLE: Slides\n#+SUBTITLE: A talk\n#+AUTHOR: B. Speaker\n#+DATE: 2026-11-27\n#+BEAMER_THEME: Madrid\n#+BEAMER_COLOR_THEME: beaver\n#+BEAMER_FONT_THEME: [onlymath]serif\n#+BEAMER_HEADER: \\institute{Somewhere}\n#+OPTIONS: H:2 toc:t\n* Introduction\n** First frame\n- *Bold* is alert\n- Second point\n** Fragile frame\n#+BEGIN_SRC python\nprint(1)\n#+END_SRC\n** Options\n:PROPERTIES:\n:BEAMER_opt: allowframebreaks,label=\n:BEAMER_act: <2->\n:END:\nText.\n* Blocks\n** Frame with blocks\n*** A block\nBlock text.\n*** Alert\n:PROPERTIES:\n:BEAMER_env: alertblock\n:BEAMER_act: <2->\n:END:\nAlert text.\n*** Theorem\n:PROPERTIES:\n:BEAMER_env: theorem\n:END:\nStatement.\n*** Hidden heading\n:PROPERTIES:\n:BEAMER_env: ignoreheading\n:END:\nAfter.\n** Columns\n*** Left\n:PROPERTIES:\n:BEAMER_col: 0.4\n:END:\nLeft text.\n*** Right\n:PROPERTIES:\n:BEAMER_col: 0.6\n:BEAMER_env: block\n:BEAMER_act: <3>\n:END:\nRight text.\n** Notes\n:PROPERTIES:\n:BEAMER_env: frame\n:BEAMER_opt: [t]\n:END:\nContent.\n*** A note\n:PROPERTIES:\n:BEAMER_env: note\n:END:\nRemember.\n*** Silent\n:PROPERTIES:\n:BEAMER_env: noteNH\n:END:\nNo heading.\n** Again\n:PROPERTIES:\n:BEAMER_env: againframe\n:BEAMER_ref: *First frame\n:BEAMER_act: <2>\n:END:\n* Appendix\n:PROPERTIES:\n:BEAMER_env: appendix\n:END:\n** Backup\n#+ATTR_BEAMER: :overlay <+->\n- one\n- @@beamer:<2>@@ two\n\nSee [[*First frame][the first]] and <<<radio>>> and radio.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-beamer-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "beamer-fragile-frame-environment",
+  "text": "#+OPTIONS: H:1 toc:nil author:nil\n* Slide\n#+BEGIN_EXAMPLE\n\\begin{frame}\n\\end{frame}\n#+END_EXAMPLE\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-beamer-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "beamer-frame-property",
+  "text": "#+OPTIONS: toc:nil author:nil\n* Section\n** Sub\n*** Frame here\n:PROPERTIES:\n:BEAMER_env: fullframe\n:END:\nFull.\n**** Block in it\nB.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-beamer-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "beamer-section-overlay",
+  "text": "#+OPTIONS: H:2 toc:nil author:nil num:nil\n* Section /it/\n:PROPERTIES:\n:BEAMER_act: <2->\n:END:\n** Frame\nx\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-beamer-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-beamer-frame-default-options": "t",
+   "org-beamer-outline-frame-title": "Contents"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "beamer-environments-extra",
+  "text": "#+OPTIONS: H:1 toc:nil author:nil\n#+BEAMER_THEME: [height=20pt]split\n#+BEAMER_HEADER: \\setbeamertemplate{navigation symbols}{}\n#+BEAMER_HEADER: \\setbeamercolor{x}{y}\n* Frame\n** Only\n:PROPERTIES:\n:BEAMER_env: onlyenv\n:BEAMER_act: [<+->]\n:END:\nOnly text.\n** Cols\n:PROPERTIES:\n:BEAMER_env: columns\n:BEAMER_opt: T\n:END:\n*** C1\n:PROPERTIES:\n:BEAMER_col: 0.5\n:END:\nA\n*** C2\n:PROPERTIES:\n:BEAMER_col: 0.5\n:BEAMER_env: exampleblock\n:END:\nB\n** Color\n:PROPERTIES:\n:BEAMER_env: beamercolorbox\n:BEAMER_opt: rounded=true\n:END:\nBox.\n#+TOC: headlines [currentsection]\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-beamer-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-beamer-environments-extra": [
+    [
+     "onlyenv",
+     "O",
+     "\\begin{onlyenv}%a",
+     "\\end{onlyenv}"
+    ]
+   ]
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "beamer-overlays-in-text",
+  "text": "#+OPTIONS: H:1 toc:nil author:nil\n* Frame\n*@@beamer:<2>@@bold* and @@beamer:<3>@@ and @@latex:\\pause@@.\n#+ATTR_BEAMER: :overlay <+-> :options [a]\n1. one\n2. two\n\n#+ATTR_BEAMER: :overlay <2>\n[[file:img.png]]\n\n<<<Target>>> and Target.\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-beamer-export-as-latex"
+  ],
+  "keys": "",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "cite-styles",
+  "text": "#+title: Citations\n#+options: toc:nil author:nil date:nil\n#+bibliography: refs.bib\n\nPlain [cite:@knuth84] and two [cite:@lamport94;@org].\nWith affixes [cite:see @knuth84 p. 3;also @lamport94b].\nGlobal affixes [cite:Compare ;@knuth84;@lamport94; for more].\nStyles: [cite/author:@knuth84], [cite/a/c:@lamport94], [cite/noauthor:@knuth84],\n[cite/na/b:@org], [cite/text:@lamport94b], [cite/t/b:@org], [cite/nocite:@lamport94]\nand [cite/numeric:@knuth84;@org;@lamport94] and [cite//b:@knuth84] and [cite/caps:@org].\nMissing [cite:@nobody].\n\n* References\n#+print_bibliography:\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "files": {
+   "refs.bib": "@string{pub = \"Free Press\"}\n@comment{Not an entry.}\n@preamble{\"\\newcommand{\\noop}[1]{}\"}\n\n@book{knuth84,\n  author    = {Knuth, Donald E.},\n  title     = {The {\\TeX}book},\n  publisher = {Addison-Wesley},\n  year      = 1984\n}\n\n@article{lamport94,\n  author  = \"Lamport, Leslie and Smith, John\",\n  title   = {{LaTeX}: A Document\n             Preparation System},\n  journal = {Journal of Things},\n  year    = {1994},\n  month   = jan\n}\n\n@book{lamport94b,\n  author    = {Lamport, Leslie and Smith, John},\n  title     = {More Things},\n  publisher = pub,\n  date      = {1994-05-01}\n}\n\n@misc{org,\n  editor = {Org Team},\n  title  = {The Org Manual},\n  institution = {GNU} # { Project},\n  year   = 2021\n}\n"
+  },
+  "find": "doc.org",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "cite-numeric",
+  "text": "#+cite_export: basic numeric numeric\n#+title: Citations\n#+options: toc:nil author:nil date:nil\n#+bibliography: refs.bib\n\nPlain [cite:@knuth84] and two [cite:@lamport94;@org].\nWith affixes [cite:see @knuth84 p. 3;also @lamport94b].\nGlobal affixes [cite:Compare ;@knuth84;@lamport94; for more].\nStyles: [cite/author:@knuth84], [cite/a/c:@lamport94], [cite/noauthor:@knuth84],\n[cite/na/b:@org], [cite/text:@lamport94b], [cite/t/b:@org], [cite/nocite:@lamport94]\nand [cite/numeric:@knuth84;@org;@lamport94] and [cite//b:@knuth84] and [cite/caps:@org].\nMissing [cite:@nobody].\n\n* References\n#+print_bibliography:\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "files": {
+   "refs.bib": "@string{pub = \"Free Press\"}\n@comment{Not an entry.}\n@preamble{\"\\newcommand{\\noop}[1]{}\"}\n\n@book{knuth84,\n  author    = {Knuth, Donald E.},\n  title     = {The {\\TeX}book},\n  publisher = {Addison-Wesley},\n  year      = 1984\n}\n\n@article{lamport94,\n  author  = \"Lamport, Leslie and Smith, John\",\n  title   = {{LaTeX}: A Document\n             Preparation System},\n  journal = {Journal of Things},\n  year    = {1994},\n  month   = jan\n}\n\n@book{lamport94b,\n  author    = {Lamport, Leslie and Smith, John},\n  title     = {More Things},\n  publisher = pub,\n  date      = {1994-05-01}\n}\n\n@misc{org,\n  editor = {Org Team},\n  title  = {The Org Manual},\n  institution = {GNU} # { Project},\n  year   = 2021\n}\n"
+  },
+  "find": "doc.org",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "cite-notes-en-us",
+  "text": "#+options: toc:nil author:nil date:nil\n#+language: en-us\n#+bibliography: refs.bib\n\nHe said \"it works\" [cite/note:@knuth84].\nThen \"a quote.\" [cite/ft:@org] More text [cite/note:@lamport94], and on.\nDone [cite/note:@lamport94b].\nA footnote[fn:1] here, \"inner\"[cite/note:@org], last.\n\n[fn:1] With a citation [cite:@org] inside.\n\n* References\n#+print_bibliography:\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "files": {
+   "refs.bib": "@string{pub = \"Free Press\"}\n@comment{Not an entry.}\n@preamble{\"\\newcommand{\\noop}[1]{}\"}\n\n@book{knuth84,\n  author    = {Knuth, Donald E.},\n  title     = {The {\\TeX}book},\n  publisher = {Addison-Wesley},\n  year      = 1984\n}\n\n@article{lamport94,\n  author  = \"Lamport, Leslie and Smith, John\",\n  title   = {{LaTeX}: A Document\n             Preparation System},\n  journal = {Journal of Things},\n  year    = {1994},\n  month   = jan\n}\n\n@book{lamport94b,\n  author    = {Lamport, Leslie and Smith, John},\n  title     = {More Things},\n  publisher = pub,\n  date      = {1994-05-01}\n}\n\n@misc{org,\n  editor = {Org Team},\n  title  = {The Org Manual},\n  institution = {GNU} # { Project},\n  year   = 2021\n}\n"
+  },
+  "find": "doc.org",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "cite-footnotes-cited-order",
+  "text": "#+options: toc:nil author:nil date:nil\n#+cite_export: basic numeric numeric\n#+bibliography: refs.bib\n\nFirst a footnote[fn:a], then [cite:@knuth84] and [cite:@org;@lamport94;@lamport94b].\nInline[fn:: Inline [cite:@lamport94b].] too.\n\n[fn:a] It cites [cite:@lamport94].\n\n#+print_bibliography:\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "files": {
+   "refs.bib": "@string{pub = \"Free Press\"}\n@comment{Not an entry.}\n@preamble{\"\\newcommand{\\noop}[1]{}\"}\n\n@book{knuth84,\n  author    = {Knuth, Donald E.},\n  title     = {The {\\TeX}book},\n  publisher = {Addison-Wesley},\n  year      = 1984\n}\n\n@article{lamport94,\n  author  = \"Lamport, Leslie and Smith, John\",\n  title   = {{LaTeX}: A Document\n             Preparation System},\n  journal = {Journal of Things},\n  year    = {1994},\n  month   = jan\n}\n\n@book{lamport94b,\n  author    = {Lamport, Leslie and Smith, John},\n  title     = {More Things},\n  publisher = pub,\n  date      = {1994-05-01}\n}\n\n@misc{org,\n  editor = {Org Team},\n  title  = {The Org Manual},\n  institution = {GNU} # { Project},\n  year   = 2021\n}\n"
+  },
+  "find": "doc.org",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-cite-basic-sorting-field": false,
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "cite-csl-json",
+  "text": "#+title: From CSL-JSON\n#+options: toc:nil author:nil date:nil\n#+bibliography: refs.json\n\nSee [cite:@dominik10], [cite/t:@stallman;@anon] and [cite/na:@stallman].\n\n#+print_bibliography:\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "files": {
+   "refs.json": "[\n  {\n    \"id\": \"dominik10\",\n    \"type\": \"book\",\n    \"author\": [\n      {\n        \"family\": \"Dominik\",\n        \"given\": \"Carsten\"\n      }\n    ],\n    \"title\": \"The Org Mode 7 Reference Manual\",\n    \"publisher\": \"Network Theory\",\n    \"issued\": {\n      \"date-parts\": [\n        [\n          2010,\n          6\n        ]\n      ]\n    }\n  },\n  {\n    \"id\": \"stallman\",\n    \"type\": \"article-journal\",\n    \"author\": [\n      {\n        \"family\": \"Stallman\",\n        \"given\": \"Richard\"\n      },\n      {\n        \"family\": \"Doe\",\n        \"given\": \"Jane\"\n      }\n    ],\n    \"title\": \"EMACS: The Extensible Editor\",\n    \"container-title\": \"Journal of Editors\",\n    \"journal\": \"Journal of Editors\",\n    \"issued\": {\n      \"raw\": \"Spring 1981\"\n    }\n  },\n  {\n    \"id\": \"anon\",\n    \"type\": \"webpage\",\n    \"editor\": [\n      {\n        \"family\": \"Webmaster\",\n        \"given\": \"The\"\n      }\n    ],\n    \"title\": \"A Page\",\n    \"issued\": {\n      \"literal\": \"2020-02-02\"\n    }\n  }\n]"
+  },
+  "find": "doc.org",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "cite-bibtex-strings-and-types",
+  "text": "#+options: toc:nil author:nil date:nil\n#+cite_export: basic numeric numeric\n#+bibliography: refs.bib\n\n[cite:@grob] [cite:@abbrev] [cite:@twice] [cite:@web] [cite:@foo] [cite:@first] [cite:@second] [cite:@hidden]\n\n#+print_bibliography:\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "files": {
+   "refs.bib": "@string{jan = \"Janvier\"}\n@string{pub = \"First Press\"}\n@string{pub = \"Second Press\"}\n\n@book{grob,\n  author = {Buchberger, Bruno},\n  title = \"Gr\\\"obner bases\",\n  publisher = later,\n  year = 1965\n}\n\n@string{later = \"Later Press\"}\n\n@article{abbrev,\n  author = {Hoare, C. A. R.},\n  title = jan,\n  journal = cacm,\n  year = 1969\n}\n\n@book{twice,\n  author = {Doe, Jane},\n  title = {Twice},\n  publisher = pub,\n  year = 2001\n}\n\n@www{web,\n  author = {Web, Site},\n  title = {Site},\n  year = 2010\n}\n\n@foo{foo,\n  author = {Foo, Bar},\n  title = {Foo},\n  year = 2011\n}\n\n@book{first, author = {One, A}, title = {First}, year = 2012} @book{second, author = {Two, B}, title = {Second}, year = 2013}\n\n@comment{\n@book{hidden,\n  author = {Hid, Den},\n  title = {Hidden},\n  year = 2014\n}\n}\n"
+  },
+  "find": "doc.org",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "cite-natbib",
+  "text": "#+title: Citations\n#+options: toc:nil author:nil date:nil\n#+bibliography: refs.bib\n#+cite_export: natbib\n\nPlain [cite:@knuth84] and two [cite:@lamport94;@org].\nWith affixes [cite:see @knuth84 p. 3;also @lamport94b].\nGlobal affixes [cite:Compare ;@knuth84;@lamport94; for more].\nStyles: [cite/author:@knuth84], [cite/a/c:@lamport94], [cite/noauthor:@knuth84],\n[cite/na/b:@org], [cite/text:@lamport94b], [cite/t/b:@org], [cite/nocite:@lamport94]\nand [cite/numeric:@knuth84;@org;@lamport94] and [cite//b:@knuth84] and [cite/caps:@org].\nMissing [cite:@nobody].\n\n* References\n#+print_bibliography:\n\nMore: [cite/t/b:@knuth84] [cite/t/c:@org] [cite/na/b:@org] [cite/l:@knuth84] [cite/l/bc:@org] [cite/a/cf:@org]\n[cite/n:@lamport94] [cite:@knuth84 p. 2;@org] [cite:pre ;@knuth84;@org; post] [cite/text:see @knuth84 p. 1;@org].\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "files": {
+   "refs.bib": "@string{pub = \"Free Press\"}\n@comment{Not an entry.}\n@preamble{\"\\newcommand{\\noop}[1]{}\"}\n\n@book{knuth84,\n  author    = {Knuth, Donald E.},\n  title     = {The {\\TeX}book},\n  publisher = {Addison-Wesley},\n  year      = 1984\n}\n\n@article{lamport94,\n  author  = \"Lamport, Leslie and Smith, John\",\n  title   = {{LaTeX}: A Document\n             Preparation System},\n  journal = {Journal of Things},\n  year    = {1994},\n  month   = jan\n}\n\n@book{lamport94b,\n  author    = {Lamport, Leslie and Smith, John},\n  title     = {More Things},\n  publisher = pub,\n  date      = {1994-05-01}\n}\n\n@misc{org,\n  editor = {Org Team},\n  title  = {The Org Manual},\n  institution = {GNU} # { Project},\n  year   = 2021\n}\n"
+  },
+  "find": "doc.org",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "cite-natbib-style",
+  "text": "#+title: Citations\n#+options: toc:nil author:nil date:nil\n#+bibliography: refs.bib\n#+cite_export: natbib plainnat\n\nPlain [cite:@knuth84] and two [cite:@lamport94;@org].\nWith affixes [cite:see @knuth84 p. 3;also @lamport94b].\nGlobal affixes [cite:Compare ;@knuth84;@lamport94; for more].\nStyles: [cite/author:@knuth84], [cite/a/c:@lamport94], [cite/noauthor:@knuth84],\n[cite/na/b:@org], [cite/text:@lamport94b], [cite/t/b:@org], [cite/nocite:@lamport94]\nand [cite/numeric:@knuth84;@org;@lamport94] and [cite//b:@knuth84] and [cite/caps:@org].\nMissing [cite:@nobody].\n\n* References\n#+print_bibliography:\n\nMore: [cite/t/b:@knuth84] [cite/t/c:@org] [cite/na/b:@org] [cite/l:@knuth84] [cite/l/bc:@org] [cite/a/cf:@org]\n[cite/n:@lamport94] [cite:@knuth84 p. 2;@org] [cite:pre ;@knuth84;@org; post] [cite/text:see @knuth84 p. 1;@org].\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "files": {
+   "refs.bib": "@string{pub = \"Free Press\"}\n@comment{Not an entry.}\n@preamble{\"\\newcommand{\\noop}[1]{}\"}\n\n@book{knuth84,\n  author    = {Knuth, Donald E.},\n  title     = {The {\\TeX}book},\n  publisher = {Addison-Wesley},\n  year      = 1984\n}\n\n@article{lamport94,\n  author  = \"Lamport, Leslie and Smith, John\",\n  title   = {{LaTeX}: A Document\n             Preparation System},\n  journal = {Journal of Things},\n  year    = {1994},\n  month   = jan\n}\n\n@book{lamport94b,\n  author    = {Lamport, Leslie and Smith, John},\n  title     = {More Things},\n  publisher = pub,\n  date      = {1994-05-01}\n}\n\n@misc{org,\n  editor = {Org Team},\n  title  = {The Org Manual},\n  institution = {GNU} # { Project},\n  year   = 2021\n}\n"
+  },
+  "find": "doc.org",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-cite-natbib-options": [
+    "'sort",
+    "'round"
+   ]
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "cite-biblatex",
+  "text": "#+title: Citations\n#+options: toc:nil author:nil date:nil\n#+bibliography: refs.bib\n#+cite_export: biblatex\n\nPlain [cite:@knuth84] and two [cite:@lamport94;@org].\nWith affixes [cite:see @knuth84 p. 3;also @lamport94b].\nGlobal affixes [cite:Compare ;@knuth84;@lamport94; for more].\nStyles: [cite/author:@knuth84], [cite/a/c:@lamport94], [cite/noauthor:@knuth84],\n[cite/na/b:@org], [cite/text:@lamport94b], [cite/t/b:@org], [cite/nocite:@lamport94]\nand [cite/numeric:@knuth84;@org;@lamport94] and [cite//b:@knuth84] and [cite/caps:@org].\nMissing [cite:@nobody].\n\n* References\n#+print_bibliography: :section 2 :heading subbibliography\n\nMore: [cite/t/b:@knuth84] [cite/t/c:@org] [cite/na/b:@org] [cite/l:@knuth84] [cite/l/bc:@org] [cite/a/cf:@org]\n[cite/n:@lamport94] [cite:@knuth84 p. 2;@org] [cite:pre ;@knuth84;@org; post] [cite/text:see @knuth84 p. 1;@org].\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "files": {
+   "refs.bib": "@string{pub = \"Free Press\"}\n@comment{Not an entry.}\n@preamble{\"\\newcommand{\\noop}[1]{}\"}\n\n@book{knuth84,\n  author    = {Knuth, Donald E.},\n  title     = {The {\\TeX}book},\n  publisher = {Addison-Wesley},\n  year      = 1984\n}\n\n@article{lamport94,\n  author  = \"Lamport, Leslie and Smith, John\",\n  title   = {{LaTeX}: A Document\n             Preparation System},\n  journal = {Journal of Things},\n  year    = {1994},\n  month   = jan\n}\n\n@book{lamport94b,\n  author    = {Lamport, Leslie and Smith, John},\n  title     = {More Things},\n  publisher = pub,\n  date      = {1994-05-01}\n}\n\n@misc{org,\n  editor = {Org Team},\n  title  = {The Org Manual},\n  institution = {GNU} # { Project},\n  year   = 2021\n}\n"
+  },
+  "find": "doc.org",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "cite-biblatex-style",
+  "text": "#+title: Citations\n#+options: toc:nil author:nil date:nil\n#+bibliography: refs.bib\n#+cite_export: biblatex authoryear/authoryear-ibid\n\nPlain [cite:@knuth84] and two [cite:@lamport94;@org].\nWith affixes [cite:see @knuth84 p. 3;also @lamport94b].\nGlobal affixes [cite:Compare ;@knuth84;@lamport94; for more].\nStyles: [cite/author:@knuth84], [cite/a/c:@lamport94], [cite/noauthor:@knuth84],\n[cite/na/b:@org], [cite/text:@lamport94b], [cite/t/b:@org], [cite/nocite:@lamport94]\nand [cite/numeric:@knuth84;@org;@lamport94] and [cite//b:@knuth84] and [cite/caps:@org].\nMissing [cite:@nobody].\n\n* References\n#+print_bibliography:\n\nMore: [cite/t/b:@knuth84] [cite/t/c:@org] [cite/na/b:@org] [cite/l:@knuth84] [cite/l/bc:@org] [cite/a/cf:@org]\n[cite/n:@lamport94] [cite:@knuth84 p. 2;@org] [cite:pre ;@knuth84;@org; post] [cite/text:see @knuth84 p. 1;@org].\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "files": {
+   "refs.bib": "@string{pub = \"Free Press\"}\n@comment{Not an entry.}\n@preamble{\"\\newcommand{\\noop}[1]{}\"}\n\n@book{knuth84,\n  author    = {Knuth, Donald E.},\n  title     = {The {\\TeX}book},\n  publisher = {Addison-Wesley},\n  year      = 1984\n}\n\n@article{lamport94,\n  author  = \"Lamport, Leslie and Smith, John\",\n  title   = {{LaTeX}: A Document\n             Preparation System},\n  journal = {Journal of Things},\n  year    = {1994},\n  month   = jan\n}\n\n@book{lamport94b,\n  author    = {Lamport, Leslie and Smith, John},\n  title     = {More Things},\n  publisher = pub,\n  date      = {1994-05-01}\n}\n\n@misc{org,\n  editor = {Org Team},\n  title  = {The Org Manual},\n  institution = {GNU} # { Project},\n  year   = 2021\n}\n"
+  },
+  "find": "doc.org",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-cite-biblatex-options": "backend=biber,style=numeric"
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "cite-biblatex-loaded",
+  "text": "#+title: Citations\n#+options: toc:nil author:nil date:nil\n#+bibliography: refs.bib\n#+cite_export: biblatex numeric\n\nPlain [cite:@knuth84] and two [cite:@lamport94;@org].\nWith affixes [cite:see @knuth84 p. 3;also @lamport94b].\nGlobal affixes [cite:Compare ;@knuth84;@lamport94; for more].\nStyles: [cite/author:@knuth84], [cite/a/c:@lamport94], [cite/noauthor:@knuth84],\n[cite/na/b:@org], [cite/text:@lamport94b], [cite/t/b:@org], [cite/nocite:@lamport94]\nand [cite/numeric:@knuth84;@org;@lamport94] and [cite//b:@knuth84] and [cite/caps:@org].\nMissing [cite:@nobody].\n\n* References\n#+print_bibliography:\n\nMore: [cite/t/b:@knuth84] [cite/t/c:@org] [cite/na/b:@org] [cite/l:@knuth84] [cite/l/bc:@org] [cite/a/cf:@org]\n[cite/n:@lamport94] [cite:@knuth84 p. 2;@org] [cite:pre ;@knuth84;@org; post] [cite/text:see @knuth84 p. 1;@org].\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "files": {
+   "refs.bib": "@string{pub = \"Free Press\"}\n@comment{Not an entry.}\n@preamble{\"\\newcommand{\\noop}[1]{}\"}\n\n@book{knuth84,\n  author    = {Knuth, Donald E.},\n  title     = {The {\\TeX}book},\n  publisher = {Addison-Wesley},\n  year      = 1984\n}\n\n@article{lamport94,\n  author  = \"Lamport, Leslie and Smith, John\",\n  title   = {{LaTeX}: A Document\n             Preparation System},\n  journal = {Journal of Things},\n  year    = {1994},\n  month   = jan\n}\n\n@book{lamport94b,\n  author    = {Lamport, Leslie and Smith, John},\n  title     = {More Things},\n  publisher = pub,\n  date      = {1994-05-01}\n}\n\n@misc{org,\n  editor = {Org Team},\n  title  = {The Org Manual},\n  institution = {GNU} # { Project},\n  year   = 2021\n}\n"
+  },
+  "find": "doc.org",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-latex-packages-alist": [
+    [
+     "sorting=none",
+     "biblatex"
+    ]
+   ]
+  },
+  "today": "2026-11-27"
+ },
+ {
+  "name": "cite-biblatex-loaded-bare",
+  "text": "#+title: Citations\n#+options: toc:nil author:nil date:nil\n#+bibliography: refs.bib\n#+cite_export: biblatex numeric\n\nPlain [cite:@knuth84] and two [cite:@lamport94;@org].\nWith affixes [cite:see @knuth84 p. 3;also @lamport94b].\nGlobal affixes [cite:Compare ;@knuth84;@lamport94; for more].\nStyles: [cite/author:@knuth84], [cite/a/c:@lamport94], [cite/noauthor:@knuth84],\n[cite/na/b:@org], [cite/text:@lamport94b], [cite/t/b:@org], [cite/nocite:@lamport94]\nand [cite/numeric:@knuth84;@org;@lamport94] and [cite//b:@knuth84] and [cite/caps:@org].\nMissing [cite:@nobody].\n\n* References\n#+print_bibliography:\n\nMore: [cite/t/b:@knuth84] [cite/t/c:@org] [cite/na/b:@org] [cite/l:@knuth84] [cite/l/bc:@org] [cite/a/cf:@org]\n[cite/n:@lamport94] [cite:@knuth84 p. 2;@org] [cite:pre ;@knuth84;@org; post] [cite/text:see @knuth84 p. 1;@org].\n",
+  "point": 0,
+  "modes": [
+   "org-mode"
+  ],
+  "call": [
+   "org-latex-export-as-latex"
+  ],
+  "keys": "",
+  "files": {
+   "refs.bib": "@string{pub = \"Free Press\"}\n@comment{Not an entry.}\n@preamble{\"\\newcommand{\\noop}[1]{}\"}\n\n@book{knuth84,\n  author    = {Knuth, Donald E.},\n  title     = {The {\\TeX}book},\n  publisher = {Addison-Wesley},\n  year      = 1984\n}\n\n@article{lamport94,\n  author  = \"Lamport, Leslie and Smith, John\",\n  title   = {{LaTeX}: A Document\n             Preparation System},\n  journal = {Journal of Things},\n  year    = {1994},\n  month   = jan\n}\n\n@book{lamport94b,\n  author    = {Lamport, Leslie and Smith, John},\n  title     = {More Things},\n  publisher = pub,\n  date      = {1994-05-01}\n}\n\n@misc{org,\n  editor = {Org Team},\n  title  = {The Org Manual},\n  institution = {GNU} # { Project},\n  year   = 2021\n}\n"
+  },
+  "find": "doc.org",
+  "globals": {
+   "org-export-copy-to-kill-ring": false,
+   "user-full-name": "E. Xample",
+   "user-mail-address": "e@example.com",
+   "org-export-timestamp-file": false,
+   "org-export-creator-string": "Org Test",
+   "org-latex-packages-alist": [
+    [
+     "",
+     "biblatex"
+    ]
+   ]
+  },
+  "today": "2026-11-27"
+ }
+]

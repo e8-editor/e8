@@ -45,9 +45,8 @@ fn each_checker_reports_as_org_does() {
     compare(&reports("lint-sample.org", include_str!("../data/org-lint/lint-sample.org")), include_str!("../data/org-lint/lint-sample.reports"));
 }
 
-/// The rest of the checkers' messages. Emacs also reports LATEX_CLASS as a
-/// LaTeX and Beamer export option, as it has those backends; E8 has not,
-/// so that line is left out of what it expects.
+/// The rest of the checkers' messages, LATEX_CLASS as a LaTeX export
+/// option as Emacs reports it with the backends org-export-backends loads.
 #[test]
 fn more_reports_as_org_makes_them() {
     compare(&reports("lint-more.org", include_str!("../data/org-lint/lint-more.org")), include_str!("../data/org-lint/lint-more.reports"));

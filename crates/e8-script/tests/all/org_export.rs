@@ -129,6 +129,21 @@ fn exporting_to_a_file_writes_it_beside_the_org_file() {
 // From the review: each as Emacs 30's Org 9.7 exports the same text.
 
 #[test]
+fn a_region_is_converted_to_html_and_to_markdown_in_place() {
+    // As Emacs 30's Org 9.7 converts it, with transient-mark-mode on.
+    for (command, expected) in [
+        ("org-html-convert-region-to-html", "Before.\n<p>\n<b>bold</b> and <i>it</i>\n</p>\n<ul class=\"org-ul\">\n<li>a</li>\n<li>b</li>\n</ul>\nAfter.\n"),
+        ("org-md-convert-region-to-md", "Before.\n\n# Table of Contents\n\n\n\n**bold** and *it*\n\n-   a\n-   b\n\nAfter.\n"),
+    ] {
+        let (mut ed, _s) = org("Before.\n*bold* and /it/\n- a\n- b\nAfter.\n");
+        ed.window_buffer_mut().set_point(8);
+        ed.press("C-SPC C-n C-n C-n").unwrap();
+        ed.call(command, vec![]).unwrap();
+        assert_eq!(text(&ed), expected, "{command}");
+    }
+}
+
+#[test]
 fn visible_only_leaves_out_folded_text() {
     let (mut ed, _s) = org("#+OPTIONS: toc:nil author:nil\n* A\nshown\n* B\nhidden\n** C\nalso hidden\n");
     let b = text(&ed).find("* B").unwrap();

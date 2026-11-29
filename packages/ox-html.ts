@@ -18,6 +18,12 @@ import {
   type Backend,
   type Info,
   activateSmartQuotes,
+  assoc,
+  callFunction,
+  extPlistOf,
+  format,
+  nw,
+  replaceRegionBy,
   collectFootnoteDefinitions,
   collectHeadlines,
   collectListings,
@@ -61,7 +67,6 @@ import {
   resolveLink,
   resolveRadioLink,
   snippetBackend,
-  stringAs,
   tableCellAddress,
   tableCellAlignment,
   tableCellEndsColgroupP,
@@ -165,38 +170,12 @@ defvar("org-html-protect-char-alist", [["&", "&amp;"], ["<", "&lt;"], [">", "&gt
 
 // --- Helpers ---------------------------------------------------------------------
 
-/** Whether a string has any non-blank character, as org-string-nw-p. */
-const nw = (s: unknown): s is string => typeof s === "string" && /\S/.test(s);
-
-/** A string as Lisp's format writes it with %s and %d: nil as "nil". */
-const str = (v: unknown): string => (v === undefined || v === null || v === false ? "nil" : v === true ? "t" : String(v));
-
-/** Format with %s, %d and %c, as Lisp's format, for the templates users set. */
-export function format(template: string, ...args: unknown[]): string {
-  let i = 0;
-  return template.replace(/%(-?\d*)([sdc%])/g, (_m, width: string, c: string) => {
-    if (c === "%") return "%";
-    const v = args[i++];
-    const s = c === "c" ? String.fromCodePoint(Number(v)) : c === "d" ? String(Math.trunc(Number(v))) : str(v);
-    const w = parseInt(width || "0", 10);
-    return w < 0 ? s.padEnd(-w) : s.padStart(w);
-  });
-}
+// The Lisp helpers every backend shares, from ox.ts, and those others took from here.
+export { extPlistOf, format, replaceRegionBy } from "ox";
 
 /** A string spec filled, as format-spec: %x by the spec's value for x, %% a percent. */
 function formatSpec(template: string, spec: { [k: string]: string }): string {
   return template.replace(/%(.)/g, (m, c: string) => (c === "%" ? "%" : c in spec ? spec[c] : m));
-}
-
-/** Assoc in a list of [key, ...] entries. */
-const assoc = (list: any, key: string): any[] | undefined => (Array.isArray(list) ? list.find((e: any) => Array.isArray(e) && e[0] === key) : undefined);
-
-/** Call a function a variable holds: E8's own default directly, else what it names or is. */
-function callFunction(fn: any, defaults: { [name: string]: (...args: any[]) => any }, ...args: any[]): any {
-  if (typeof fn === "function") return fn(...args);
-  const name = typeof fn === "symbol" ? e8.symbolName(fn) : String(fn);
-  if (defaults[name]) return defaults[name](...args);
-  return e8.funcall(name, ...args);
 }
 
 /** The text with blank lines around it removed, as org-trim. */
@@ -1316,24 +1295,6 @@ export function exportToHtml(_async?: unknown, subtreep?: unknown, visibleOnly?:
   return e8.letBind({ "org-export-coding-system": e8.variable("org-html-coding-system") ?? null }, () =>
     toFile("html", file, flag(subtreep), flag(visibleOnly), flag(bodyOnly), ext),
   );
-}
-
-/** An export command's ext-plist argument as an object: nothing when it was not given. */
-export function extPlistOf(v: unknown): Info {
-  if (v && typeof v === "object" && !Array.isArray(v)) return v as Info;
-  if (Array.isArray(v)) return plistObject(v.map((x: any) => (typeof x === "symbol" ? e8.symbolName(x).replace(/^:/, "") : x)));
-  return {};
-}
-
-/** Replace the active region, as Org text, by its export, as org-export-replace-region-by. */
-export function replaceRegionBy(backend: string): void {
-  const mark = e8.mark();
-  if (mark === undefined || !nonNil(e8.variable("mark-active"))) e8.userError("No active region to replace");
-  const from = Math.min(e8.point(), mark);
-  const to = Math.max(e8.point(), mark);
-  const text = e8.deleteRegion(from, to);
-  e8.gotoChar(from);
-  e8.insert(stringAs(text, backend, true));
 }
 
 defineBackend("html", HTML_TRANSCODERS, {

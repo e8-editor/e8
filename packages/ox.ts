@@ -227,7 +227,8 @@ export type Transcoder = (datum: any, contents: any, info: Info) => string | und
 export type Filter = (value: any, backend: string | undefined, info: Info) => any;
 /** An option, as an entry of org-export-options-alist: the property, its keyword, its #+OPTIONS: item, its default (a variable's name, or a function), and how several keywords combine. */
 export type OptionEntry = [string, string | undefined, string | undefined, string | (() => any) | undefined, ("parse" | "split" | "space" | "newline" | "replace" | undefined)?];
-export type MenuEntry = [string, string, ([string, string, (...args: any[]) => any][] | ((...args: any[]) => any))?];
+/** A backend's dispatcher menu: its key, its title, or a number for entries added to another backend's menu, ordered by it, and its sub-menu or action. */
+export type MenuEntry = [string, string | number, ([string, string, (...args: any[]) => any][] | ((...args: any[]) => any))?];
 
 export interface Backend {
   name?: string;
@@ -1625,6 +1626,59 @@ function inclusionAbsoluteLines(file: string, location: string, onlyContents: bo
   return `${start + 1}-${end + 1}`;
 }
 
+// --- Helpers backends share ---------------------------------------------------
+
+/** Whether a string has any non-blank character, as org-string-nw-p. */
+export const nw = (s: unknown): s is string => typeof s === "string" && /\S/.test(s);
+
+/** A value as Lisp's format writes it with %s: nil as "nil", t as "t". */
+export const lispString = (v: unknown): string => (v === undefined || v === null || v === false ? "nil" : v === true ? "t" : String(v));
+
+/** Format with %s, %d and %c, as Lisp's format, for the templates users set. */
+export function format(template: string, ...args: unknown[]): string {
+  let i = 0;
+  return template.replace(/%(-?\d*)([sdc%])/g, (_m, width: string, c: string) => {
+    if (c === "%") return "%";
+    const v = args[i++];
+    const s = c === "c" ? String.fromCodePoint(Number(v)) : c === "d" ? String(Math.trunc(Number(v))) : lispString(v);
+    const w = parseInt(width || "0", 10);
+    return w < 0 ? s.padEnd(-w) : s.padStart(w);
+  });
+}
+
+/** The entry of an alist of [key, ...] entries whose key is `key`, as assoc. */
+export const assoc = (list: any, key: unknown): any[] | undefined => (Array.isArray(list) ? list.find((e: any) => Array.isArray(e) && e[0] === key) : undefined);
+
+/** Call a function a variable holds: E8's own default directly, else what it names or is. */
+export function callFunction(fn: any, defaults: { [name: string]: (...args: any[]) => any }, ...args: any[]): any {
+  if (typeof fn === "function") return fn(...args);
+  const name = typeof fn === "symbol" ? e8.symbolName(fn) : String(fn);
+  if (defaults[name]) return defaults[name](...args);
+  return e8.funcall(name, ...args);
+}
+
+/** An export command's ext-plist argument as an object, its keys without their colons: nothing when it was not given. */
+export function extPlistOf(v: unknown): Info {
+  if (v && typeof v === "object" && !Array.isArray(v)) return v as Info;
+  if (Array.isArray(v)) {
+    const out: Info = {};
+    for (let i = 0; i + 1 < v.length; i += 2) out[(typeof v[i] === "symbol" ? e8.symbolName(v[i]) : String(v[i])).replace(/^:/, "")] = v[i + 1];
+    return out;
+  }
+  return {};
+}
+
+/** Replace the active region, as Org text, by its export, as org-export-replace-region-by. */
+export function replaceRegionBy(backend: string): void {
+  const mark = e8.mark();
+  if (mark === undefined || !e8.regionActive()) e8.userError("No active region to replace");
+  const from = Math.min(e8.point(), mark!);
+  const to = Math.max(e8.point(), mark!);
+  const text = e8.deleteRegion(from, to);
+  e8.gotoChar(from);
+  e8.insert(stringAs(text, backend, true));
+}
+
 // --- Tools for backends ------------------------------------------------------
 
 /** An element's ATTR_ keyword read as properties, as org-export-read-attribute. */
@@ -2358,7 +2412,9 @@ export function formatCodeDefault(element: Node, info: Info): string {
   const numStart = getLoc(element, info);
   const numWidth = numStart !== undefined ? String(lines.length + numStart).length : 0;
   const numFmt = (n: number) => String(n).padStart(numWidth) + "  ";
-  const maxWidth = Math.max(...lines.map((l) => l.length)) + (numStart === undefined ? 0 : numFmt(numStart).length);
+  let longest = -Infinity;
+  for (const l of lines) longest = Math.max(longest, l.length);
+  const maxWidth = longest + (numStart === undefined ? 0 : numFmt(numStart).length);
   return formatCode(
     code,
     (loc, lineNum, ref) => {
@@ -2940,7 +2996,7 @@ let lastPosition: e8.Marker | undefined;
 
 interface Entry {
   key: string;
-  name: string;
+  name: string | number;
   sub: [string, string, (...args: any[]) => any][] | ((...args: any[]) => any) | undefined;
 }
 
@@ -2949,7 +3005,13 @@ function menuEntries(): Entry[] {
   const wanted = e8.variable("org-export-backends");
   for (const b of Array.isArray(wanted) ? wanted : []) {
     const name = typeof b === "symbol" ? e8.symbolName(b) : String(b);
-    if (!getBackend(name)) e8.require(`ox-${name}`);
+    if (getBackend(name)) continue;
+    // One that will not load is left out, said in *Messages*, so the others stay offered, as Org's require with NOERROR.
+    try {
+      e8.require(`ox-${name}`);
+    } catch (e) {
+      e8.message(`Cannot load the ${name} export backend: ${e instanceof Error ? e.message : String(e)}`);
+    }
   }
   const out: Entry[] = [];
   for (const b of registered) {
@@ -2957,7 +3019,9 @@ function menuEntries(): Entry[] {
     const [key, name, sub] = b.menu;
     out.push({ key, name, sub: sub as Entry["sub"] });
   }
-  return out.sort((a, b) => a.key.codePointAt(0)! - b.key.codePointAt(0)!);
+  // A menu's own entry before those added to it, which go in their numbers' order, as Org sorts them.
+  const rank = (e: Entry) => (typeof e.name === "number" ? e.name : -1e9);
+  return out.sort((a, b) => a.key.codePointAt(0)! - b.key.codePointAt(0)! || rank(a) - rank(b));
 }
 
 const KEY_NAMES: { [key: string]: string } = { "\u0002": "body", "\u0016": "visible", "\u0013": "subtree", "\u0006": "force", "\u0001": "async" };

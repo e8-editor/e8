@@ -107,6 +107,7 @@ mod org_columns;
 mod org_crypt;
 mod org_element_parse;
 mod org_export;
+mod org_latex;
 mod htmlize;
 mod org_publish;
 mod org_link_types;
