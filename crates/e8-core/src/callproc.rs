@@ -37,11 +37,19 @@ pub(crate) fn install(ed: &mut Editor) {
 }
 
 /// The environment E8 was started with, as `NAME=VALUE` strings, the last
-/// first, as callproc.c conses each onto the list in turn.
+/// first, as callproc.c conses each onto the list in turn. On the web,
+/// which has none, and whose `std::env::vars_os` panics, empty.
 fn initial_environment() -> Vec<Value> {
-    let mut list: Vec<Value> = std::env::vars_os().map(|(k, v)| Value::Str(format!("{}={}", k.to_string_lossy(), v.to_string_lossy()))).collect();
-    list.reverse();
-    list
+    #[cfg(target_arch = "wasm32")]
+    {
+        Vec::new()
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let mut list: Vec<Value> = std::env::vars_os().map(|(k, v)| Value::Str(format!("{}={}", k.to_string_lossy(), v.to_string_lossy()))).collect();
+        list.reverse();
+        list
+    }
 }
 
 /// PATH's directories, as decode_env_path splits it: an empty one is ".".
