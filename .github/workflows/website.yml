@@ -3,7 +3,8 @@
 #
 # Runs after a merge to main that changes the website or the web build, and
 # by hand (workflow_dispatch), as after a release, so the page shows the
-# packages as released. Pages must be set to deploy from GitHub Actions:
+# packages as released. Run by hand on another branch, it builds the site and
+# checks E8 starts in it, but deploys only main's. Pages must be set to deploy from GitHub Actions:
 # Settings, Pages, Source.
 #
 # GitHub Pages cannot send the headers that make a page cross-origin
@@ -77,11 +78,28 @@ jobs:
       - name: Put the website together
         run: website/assemble.sh _site
 
+      # E8 started in the page, in a headless Chromium, as Pages will serve
+      # it, before it is deployed: building it shows nothing of a panic at
+      # start, as when std::env::vars_os panicked on WebAssembly from 0.5.19
+      # to 0.5.25. website/smoke.mjs says what it checks.
+      - name: Check E8 starts in the page
+        run: |
+          python3 crates/e8-web/serve.py 8009 --dir _site --no-isolation &
+          smoke="$RUNNER_TEMP/smoke"
+          npm install --no-save --prefix "$smoke" playwright@1.58.2
+          "$smoke/node_modules/.bin/playwright" install --with-deps chromium
+          cp website/smoke.mjs "$smoke/"
+          for _ in $(seq 30); do curl -sf http://localhost:8009/ >/dev/null && break; sleep 1; done
+          node "$smoke/smoke.mjs" http://localhost:8009/
+
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
+  # Only main's site is published: run by hand on a branch, the workflow
+  # builds and checks it.
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-24.04
     permissions:
