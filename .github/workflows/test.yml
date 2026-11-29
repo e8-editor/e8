@@ -73,12 +73,16 @@ jobs:
       # What Emacs's answers were recorded with: Ispell for flyspell's
       # oracle cases, and GNU's coreutils first on PATH, as on the Mac they
       # were recorded on, for the cases that run commands such as wc, whose
-      # output macOS's own pad differently.
-      - name: Install Ispell and GNU coreutils
+      # output macOS's own pad differently; and on macOS Homebrew's SQLite,
+      # whose CSV rows end in a newline, as upstream's and the Mac's do, where
+      # macOS 15's own sqlite3 ends them in CRLF, which Org keeps.
+      - name: Install Ispell, GNU coreutils and SQLite
         run: |
           if [ "$RUNNER_OS" = macOS ]; then
-            HOMEBREW_NO_AUTO_UPDATE=1 brew install ispell coreutils
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install ispell coreutils sqlite
             echo "$(brew --prefix)/opt/coreutils/libexec/gnubin" >> "$GITHUB_PATH"
+            echo "$(brew --prefix)/opt/sqlite/bin" >> "$GITHUB_PATH"
+            printf 'select 1, 2;\n' | "$(brew --prefix)/opt/sqlite/bin/sqlite3" -csv | od -c | head -1
           else
             # Homebrew's Ispell, whose dictionary is the one the answers were
             # recorded with; Ubuntu's suggests other words.
