@@ -52,7 +52,7 @@ pub fn setup_in(
 
 /// Starts scripting for batch mode, as `emacs --batch` starts: the
 /// configuration directory known, so packages can be installed and
-/// found there, but `init.ts` not loaded and nothing written.
+/// found there, but `init.ts` not loaded and nothing written but the code cache (ADR 0118).
 pub fn setup_batch(ed: &mut Editor) -> Option<Scripting> {
     start_in(ed, &config_dir(), false, |_, _| Ok(()))
 }
@@ -64,6 +64,8 @@ fn start_in(
     extensions: impl FnOnce(&mut Editor, &Scripting) -> e8_core::Result<()>,
 ) -> Option<Scripting> {
     let dir = dir.to_path_buf();
+    // As Emacs keeps native-compiled Lisp in user-emacs-directory's eln-cache.
+    crate::set_code_cache_dir(Some(dir.join("code-cache")));
     let scripting = match Scripting::start(ed) {
         Ok((scripting, failures)) => {
             for e in failures {

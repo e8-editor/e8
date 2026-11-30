@@ -16,3 +16,6 @@ e8-core = { version = "0.5.26", path = "../e8-core" }
 e8-mcp = { version = "0.5.26", path = "../e8-mcp", default-features = false }
 e8-script = { version = "0.5.26", path = "../e8-script", default-features = false }
 ratatui = "0.30"
+
+[dev-dependencies]
+tempfile = "3.27.0"
