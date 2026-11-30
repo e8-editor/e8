@@ -8,6 +8,40 @@ A package that is a repository of its own keeps its news in a NEWS file
 of the same form, which 'C-h P' shows under its description.
 
 
+* Changes in E8 0.5.26
+
+** Option can type what the keyboard layout gives on a Mac.
+Option is Meta and Command the system's shortcuts, as in Emacs.app,
+unless 'ns-alternate-modifier', 'ns-right-alternate-modifier',
+'ns-command-modifier' and 'ns-right-command-modifier' say otherwise.
+Set to 'none', Option types what the layout gives, as Option-8 types
+'[' on a Swedish keyboard; either key can be 'meta' or 'control', and
+each side its own, so the left Option can stay Meta while the right
+one types characters:
+
+    e8.setVariable("ns-right-alternate-modifier", "none");
+
+Cmd-C, Cmd-X and Cmd-V reach E8 as keys, so with Command as Meta they
+are M-c, M-x and M-v, and C-M-v with Control too.
+
+** Org is faster in large files.
+In a 50,000-line Org file, opening it takes 30 ms where it took 70,
+'C-s' for a word near the end 17 ms where it took 50, and 'C-c C-t' on
+a heading 3 ms where it took 8; the week's agenda over four such files
+is 650 ms, against Emacs's 5.7 s.  Every key is a little faster, as
+commands and variables are looked up by name in a hash table.
+
+** #+PROPERTY: lines are read as Org reads them.
+They are read when Org mode starts and again on 'C-c C-c' on a keyword
+line, as Org's 'org-keyword-properties', where E8 read them afresh on
+each look-up; export reads its copy's again after macros and Babel.
+
+** E8 in a browser starts again.
+The website's E8 had stopped at start since 0.5.19, on reading the
+environment, which a browser has none of.  The website's build now
+starts it in a headless browser before it is published.
+
+
 * Changes in E8 0.5.25
 
 ** LaTeX and Beamer export.
