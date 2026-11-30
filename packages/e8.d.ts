@@ -15195,6 +15195,22 @@ declare global {
        */
       "normal-auto-fill-function": Value;
       /**
+       * What the left Option key is on a Mac: meta, control, or none to type what the keyboard layout gives, as with Option-8 for [ on a Swedish keyboard.
+       */
+      "ns-alternate-modifier": Value;
+      /**
+       * What the left Command key is on a Mac: super to leave it to the system's shortcuts (Cmd-C copies, Cmd-V pastes), or meta or control.
+       */
+      "ns-command-modifier": Value;
+      /**
+       * What the right Option key is on a Mac: left for what ns-alternate-modifier says, or meta, control or none.
+       */
+      "ns-right-alternate-modifier": Value;
+      /**
+       * What the right Command key is on a Mac: left for what ns-command-modifier says, or super, meta or control.
+       */
+      "ns-right-command-modifier": Value;
+      /**
        * Whether there is no user to ask, so a connection with a problem is refused, as in batch mode.
        *
        * Defined in packages/nsm.ts.

@@ -4,12 +4,74 @@
 //! - Keys with Ctrl or Meta arrive as key events. Alt is Meta, as in Emacs; on
 //!   macOS that is Option, and the character Option would have typed (Option-x
 //!   types ≈) is dropped.
-//! - Cmd on macOS is left to the system and egui (Cmd-V pastes, Cmd-Q quits).
+//! - On macOS, Option and Command, each side, are what `ns-alternate-modifier`,
+//!   `ns-right-alternate-modifier`, `ns-command-modifier` and
+//!   `ns-right-command-modifier` say: Option is Meta and Command the system's
+//!   (Cmd-V pastes, Cmd-Q quits) unless they say otherwise. An Option left to
+//!   the system types what the keyboard layout gives, as Option-8 types [ on a
+//!   Swedish keyboard.
 //! - Elsewhere egui turns Ctrl-X, Ctrl-C and Ctrl-V into cut, copy and paste
 //!   events. Those are C-x, C-c and C-v in Emacs, so they are turned back.
 
+use e8_core::frame_description::{MacModifier, MacModifiers};
 use e8_core::{Key, KeyCode};
 use egui::{Event, Key as EguiKey, Modifiers};
+
+/// Whether it is the right Option or Command key that is held, not the
+/// left: egui's modifiers do not tell them apart, so the system is asked.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Sides {
+    pub right_option: bool,
+    pub right_command: bool,
+}
+
+impl Sides {
+    /// Which sides are held now, as macOS's device-dependent modifier
+    /// flags say: the right key alone counts as right. Left elsewhere.
+    pub fn held() -> Sides {
+        #[cfg(target_os = "macos")]
+        {
+            // NX_DEVICELALTKEYMASK and its kin, in IOKit's IOLLEvent.h.
+            const LEFT_OPTION: usize = 0x20;
+            const RIGHT_OPTION: usize = 0x40;
+            const LEFT_COMMAND: usize = 0x08;
+            const RIGHT_COMMAND: usize = 0x10;
+            let flags = objc2_app_kit::NSEvent::modifierFlags_class().0;
+            Sides {
+                right_option: flags & RIGHT_OPTION != 0 && flags & LEFT_OPTION == 0,
+                right_command: flags & RIGHT_COMMAND != 0 && flags & LEFT_COMMAND == 0,
+            }
+        }
+        #[cfg(not(target_os = "macos"))]
+        Sides::default()
+    }
+}
+
+/// What the Option and Command keys held for an event are, on a Mac: none
+/// for a key not held. Elsewhere Alt is Meta and Command is not there.
+fn held_modifiers(modifiers: Modifiers, mac: bool, mods: MacModifiers, sides: Sides) -> (Option<MacModifier>, Option<MacModifier>) {
+    if !mac {
+        return (modifiers.alt.then_some(MacModifier::Meta), None);
+    }
+    let option = modifiers.alt.then_some(if sides.right_option { mods.right_option } else { mods.left_option });
+    let command = modifiers.mac_cmd.then_some(if sides.right_command { mods.right_command } else { mods.left_command });
+    (option, command)
+}
+
+/// What a modifier key adds to a key, if it is not left to the system.
+fn key_modifier(m: MacModifier) -> Option<fn(Key) -> Key> {
+    match m {
+        MacModifier::Meta => Some(Key::meta),
+        MacModifier::Control => Some(Key::ctrl),
+        MacModifier::System => None,
+    }
+}
+
+/// Whether a modifier key makes a modifier of E8's keys, rather than being
+/// left to the system.
+fn used(m: Option<MacModifier>) -> bool {
+    matches!(m, Some(MacModifier::Meta | MacModifier::Control))
+}
 
 /// Something the editor should handle.
 #[derive(Clone, Debug, PartialEq)]
@@ -20,8 +82,14 @@ pub enum Input {
     Command(&'static str),
 }
 
-/// Translates one frame's events. `mac` selects the macOS conventions above.
-pub fn translate(events: &[Event], mac: bool) -> Vec<Input> {
+/// Translates one frame's events. `mac` selects the macOS conventions above,
+/// with `mods` saying what Option and Command are.
+pub fn translate(events: &[Event], mac: bool, mods: MacModifiers) -> Vec<Input> {
+    translate_held(events, mac, mods, if mac { Sides::held() } else { Sides::default() })
+}
+
+/// As [`translate`], with the sides of Option and Command held given.
+pub fn translate_held(events: &[Event], mac: bool, mods: MacModifiers, sides: Sides) -> Vec<Input> {
     let mut out = Vec::new();
     // The text event that follows an Option or Alt chord on macOS.
     let mut skip_text = false;
@@ -31,14 +99,17 @@ pub fn translate(events: &[Event], mac: bool) -> Vec<Input> {
     for event in events {
         match event {
             Event::Key { key, pressed: true, modifiers, .. } => {
-                if let Some(k) = key_event(*key, *modifiers) {
-                    if cfg!(target_arch = "wasm32") && modifiers.alt
+                let (option, command) = held_modifiers(*modifiers, mac, mods, sides);
+                if let Some(k) = key_event(*key, *modifiers, option, command) {
+                    // The character an Option used as a modifier typed is
+                    // not typed too; one left to the system types it.
+                    if cfg!(target_arch = "wasm32") && used(option)
                         && let Some(from) = text_from
                     {
                         out.truncate(from);
                     }
                     out.push(Input::Key(k));
-                    skip_text = modifiers.alt && !cfg!(target_arch = "wasm32");
+                    skip_text = used(option) && !cfg!(target_arch = "wasm32");
                 }
                 text_from = None;
             }
@@ -52,6 +123,18 @@ pub fn translate(events: &[Event], mac: bool) -> Vec<Input> {
             Event::Cut if !mac => out.push(Input::Key(Key::char('x').ctrl())),
             Event::Copy if !mac => out.push(Input::Key(Key::char('c').ctrl())),
             Event::Paste(_) if !mac => out.push(Input::Key(Key::char('v').ctrl())),
+            // Cmd-X, Cmd-C and Cmd-V with Command not the system's, which
+            // egui turns into these events in place of the keys.
+            Event::Cut | Event::Copy | Event::Paste(_)
+                if let Some(m) = key_modifier(if sides.right_command { mods.right_command } else { mods.left_command }) =>
+            {
+                let c = match event {
+                    Event::Cut => 'x',
+                    Event::Copy => 'c',
+                    _ => 'v',
+                };
+                out.push(Input::Key(m(Key::char(c))));
+            }
             // As Emacs's ns-win.el binds s-c, s-x and s-v: the kill ring and
             // the system clipboard are one, so yanking pastes what another
             // program copied.
@@ -64,11 +147,13 @@ pub fn translate(events: &[Event], mac: bool) -> Vec<Input> {
     out
 }
 
-fn key_event(key: EguiKey, modifiers: Modifiers) -> Option<Key> {
-    if modifiers.mac_cmd {
+fn key_event(key: EguiKey, modifiers: Modifiers, option: Option<MacModifier>, command: Option<MacModifier>) -> Option<Key> {
+    // Command left to the system, for its shortcuts.
+    if modifiers.mac_cmd && !used(command) {
         return None;
     }
-    let (ctrl, meta) = (modifiers.ctrl, modifiers.alt);
+    let ctrl = modifiers.ctrl || option == Some(MacModifier::Control) || command == Some(MacModifier::Control);
+    let meta = option == Some(MacModifier::Meta) || command == Some(MacModifier::Meta);
     let (code, shift) = match special(key) {
         Some(code) => (code, modifiers.shift),
         // Plain characters come as text events instead.
@@ -169,7 +254,12 @@ mod tests {
     }
 
     fn keys(events: &[Event], mac: bool) -> String {
-        translate(events, mac)
+        held(events, mac, MacModifiers::default(), Sides::default())
+    }
+
+    /// As keys, with what Option and Command are and the side held.
+    fn held(events: &[Event], mac: bool, mods: MacModifiers, sides: Sides) -> String {
+        translate_held(events, mac, mods, sides)
             .iter()
             .map(|i| match i {
                 Input::Key(k) => k.to_string(),
@@ -241,5 +331,63 @@ mod tests {
     fn cmd_is_left_to_the_system() {
         let cmd = Modifiers { mac_cmd: true, command: true, ..Default::default() };
         assert_eq!(keys(&[press(EguiKey::Q, cmd)], true), "");
+    }
+
+    use e8_core::frame_description::MacModifier::{Control, Meta, System};
+
+    /// Option-8 on a Swedish keyboard: the key the layout gives with Option,
+    /// then the character.
+    fn swedish_option_8() -> Vec<Event> {
+        vec![press(EguiKey::OpenBracket, ALT), Event::Text("[".into())]
+    }
+
+    fn mods(left_option: MacModifier, right_option: MacModifier, left_command: MacModifier, right_command: MacModifier) -> MacModifiers {
+        MacModifiers { left_option, right_option, left_command, right_command }
+    }
+
+    const LEFT: Sides = Sides { right_option: false, right_command: false };
+    const RIGHT: Sides = Sides { right_option: true, right_command: true };
+
+    #[test]
+    fn option_left_to_the_system_types_what_the_layout_gives() {
+        // As Emacs's default, Option is Meta and its character is dropped.
+        assert_eq!(keys(&swedish_option_8(), true), "M-[");
+        let none = mods(System, System, System, System);
+        assert_eq!(held(&swedish_option_8(), true, none, LEFT), "[");
+        // Option-Up is <up> then, and M-<up> by default, as Org moves a subtree with.
+        assert_eq!(held(&[press(EguiKey::ArrowUp, ALT)], true, none, LEFT), "<up>");
+        assert_eq!(keys(&[press(EguiKey::ArrowUp, ALT)], true), "M-<up>");
+        // Control and Meta with it are still a chord.
+        let ctrl_alt = Modifiers { ctrl: true, alt: true, ..Default::default() };
+        assert_eq!(held(&[press(EguiKey::F, ctrl_alt)], true, none, LEFT), "C-f");
+    }
+
+    #[test]
+    fn the_right_option_can_differ_from_the_left() {
+        let right_types = mods(Meta, System, System, System);
+        assert_eq!(held(&swedish_option_8(), true, right_types, LEFT), "M-[");
+        assert_eq!(held(&swedish_option_8(), true, right_types, RIGHT), "[");
+        let right_control = mods(Meta, Control, System, System);
+        assert_eq!(held(&[press(EguiKey::F, ALT)], true, right_control, RIGHT), "C-f");
+    }
+
+    #[test]
+    fn command_can_be_meta_or_control() {
+        let cmd = Modifiers { mac_cmd: true, command: true, ..Default::default() };
+        let meta = mods(Meta, Meta, Meta, Meta);
+        assert_eq!(held(&[press(EguiKey::X, cmd)], true, meta, LEFT), "M-x");
+        // egui turns Cmd-C, Cmd-X and Cmd-V into these, in place of the keys.
+        assert_eq!(held(&[Event::Copy, Event::Cut, Event::Paste(String::new())], true, meta, LEFT), "M-c M-x M-v");
+        let right_control = mods(Meta, Meta, System, Control);
+        assert_eq!(held(&[Event::Copy], true, right_control, RIGHT), "C-c");
+        assert_eq!(held(&[Event::Copy], true, right_control, LEFT), "command:kill-ring-save");
+        assert_eq!(held(&[press(EguiKey::Q, cmd)], true, right_control, LEFT), "");
+    }
+
+    #[test]
+    fn the_settings_are_only_the_macs() {
+        // Alt is Meta elsewhere, whatever they say.
+        let none = mods(System, System, System, System);
+        assert_eq!(held(&[press(EguiKey::F, ALT)], false, none, LEFT), "M-f");
     }
 }
