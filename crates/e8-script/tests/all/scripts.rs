@@ -713,8 +713,9 @@ fn editor_functions_a_script_holds_survive_collection() {
 }
 
 /// Engines started after the first in a process run the shipped packages as
-/// the first did: on QuickJS they read the bytecode the second compiled
-/// rather than compiling, so a function's source, an error's place in a
+/// the first did: on QuickJS they read the bytecode the second compiled,
+/// and on V8 the code the second kept once its packages had run, rather
+/// than compiling, so a function's source, an error's place in a
 /// package and a library package required must come out the same.
 #[test]
 fn later_engines_in_a_process_run_the_packages_alike() {

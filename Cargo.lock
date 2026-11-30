@@ -1548,6 +1548,7 @@ dependencies = [
  "e8-mcp",
  "e8-script",
  "ratatui",
+ "tempfile",
 ]
 
 [[package]]

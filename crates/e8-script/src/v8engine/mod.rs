@@ -48,6 +48,115 @@ fn platform() -> &'static v8::SharedRef<v8::Platform> {
     })
 }
 
+/// How many engines this process has started.
+static ENGINES_STARTED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// The code V8 compiled for each shipped package, by file, as
+/// [`Engine::keep_compiled_packages`] kept it or the code cache directory
+/// held it, or `None` where that held none: compiling the packages was
+/// nearly two thirds of an engine's start.
+static COMPILED: Mutex<std::collections::BTreeMap<String, Option<Arc<[u8]>>>> = Mutex::new(std::collections::BTreeMap::new());
+
+/// Where in `dir` this build's code is kept: V8 checks code against its
+/// own version and flags, but against only its source's length, so a
+/// directory of its own for each V8 and each build's packages.
+fn compiled_packages_dir(dir: &std::path::Path) -> std::path::PathBuf {
+    dir.join(format!("v8-{}-{:016x}", v8::V8::get_version(), crate::packages_key()))
+}
+
+/// The file in that directory holding a package's code.
+fn compiled_package_file(dir: &std::path::Path, file: &str) -> std::path::PathBuf {
+    compiled_packages_dir(dir).join(format!("{}.bin", file.replace(['/', '\\'], "-")))
+}
+
+/// A checksum of a file's code, kept after it: V8 checks a cache's header
+/// and length, and its contents only in debug builds, so code damaged
+/// inside would be trusted. Eight bytes at a time, so checking every
+/// package's code at a start takes a fraction of a millisecond.
+fn checksum(bytes: &[u8]) -> u64 {
+    let mut hash: u64 = 0x9e37_79b9_7f4a_7c15 ^ bytes.len() as u64;
+    let (words, rest) = bytes.as_chunks::<8>();
+    for word in words.iter().copied().chain((!rest.is_empty()).then(|| {
+        let mut last = [0; 8];
+        last[..rest.len()].copy_from_slice(rest);
+        last
+    })) {
+        hash = (hash ^ u64::from_le_bytes(word)).wrapping_mul(0xff51_afd7_ed55_8ccd).rotate_left(31);
+    }
+    hash
+}
+
+/// The code kept for a shipped package, read from the code cache directory
+/// the first time, if its checksum is right.
+fn compiled_package(file: &str) -> Option<Arc<[u8]>> {
+    let mut kept = COMPILED.lock().ok()?;
+    if let Some(bytes) = kept.get(file) {
+        return bytes.clone();
+    }
+    let dir = crate::code_cache_dir()?;
+    let bytes = e8_core::vfs::read(compiled_package_file(&dir, file)).ok().and_then(|bytes| {
+        let (code, sum) = bytes.split_at_checked(bytes.len().checked_sub(8)?)?;
+        (checksum(code).to_le_bytes() == sum).then(|| Arc::<[u8]>::from(code))
+    });
+    kept.insert(file.to_string(), bytes.clone());
+    bytes
+}
+
+/// This build's directory in the code cache directory, made if need be, or
+/// none if it cannot be: not where there is no configuration directory, as
+/// E8 makes none, nor where it cannot write.
+fn compiled_packages_dir_made(dir: &std::path::Path) -> Option<std::path::PathBuf> {
+    use e8_core::vfs as fs;
+    if !dir.parent().is_some_and(fs::path_is_dir) {
+        return None;
+    }
+    let ours = compiled_packages_dir(dir);
+    fs::create_dir_all(&ours).ok()?;
+    Some(ours)
+}
+
+/// How long another build's code is kept unused: builds E8 is run from
+/// side by side, as an app and a checkout's, each keep theirs.
+const UNUSED_BUILDS_KEPT: std::time::Duration = std::time::Duration::from_secs(14 * 24 * 3600);
+
+/// Writes the code made for each package into this build's directory, each
+/// file whole or not at all, with its checksum, and removes the directories
+/// of other builds not used for a fortnight.
+fn write_compiled_packages(dir: &std::path::Path, made: &[(String, Arc<[u8]>)]) {
+    use e8_core::vfs as fs;
+    static WRITES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let Some(ours) = compiled_packages_dir_made(dir) else { return };
+    let n = WRITES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    for (file, bytes) in made {
+        let path = compiled_package_file(dir, file);
+        let partial = path.with_extension(format!("{}-{n}.part", e8_core::clock::process_id()));
+        let mut contents = bytes.to_vec();
+        contents.extend_from_slice(&checksum(bytes).to_le_bytes());
+        if fs::write(&partial, contents).is_err() || fs::rename(&partial, &path).is_err() {
+            let _ = fs::remove_file(&partial);
+        }
+    }
+    let Ok(entries) = fs::read_dir(dir) else { return };
+    let now = e8_core::clock::system_now();
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = entry.file_name().to_string_lossy().to_string();
+        let unused = entry.metadata().and_then(|m| m.modified()).is_ok_and(|t| now.duration_since(t).is_ok_and(|age| age > UNUSED_BUILDS_KEPT));
+        if name.starts_with("v8-") && path != ours && unused {
+            let _ = fs::remove_dir_all(&path);
+        }
+    }
+}
+
+/// Marks this build's code as used, so other builds leave it: a start that
+/// read it writes nothing.
+fn touch_compiled_packages(dir: &std::path::Path) {
+    let ours = compiled_packages_dir(dir);
+    if let Ok(file) = e8_core::vfs::File::open(&ours) {
+        let _ = file.set_times(e8_core::vfs::FileTimes::new().set_modified(e8_core::clock::system_now()));
+    }
+}
+
 thread_local! {
     /// The engines of the scripts running, innermost last.
     static ENGINES: RefCell<Vec<Rc<Inner>>> = const { RefCell::new(Vec::new()) };
@@ -73,6 +182,9 @@ struct Inner {
     context: v8::Global<v8::Context>,
     /// The packages compiled, by file name.
     modules: RefCell<HashMap<String, v8::Global<v8::Module>>>,
+    /// The shipped packages compiled from their source, with no code kept
+    /// for them that V8 took, for [`Engine::keep_compiled_packages`].
+    uncompiled: RefCell<Vec<String>>,
     /// Editor functions given to scripts, by id, for the functions that call
     /// them, with how many of those the script still has: the prelude tells
     /// [`forget_function`] as each is collected.
@@ -87,6 +199,7 @@ impl Engine {
     /// Starts an isolate, installs the natives and runs the prelude.
     pub(crate) fn new(ed: &mut Editor) -> Result<Engine> {
         platform();
+        ENGINES_STARTED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let mut owned = Box::new(v8::Isolate::new(v8::CreateParams::default()));
         owned.set_microtasks_policy(v8::MicrotasksPolicy::Explicit);
         owned.set_promise_reject_callback(promise_rejected);
@@ -101,6 +214,7 @@ impl Engine {
         let inner = Rc::new(Inner {
             context,
             modules: RefCell::new(HashMap::new()),
+            uncompiled: RefCell::new(Vec::new()),
             functions: RefCell::new(HashMap::new()),
             watchdog,
             isolate,
@@ -117,6 +231,56 @@ impl Engine {
     /// Imports a package, as an ES module, and what it imports.
     pub(crate) fn import(&self, ed: &mut Editor, name: &str) -> Result<()> {
         enter(&self.inner, ed, |scope| import(scope, name).map(drop).map_err(Failure::into_error_with_location))
+    }
+
+    /// Keeps the code V8 compiled for the shipped packages this engine
+    /// compiled from their source, once they have run, so it holds what
+    /// running them compiled too: for the engines this process starts
+    /// after, and in the code cache directory for later processes. A
+    /// process's first engine, with no directory it can write, keeps none,
+    /// as a test's editor starts only one. Called once the packages loaded
+    /// at startup have run: a library package required later is compiled
+    /// from its source each time.
+    pub(crate) fn keep_compiled_packages(&self, ed: &mut Editor) {
+        let files = self.inner.uncompiled.take();
+        let dir = crate::code_cache_dir();
+        if files.is_empty() {
+            if let Some(dir) = &dir {
+                touch_compiled_packages(dir);
+            }
+            return;
+        }
+        // Where the code can go: this build's directory, if it can be
+        // written, and the engines this process starts after.
+        let dir = dir.filter(|dir| compiled_packages_dir_made(dir).is_some());
+        if dir.is_none() && ENGINES_STARTED.load(std::sync::atomic::Ordering::Relaxed) < 2 {
+            return;
+        }
+        let made = enter(&self.inner, ed, |scope| {
+            let modules = self.inner.modules.borrow();
+            let mut made = Vec::new();
+            for file in files {
+                let Some(module) = modules.get(&file) else { continue };
+                let module = v8::Local::new(scope, module);
+                // An errored module has no code worth keeping.
+                if module.get_status() != v8::ModuleStatus::Evaluated {
+                    continue;
+                }
+                if let Some(data) = module.get_unbound_module_script(scope).create_code_cache() {
+                    made.push((file, Arc::<[u8]>::from(&data[..])));
+                }
+            }
+            Ok(made)
+        })
+        .unwrap_or_default();
+        if let Ok(mut kept) = COMPILED.lock() {
+            for (file, bytes) in &made {
+                kept.insert(file.clone(), Some(bytes.clone()));
+            }
+        }
+        if let Some(dir) = dir {
+            write_compiled_packages(&dir, &made);
+        }
     }
 
     /// Runs a script, its types already erased, as a global script.
@@ -330,6 +494,9 @@ fn compile_module<'s>(scope: &mut v8::PinScope<'s, '_>, name: &str) -> std::resu
     if let Some(module) = engine.modules.borrow().get(&file) {
         return Ok(v8::Local::new(scope, module));
     }
+    // A package E8 ships, whose source cannot change while it runs, as a
+    // user's package on load-path can; not one loaded again as NAME#N.
+    let shipped = matches!(source, std::borrow::Cow::Borrowed(_)) && !file.contains('#') && stripped(&file).is_some();
     let js = match stripped(&file) {
         Some(js) => js.to_string(),
         None => strip_module_types(&file, source.into_owned())
@@ -338,9 +505,24 @@ fn compile_module<'s>(scope: &mut v8::PinScope<'s, '_>, name: &str) -> std::resu
     let js = crate::module_js(&file, js);
     let text = string(scope, &js);
     let origin = origin(scope, &file, true);
-    let mut source = v8::script_compiler::Source::new(text, Some(&origin));
+    let cached = if shipped { compiled_package(&file) } else { None };
+    let mut source = match &cached {
+        Some(bytes) => v8::script_compiler::Source::new_with_cached_data(text, Some(&origin), v8::script_compiler::CachedData::new(bytes)),
+        None => v8::script_compiler::Source::new(text, Some(&origin)),
+    };
+    let options = match cached {
+        Some(_) => v8::script_compiler::CompileOptions::ConsumeCodeCache,
+        None => v8::script_compiler::CompileOptions::NoCompileOptions,
+    };
     v8::tc_scope!(let tc, scope);
-    let Some(module) = v8::script_compiler::compile_module(tc, &mut source) else { return Err(failure(tc)) };
+    let Some(module) = v8::script_compiler::compile_module2(tc, &mut source, options, v8::script_compiler::NoCacheReason::NoReason) else {
+        return Err(failure(tc));
+    };
+    // V8 compiles the source itself when it refuses the code, as for another V8's.
+    let refused = source.get_cached_data().is_some_and(|c| c.rejected());
+    if shipped && (cached.is_none() || refused) {
+        engine.uncompiled.borrow_mut().push(file.clone());
+    }
     engine.modules.borrow_mut().insert(file, v8::Global::new(tc, module));
     // SAFETY: as in `escape`.
     Ok(unsafe { std::mem::transmute::<v8::Local<'_, v8::Module>, v8::Local<'s, v8::Module>>(module) })
