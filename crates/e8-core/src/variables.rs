@@ -365,7 +365,9 @@ impl Editor {
 
     /// All variables, hooks included, sorted by name.
     pub fn variables(&self) -> impl Iterator<Item = &Variable> {
-        self.symbols.values().filter_map(|s| s.variable.as_ref())
+        let mut all: Vec<&Variable> = self.symbols.values().filter_map(|s| s.variable.as_ref()).collect();
+        all.sort_by(|a, b| a.name.cmp(&b.name));
+        all.into_iter()
     }
 
     /// A variable's value in the current buffer: the buffer's own value if

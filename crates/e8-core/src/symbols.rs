@@ -272,10 +272,16 @@ impl Editor {
 
     /// All commands, sorted by name; aliases are left out.
     pub fn commands(&self) -> impl Iterator<Item = &Command> {
-        self.symbols.values().filter_map(|s| match &s.function {
-            Some(Definition::Command(c)) => Some(c.as_ref()),
-            _ => None,
-        })
+        let mut all: Vec<&Command> = self
+            .symbols
+            .values()
+            .filter_map(|s| match &s.function {
+                Some(Definition::Command(c)) => Some(c.as_ref()),
+                _ => None,
+            })
+            .collect();
+        all.sort_by(|a, b| a.name.cmp(&b.name));
+        all.into_iter()
     }
 
     /// The names that run commands, aliases included, sorted, as M-x completes them.
@@ -286,7 +292,9 @@ impl Editor {
 
     /// Every interned symbol's name, as `mapatoms` walks them.
     pub fn symbol_names(&self) -> Vec<String> {
-        self.symbols.keys().cloned().collect()
+        let mut names: Vec<String> = self.symbols.keys().cloned().collect();
+        names.sort();
+        names
     }
 
     /// Takes a symbol out of the table, as `unintern`; whether it was there.
@@ -296,7 +304,9 @@ impl Editor {
     }
 
     pub fn command_names(&self) -> impl Iterator<Item = &str> {
-        self.symbols.keys().map(String::as_str).filter(|name| self.command(name).is_some())
+        let mut names: Vec<&str> = self.symbols.keys().map(String::as_str).filter(|name| self.command(name).is_some()).collect();
+        names.sort();
+        names.into_iter()
     }
 
     /// Runs a command's body with its arguments, through any advice on it.

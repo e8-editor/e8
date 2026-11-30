@@ -261,7 +261,9 @@ pub struct Editor {
     /// Most recently registered first, which is the order keys are looked up in.
     pub(crate) minor_modes: Vec<MinorMode>,
     /// Every symbol's value, function, properties and advice.
-    pub(crate) symbols: BTreeMap<String, crate::symbols::Symbol>,
+    /// By name, hashed: commands and variables are looked up by name many
+    /// times a key; what lists them sorts their names.
+    pub(crate) symbols: std::collections::HashMap<String, crate::symbols::Symbol>,
     /// Variables `defvaralias` made other names for others, each with the
     /// one it names (ADR 0101).
     pub(crate) variable_aliases: BTreeMap<String, String>,
@@ -590,7 +592,7 @@ impl Editor {
                 maps
             },
             minor_modes: Vec::new(),
-            symbols: BTreeMap::new(),
+            symbols: std::collections::HashMap::new(),
             variable_aliases: BTreeMap::new(),
             variable_watchers: BTreeMap::new(),
             notifying_watchers: false,
