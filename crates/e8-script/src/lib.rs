@@ -97,6 +97,37 @@ fn prepare_require(ed: &Editor, feature: &str) -> bool {
 
 include!(concat!(env!("OUT_DIR"), "/stripped.rs"));
 
+/// Where the engine keeps the code it compiled for the packages E8 ships,
+/// to start faster the next time, as Emacs keeps native-compiled Lisp in
+/// eln-cache: none until the configuration directory is known, so a test's
+/// editor writes nothing.
+static CODE_CACHE_DIR: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
+
+/// Keeps the code compiled for the shipped packages in `dir`, or nowhere.
+pub fn set_code_cache_dir(dir: Option<PathBuf>) {
+    if let Ok(mut d) = CODE_CACHE_DIR.lock() {
+        *d = dir;
+    }
+}
+
+/// Where the code compiled for the shipped packages is kept, if anywhere.
+#[allow(dead_code)]
+pub(crate) fn code_cache_dir() -> Option<PathBuf> {
+    CODE_CACHE_DIR.lock().ok()?.clone()
+}
+
+/// What tells this build's packages, as each is given to the engine, from
+/// another's: the packages' hash, made when E8 was built, and the wrapper
+/// [`module_js`] puts around each.
+#[allow(dead_code)]
+pub(crate) fn packages_key() -> u64 {
+    let mut hash = STRIPPED_HASH;
+    for b in module_js("", String::new()).bytes() {
+        hash = (hash ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    hash
+}
+
 /// The packages that ship with E8, in the order they load. Like the Lisp
 /// that Emacs preloads, they are part of the editor: `-q` skips init.ts but
 /// not these. Named by their path in the repository.
@@ -387,6 +418,8 @@ impl Scripting {
                 failures.push(e);
             }
         }
+        // Once they have run, so what running compiled is kept too.
+        scripting.engine.keep_compiled_packages(ed);
         Ok((scripting, failures))
     }
 

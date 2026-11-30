@@ -64,6 +64,8 @@ fn start_in(
     extensions: impl FnOnce(&mut Editor, &Scripting) -> e8_core::Result<()>,
 ) -> Option<Scripting> {
     let dir = dir.to_path_buf();
+    // As Emacs keeps native-compiled Lisp in user-emacs-directory's eln-cache.
+    crate::set_code_cache_dir(Some(dir.join("code-cache")));
     let scripting = match Scripting::start(ed) {
         Ok((scripting, failures)) => {
             for e in failures {

@@ -70,6 +70,10 @@ impl Engine {
         })
     }
 
+    /// Keeps the code compiled for the shipped packages, as V8's engine
+    /// does: QuickJS keeps their bytecode as it loads them, in the process.
+    pub(crate) fn keep_compiled_packages(&self, _ed: &mut Editor) {}
+
     /// Runs a script, its types already erased, as a global script.
     pub(crate) fn run(&self, ed: &mut Editor, filename: &str, js: String) -> Result<()> {
         enter(&self.context, ed, |ctx| {

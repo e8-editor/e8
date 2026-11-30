@@ -151,6 +151,8 @@ Later the same day, with RET and TAB as fast as Emacs's (RET and its undo 1.73 m
 
 What is left of the agenda is Org's code interpreted and many small calls into the editor, three of every eight samples reading lines through the rope. Neither is work a second thread can take while scripts run on one engine; the passes a thread could split, as `matchingLines` over the whole file, now take 6 to 8 ms of the agenda's 650 ([multithreading.md](multithreading.md), step 6).
 
+Starting up, 78 to 85 ms, was timed per module: V8 compiling the packages took 47 of the 72 ms its engine and the packages took. V8 now keeps that code in the configuration directory's `code-cache` once the packages have run, and reads it at later starts ([ADR 0118](adr/0118-a-code-cache-for-the-shipped-packages.md)): the bench's `startup` 35 ms where it was 85, `e8 --batch` 60 ms where it was 100, and the oracle's tests, an editor a case, 147 s where they were 208. The first start after each build writes the code, about 40 ms more.
+
 ## What changed
 
 - **Literal searches keep their compiled patterns, 2026-11-15.** A literal search (`e8.search` without `regexp`, `search-forward`) compiled its pattern with the `regex` crate on every call, which was nearly all of a short search's time; patterns are now kept by pattern and folding, up to 512, as `Regexp::cached` keeps Emacs regexps. 5,000 searches in the 41 KB `docs/features.md`, release builds, V8, at a load of 34 to 51, per search:
