@@ -7,6 +7,7 @@
 
 import {
   allKeywords,
+  allKeywordsKey,
   cycleLevel,
   type Heading,
   headingIndex,
@@ -376,7 +377,7 @@ function parseWide(pos: number): Elem {
   // Inline tasks, with org-inlinetask, are elements of the section they are in.
   const all = limitedHeadings(headingsAsRead());
   const branch = headingIndex(all, lineAt(pos));
-  const key = `${e8.bufferName()}\n${allKeywords().join(" ")}\n${branch ?? -1}\n${listSyntaxKey()}\n${inlinetaskStars()}`;
+  const key = `${e8.bufferName()}\n${allKeywordsKey()}\n${branch ?? -1}\n${listSyntaxKey()}\n${inlinetaskStars()}`;
   const tick = e8.bufferCharsModifiedTick();
   const [min, max] = [e8.pointMin(), e8.pointMax()];
   if (parseCache?.key === key && parseCache.tick !== tick && parseShifts && parseCache.shifted <= parseShifts.changes.length) {
@@ -624,7 +625,7 @@ export function objectRegion(pos: number): { from: number; to: number; type: str
 let lastElementSettings: { key: string; settings: ParseSettings } | undefined;
 function elementSettings(): ParseSettings {
   const key = [
-    allKeywords().join(" "),
+    allKeywordsKey(),
     linkTypeEntries().length,
     String(e8.variable("org-plain-list-ordered-item-terminator")),
     String(e8.variable("org-list-allow-alphabetical")),
@@ -3048,7 +3049,7 @@ function bufferSettings(): ParseSettings {
     e8.bufferCharsModifiedTick(),
     e8.pointMin(),
     e8.pointMax(),
-    allKeywords().join(" "),
+    allKeywordsKey(),
     typeof fs === "string" ? fs : "",
     linkTypeEntries().length,
     String(e8.variable("org-plain-list-ordered-item-terminator")),

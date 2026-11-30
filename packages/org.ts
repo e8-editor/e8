@@ -652,16 +652,48 @@ function readTodoSets(): TodoSet[] {
   return sets;
 }
 
-function todoSets(): TodoSet[] {
+/**
+ * The TODO sets read last from `org--todo-sets`, for the buffer and major
+ * mode they were read in, while `todoSetsGeneration` is as it was: a
+ * parse asks for the keywords each time it looks up an element, and
+ * converting the list from the editor each time was a tenth of indenting
+ * a region on QuickJS. Frozen, as every caller shares them.
+ */
+let todoSetsRead: { buffer: number; mode: unknown; generation: number; sets: readonly TodoSet[]; joined: string } | undefined;
+
+/** Changes whenever `org--todo-sets` changes: set, bound, or dropped as a major mode starts, which each tell its watchers. */
+let todoSetsGeneration = 0;
+e8.addVariableWatcher("org--todo-sets", () => {
+  todoSetsGeneration++;
+});
+
+function todoSetsCached(): { sets: readonly TodoSet[]; joined: string } | undefined {
+  const buffer = e8.currentBuffer().id;
+  const mode = e8.variable("major-mode");
+  const read = todoSetsRead;
+  if (read && read.buffer === buffer && read.generation === todoSetsGeneration && read.mode === mode) return read;
   const value = e8.variable("org--todo-sets");
-  if (!Array.isArray(value)) return readTodoSets();
-  return (value as unknown as [string[], string[], [string, string | null][], [string, string | null, string | null][], boolean?][]).map(([todo, done, keys, logs, type]) => ({
-    todo,
-    done,
-    keys: (keys ?? []).map(([k, c]) => [k, c ?? undefined] as [string, string | undefined]),
-    logs: (logs ?? []).map(([k, a, b]) => [k, a ?? undefined, b ?? undefined] as [string, string | undefined, string | undefined]),
-    ...(type === true ? { type: true } : {}),
-  }));
+  if (!Array.isArray(value)) return undefined;
+  const sets = (value as unknown as [string[], string[], [string, string | null][], [string, string | null, string | null][], boolean?][]).map(([todo, done, keys, logs, type]) =>
+    Object.freeze({
+      todo: Object.freeze(todo),
+      done: Object.freeze(done),
+      keys: Object.freeze((keys ?? []).map(([k, c]) => Object.freeze([k, c ?? undefined]) as [string, string | undefined])),
+      logs: Object.freeze((logs ?? []).map(([k, a, b]) => Object.freeze([k, a ?? undefined, b ?? undefined]) as [string, string | undefined, string | undefined])),
+      ...(type === true ? { type: true } : {}),
+    }) as TodoSet,
+  );
+  todoSetsRead = { buffer, mode, generation: todoSetsGeneration, sets: Object.freeze(sets), joined: sets.flatMap((s) => [...s.todo, ...s.done]).join(" ") };
+  return todoSetsRead;
+}
+
+function todoSets(): readonly TodoSet[] {
+  return todoSetsCached()?.sets ?? readTodoSets();
+}
+
+/** The buffer's TODO keywords joined by spaces, as the parse caches key on them. */
+export function allKeywordsKey(): string {
+  return todoSetsCached()?.joined ?? allKeywords().join(" ");
 }
 
 /**
@@ -1437,7 +1469,7 @@ export function limitedHeadings(all: Heading[] = headings()): Heading[] {
   if (stars === Infinity) return all;
   const buffer = e8.currentBuffer().id;
   const tick = e8.bufferCharsModifiedTick();
-  const keywords = allKeywords().join(" ");
+  const keywords = allKeywordsKey();
   const [min, max] = [e8.pointMin(), e8.pointMax()];
   const c = limitedCache;
   if (c?.buffer === buffer && c.tick === tick && c.keywords === keywords && c.min === min && c.max === max && c.stars === stars) return c.headings;
