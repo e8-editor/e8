@@ -10,6 +10,7 @@ import {
   headingIndex,
   inlinetaskOrHeading,
   headings,
+  headingsAsRead,
   isBlank,
   isHeadingLine,
   limitedHeadings,
@@ -295,12 +296,15 @@ export function indentLineTo(line: number, col: number): void {
  */
 function listContext(line: number): { up: number; down: number; type?: string } {
   const pos = e8.lineStart(line);
-  // Between headings that are not inline tasks, as Org's with limited levels.
-  const all = limitedHeadings();
+  // Between headings that are not inline tasks, as Org's with limited
+  // levels: the one at or before the line and the next, read as the parser
+  // reads them, without moving every heading after the last edit.
+  const all = limitedHeadings(headingsAsRead());
   const h = headingIndex(all, line);
   // Within the narrowing, as org-list-context bounds the list by point-min and point-max.
   let up = h === undefined ? e8.pointMin() : all[h].start;
-  let down = all.find((x) => x.start > pos)?.start ?? e8.pointMax();
+  const next = h === undefined ? 0 : h + 1;
+  let down = next < all.length ? all[next].start : e8.pointMax();
   let type: string | undefined;
   const text = e8.lineText(line);
   const upLine = lineAt(up);

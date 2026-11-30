@@ -626,6 +626,16 @@ impl Editor {
             .filter(|name| self.var(name).is_some_and(|v| v.permanent) || self.get(name, "permanent-local").is_some_and(|v| v.is_true()))
             .cloned()
             .collect();
+        // Each watched value dropped is unbound for its watchers, as Emacs's
+        // reset_buffer_local_variables tells them.
+        if !self.variable_watchers.is_empty() {
+            let watched: Vec<String> =
+                self.buffer().locals.keys().filter(|name| !permanent.contains(name) && self.variable_watchers.contains_key(*name)).cloned().collect();
+            let place = Value::Buffer(self.buffer().id());
+            for name in watched {
+                self.notify_watchers(&name, &Value::Null, "makunbound", place.clone());
+            }
+        }
         let b = self.buffer_mut();
         b.locals.retain(|name, _| permanent.contains(name));
         b.forget_shift_selection();
