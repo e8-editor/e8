@@ -54,7 +54,11 @@ Classes, categories, scripts and case past ASCII are binary searches in sorted r
 
 **Now.** Each `string-match` builds a 128-entry table of character classes by walking the buffer's syntax table and its parents, before it matches. On short strings that is nearly all the cost: a sparse tree for a tag regexp, `C-c / m {tag12\>}`, over 20,000 headings took 9.5 s in a debug build against 0.7 s for `+tag12`, its 40,000 `stringMatch` calls 7.5 s of it, about 3.5 times slower under Org mode's table than under the standard one (measured in the review of the tags syntax table, with a script timing `e8.stringMatch` on each heading's tags).
 
-**What would help.** Keeping the class table with the syntax table, built once and rebuilt only when an entry in it or a parent changes, so a match on a short string costs only the match.
+**Done**, 2026-11-30: each syntax table keeps its ASCII entries until any table changes, which searches, `looking-at`, `string-match` and the syntax scanner share. `C-s` for a word near the end of the 50,000-line Org file went from 50 ms to 17 ([performance.md](performance.md)).
+
+## Starting up
+
+Loading the packages took 25.6 ms on V8 on 2026-11-03 and 76 to 81 ms on 2026-11-30, as Org gained its parser, Babel, export and the rest; a third of it is importing Org's own packages (`org-table`, the first to import Org, takes 19 ms with what it brings in). Measured with the bench's `startup`, and per package by timing each import in `Scripting::start`. What would help: V8's code cache for the shipped packages, as QuickJS's engines after the first read their bytecode; or loading Org's export, Babel and agenda when first used, as Emacs autoloads them.
 
 ## Moving through rows in the GUI
 

@@ -12,7 +12,7 @@
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use e8_core::Editor;
+use e8_core::{Editor, Value};
 use e8_script::Scripting;
 
 const ROWS: usize = 50;
@@ -183,7 +183,15 @@ fn large_org_file() {
         ed.type_text(&format!("Project {}", lines / 18));
         ed.press("RET").ok();
     });
-    b.report(&format!("Org file of {} lines", b.ed.window_buffer().line_count()));
+    let org_lines = b.ed.window_buffer().line_count();
+    // The week's agenda of the file, every project scheduled on its first day.
+    b.ed.set_variable("e8--today", Value::Str("2026-10-28".into()));
+    b.ed.set_variable("org-agenda-files", Value::List(vec![Value::Str(path.to_string_lossy().to_string())]));
+    b.time("org-agenda-list (the week)", 1, |ed| {
+        ed.call("org-agenda-list", vec![]).unwrap();
+    });
+    b.keys("r in the agenda (again)", 2, "r");
+    b.report(&format!("Org file of {org_lines} lines"));
 }
 
 #[test]
