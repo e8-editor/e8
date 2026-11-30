@@ -266,6 +266,20 @@ pub struct SyntaxTables {
     tables: HashMap<String, SyntaxTable>,
     /// How many copies `copy-syntax-table` has made, to name the next.
     pub copies: usize,
+    /// Each table's entries for ASCII, worked out through its parents when
+    /// first asked and kept until any table changes, as every search and
+    /// scan starts by asking for them.
+    ascii: AsciiEntries,
+}
+
+/// The ASCII entries kept per table: a copy of the tables starts with none.
+#[derive(Debug, Default)]
+struct AsciiEntries(std::sync::Mutex<HashMap<String, std::sync::Arc<[Entry; 128]>>>);
+
+impl Clone for AsciiEntries {
+    fn clone(&self) -> Self {
+        AsciiEntries::default()
+    }
 }
 
 impl SyntaxTables {
@@ -282,6 +296,25 @@ impl SyntaxTables {
     pub fn make(&mut self, name: &str, parent: Option<&str>) {
         let parent = parent.filter(|p| *p != name).unwrap_or(STANDARD).to_string();
         self.tables.insert(name.to_string(), SyntaxTable { entries: HashMap::new(), parent: Some(parent) });
+        self.changed();
+    }
+
+    /// Forgets the ASCII entries kept, as a change to one table can change
+    /// every table that inherits from it.
+    fn changed(&mut self) {
+        self.ascii.0.get_mut().unwrap_or_else(|e| e.into_inner()).clear();
+    }
+
+    /// The entries of the ASCII characters in a table, through those it
+    /// inherits from, as [`SyntaxTables::entry`] gives each.
+    pub fn ascii_entries(&self, name: &str) -> std::sync::Arc<[Entry; 128]> {
+        let mut kept = self.ascii.0.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(entries) = kept.get(name) {
+            return entries.clone();
+        }
+        let entries = std::sync::Arc::new(std::array::from_fn(|i| self.entry(name, i as u8 as char)));
+        kept.insert(name.to_string(), entries.clone());
+        entries
     }
 
     /// A new table named `name` holding a copy of `from`'s own entries, with
@@ -291,11 +324,13 @@ impl SyntaxTables {
         let original = self.tables.get(from).cloned().unwrap_or_default();
         let parent = if from == STANDARD { None } else { original.parent };
         self.tables.insert(name.to_string(), SyntaxTable { entries: original.entries, parent: Some(parent.unwrap_or_else(|| STANDARD.to_string())) });
+        self.changed();
     }
 
     /// Sets a character's entry in a table, as `modify-syntax-entry`.
     pub fn modify(&mut self, name: &str, c: char, entry: Entry) {
         self.tables.entry(name.to_string()).or_default().entries.insert(c, entry);
+        self.changed();
     }
 
     /// A character's entry, looked up in the table and those it inherits from.
@@ -373,7 +408,7 @@ pub struct Scanner<'a> {
     /// scans read along the text, and the rope is slow one character at a time.
     chunk: std::cell::RefCell<(usize, Vec<char>)>,
     /// The table's entries for ASCII, looked up once.
-    ascii: [Entry; 128],
+    ascii: std::sync::Arc<[Entry; 128]>,
     /// Whether a character's `syntax-table` property, a descriptor such as
     /// ".", overrides the table, as `parse-sexp-lookup-properties` says.
     pub lookup_properties: bool,
@@ -385,7 +420,7 @@ pub struct Scanner<'a> {
 
 impl<'a> Scanner<'a> {
     pub fn new(buffer: &'a Buffer, tables: &'a SyntaxTables, table: &'a str, ignore_comments: bool, min: usize, max: usize) -> Scanner<'a> {
-        let ascii = std::array::from_fn(|i| tables.entry(table, i as u8 as char));
+        let ascii = tables.ascii_entries(table);
         Scanner { buffer, tables, table, ignore_comments, min, max, chunk: Default::default(), ascii, lookup_properties: false, quit: None, steps: Default::default() }
     }
 
