@@ -16,16 +16,20 @@ V8 can save the code it compiled for a script and use it later in place of compi
 
 ## Decision
 
-Option 2. Once the packages have run, V8's engine keeps the code it compiled for each, so what running them compiled is kept too. It keeps the code in `code-cache/` in the configuration directory (`~/.config/e8/code-cache`), in a subdirectory named for V8's version and a hash of the packages' JavaScript made when E8 was built. Another build's subdirectories are removed when this one's is written. Each file is written whole or not at all, through a temporary file renamed into place.
+Option 2. Once the packages loaded at startup have run, V8's engine keeps the code it compiled for each, so what running them compiled is kept too. It keeps the code in `code-cache/` in the configuration directory (`~/.config/e8/code-cache`), in a subdirectory named for V8's version and a hash of the packages' JavaScript made when E8 was built.
 
-Code V8 refuses, as a damaged file, is compiled from source and written again. A process's later engines use the code its first kept, without reading the disk, as QuickJS's do. A process with no configuration directory, as a test's editor, writes nothing. On QuickJS nothing is written.
+Each file is written whole or not at all, through a temporary file renamed into place, with a checksum after the code. V8 checks a cache's header and length, but its contents only in debug builds. A file whose checksum is wrong, or whose code V8 refuses, is compiled from source and written again.
+
+Several builds can share one configuration directory, as the app, a checkout's build and Homebrew's. Each start that uses its build's directory marks it used, and another build's directory is removed only once it has gone unused for a fortnight.
+
+Nothing is written where there is no configuration directory (E8 does not make one) or where it cannot be written; in a process that starts several engines, those after the second use the code it kept, without the disk, as QuickJS's later engines use its bytecode. On QuickJS nothing is written. A library package required later, as `org-tempo` or `ert`, is compiled from its source each time.
 
 ## Consequences
 
 - Starting the engine and loading the packages takes about 30 ms on V8 rather than 72 (`startup` in the bench, 35 ms against 85). `e8 --batch` runs in 60 ms against 100. The first start after each build pays about 40 ms more, to make and write the code, and the cache takes about 2.3 MB.
 - The oracle's tests, which start an editor per case, take 147 s rather than 208, as later engines use the code the second kept.
 - The configuration directory holds one more generated thing, beside `e8.d.ts` and `repos/`. A user who keeps it in git ignores `code-cache/`, as Emacs users ignore `eln-cache/`.
-- V8 trusts code whose header and length match. The hash in the directory's name is what stops one build's code being used by another build with packages of the same lengths, so the hash must cover everything that goes into each module's source. It covers the stripped packages, made when E8 is built, and the wrapper `module_js` puts around each, hashed at start.
+- V8 trusts code whose header and length match. The hash in the directory's name is what stops one build's code being used by another build with packages of the same lengths, so the hash must cover everything that goes into each module's source. It covers the stripped packages, made when E8 is built, and the wrapper `module_js` puts around each, hashed at start. The checksum covers damage inside a file, and checking it for every package takes a fraction of a millisecond.
 - The prelude, 105 KB, and a user's own packages are still compiled at each start.
 
 ## Dependencies introduced

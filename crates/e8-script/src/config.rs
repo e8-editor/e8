@@ -52,7 +52,7 @@ pub fn setup_in(
 
 /// Starts scripting for batch mode, as `emacs --batch` starts: the
 /// configuration directory known, so packages can be installed and
-/// found there, but `init.ts` not loaded and nothing written.
+/// found there, but `init.ts` not loaded and nothing written but the code cache (ADR 0118).
 pub fn setup_batch(ed: &mut Editor) -> Option<Scripting> {
     start_in(ed, &config_dir(), false, |_, _| Ok(()))
 }

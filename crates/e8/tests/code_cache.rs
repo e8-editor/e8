@@ -36,6 +36,11 @@ fn cache_files(dir: &Path) -> Vec<PathBuf> {
     files
 }
 
+/// When each file was last written.
+fn written(files: &[PathBuf]) -> Vec<std::time::SystemTime> {
+    files.iter().map(|f| std::fs::metadata(f).unwrap().modified().unwrap()).collect()
+}
+
 #[test]
 fn the_first_start_keeps_the_code_and_the_next_use_it() {
     let dir = tempfile::tempdir().unwrap();
@@ -48,7 +53,10 @@ fn the_first_start_keeps_the_code_and_the_next_use_it() {
         // QuickJS keeps its bytecode only while the process runs.
         assert!(files.is_empty(), "{files:?}");
     }
+    let before = written(&files);
     assert_eq!(run(dir.path()), first);
+    // V8 took the code, so none was written again.
+    assert_eq!(written(&files), before);
 }
 
 #[test]
@@ -60,11 +68,22 @@ fn damaged_code_is_compiled_again() {
     let expected = run(dir.path());
     let files = cache_files(dir.path());
     assert!(!files.is_empty());
-    // Half of them cut short, the rest not code at all.
+    // A third cut short, a third not code at all, and a third changed inside,
+    // their headers whole, which V8 does not see in a release build.
     let mut damaged = Vec::new();
     for (i, file) in files.iter().enumerate() {
-        let bytes = std::fs::read(file).unwrap();
-        let bad = if i % 2 == 0 { bytes[..bytes.len() / 2].to_vec() } else { vec![7; bytes.len()] };
+        let mut bytes = std::fs::read(file).unwrap();
+        let bad = match i % 3 {
+            0 => bytes[..bytes.len() / 2].to_vec(),
+            1 => vec![7; bytes.len()],
+            _ => {
+                let middle = bytes.len() / 2;
+                for b in &mut bytes[middle..middle + 16] {
+                    *b ^= 0x5a;
+                }
+                bytes
+            }
+        };
         std::fs::write(file, &bad).unwrap();
         damaged.push(bad);
     }
@@ -77,15 +96,30 @@ fn damaged_code_is_compiled_again() {
 }
 
 #[test]
-fn another_builds_code_is_removed() {
+fn other_builds_code_is_removed_once_unused() {
     if !cfg!(feature = "v8") {
         return;
     }
     let dir = tempfile::tempdir().unwrap();
-    let old = dir.path().join("code-cache").join("v8-0.0-0000000000000000");
-    std::fs::create_dir_all(&old).unwrap();
-    std::fs::write(old.join("packages-org.ts.bin"), b"old").unwrap();
+    let cache = dir.path().join("code-cache");
+    let old = cache.join("v8-0.0-0000000000000000");
+    let recent = cache.join("v8-0.0-0000000000000001");
+    for d in [&old, &recent] {
+        std::fs::create_dir_all(d).unwrap();
+        std::fs::write(d.join("packages-org.ts.bin"), b"other").unwrap();
+    }
+    let month_ago = std::time::SystemTime::now() - std::time::Duration::from_secs(30 * 24 * 3600);
+    std::fs::File::open(&old).unwrap().set_modified(month_ago).unwrap();
     run(dir.path());
     assert!(!old.exists());
-    assert!(!cache_files(dir.path()).is_empty());
+    // Another build run lately, as an app beside a checkout's, keeps its own.
+    assert!(recent.exists());
+}
+
+#[test]
+fn no_configuration_directory_is_made() {
+    let dir = tempfile::tempdir().unwrap();
+    let missing = dir.path().join("missing");
+    run(&missing);
+    assert!(!missing.exists());
 }

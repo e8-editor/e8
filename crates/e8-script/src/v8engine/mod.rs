@@ -69,41 +69,91 @@ fn compiled_package_file(dir: &std::path::Path, file: &str) -> std::path::PathBu
     compiled_packages_dir(dir).join(format!("{}.bin", file.replace(['/', '\\'], "-")))
 }
 
-/// The code kept for a shipped package, read from the code cache directory the first time.
+/// A checksum of a file's code, kept after it: V8 checks a cache's header
+/// and length, and its contents only in debug builds, so code damaged
+/// inside would be trusted. Eight bytes at a time, so checking every
+/// package's code at a start takes a fraction of a millisecond.
+fn checksum(bytes: &[u8]) -> u64 {
+    let mut hash: u64 = 0x9e37_79b9_7f4a_7c15 ^ bytes.len() as u64;
+    let (words, rest) = bytes.as_chunks::<8>();
+    for word in words.iter().copied().chain((!rest.is_empty()).then(|| {
+        let mut last = [0; 8];
+        last[..rest.len()].copy_from_slice(rest);
+        last
+    })) {
+        hash = (hash ^ u64::from_le_bytes(word)).wrapping_mul(0xff51_afd7_ed55_8ccd).rotate_left(31);
+    }
+    hash
+}
+
+/// The code kept for a shipped package, read from the code cache directory
+/// the first time, if its checksum is right.
 fn compiled_package(file: &str) -> Option<Arc<[u8]>> {
     let mut kept = COMPILED.lock().ok()?;
     if let Some(bytes) = kept.get(file) {
         return bytes.clone();
     }
     let dir = crate::code_cache_dir()?;
-    let bytes = e8_core::vfs::read(compiled_package_file(&dir, file)).ok().map(Arc::<[u8]>::from);
+    let bytes = e8_core::vfs::read(compiled_package_file(&dir, file)).ok().and_then(|bytes| {
+        let (code, sum) = bytes.split_at_checked(bytes.len().checked_sub(8)?)?;
+        (checksum(code).to_le_bytes() == sum).then(|| Arc::<[u8]>::from(code))
+    });
     kept.insert(file.to_string(), bytes.clone());
     bytes
 }
 
-/// Writes the code made for each package into the code cache directory,
-/// each file whole or not at all, and removes the directories other builds
-/// left there.
+/// This build's directory in the code cache directory, made if need be, or
+/// none if it cannot be: not where there is no configuration directory, as
+/// E8 makes none, nor where it cannot write.
+fn compiled_packages_dir_made(dir: &std::path::Path) -> Option<std::path::PathBuf> {
+    use e8_core::vfs as fs;
+    if !dir.parent().is_some_and(fs::path_is_dir) {
+        return None;
+    }
+    let ours = compiled_packages_dir(dir);
+    fs::create_dir_all(&ours).ok()?;
+    Some(ours)
+}
+
+/// How long another build's code is kept unused: builds E8 is run from
+/// side by side, as an app and a checkout's, each keep theirs.
+const UNUSED_BUILDS_KEPT: std::time::Duration = std::time::Duration::from_secs(14 * 24 * 3600);
+
+/// Writes the code made for each package into this build's directory, each
+/// file whole or not at all, with its checksum, and removes the directories
+/// of other builds not used for a fortnight.
 fn write_compiled_packages(dir: &std::path::Path, made: &[(String, Arc<[u8]>)]) {
     use e8_core::vfs as fs;
-    let ours = compiled_packages_dir(dir);
-    if fs::create_dir_all(&ours).is_err() {
-        return;
-    }
+    static WRITES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let Some(ours) = compiled_packages_dir_made(dir) else { return };
+    let n = WRITES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     for (file, bytes) in made {
         let path = compiled_package_file(dir, file);
-        let partial = path.with_extension(format!("{}.part", std::process::id()));
-        if fs::write(&partial, bytes).is_err() || fs::rename(&partial, &path).is_err() {
+        let partial = path.with_extension(format!("{}-{n}.part", e8_core::clock::process_id()));
+        let mut contents = bytes.to_vec();
+        contents.extend_from_slice(&checksum(bytes).to_le_bytes());
+        if fs::write(&partial, contents).is_err() || fs::rename(&partial, &path).is_err() {
             let _ = fs::remove_file(&partial);
         }
     }
     let Ok(entries) = fs::read_dir(dir) else { return };
+    let now = e8_core::clock::system_now();
     for entry in entries.flatten() {
         let path = entry.path();
         let name = entry.file_name().to_string_lossy().to_string();
-        if name.starts_with("v8-") && path != ours {
+        let unused = entry.metadata().and_then(|m| m.modified()).is_ok_and(|t| now.duration_since(t).is_ok_and(|age| age > UNUSED_BUILDS_KEPT));
+        if name.starts_with("v8-") && path != ours && unused {
             let _ = fs::remove_dir_all(&path);
         }
+    }
+}
+
+/// Marks this build's code as used, so other builds leave it: a start that
+/// read it writes nothing.
+fn touch_compiled_packages(dir: &std::path::Path) {
+    let ours = compiled_packages_dir(dir);
+    if let Ok(file) = e8_core::vfs::File::open(&ours) {
+        let _ = file.set_modified(e8_core::clock::system_now());
     }
 }
 
@@ -187,12 +237,23 @@ impl Engine {
     /// compiled from their source, once they have run, so it holds what
     /// running them compiled too: for the engines this process starts
     /// after, and in the code cache directory for later processes. A
-    /// process's first engine, with no directory, keeps none, as a test's
-    /// editor starts only one.
+    /// process's first engine, with no directory it can write, keeps none,
+    /// as a test's editor starts only one. Called once the packages loaded
+    /// at startup have run: a library package required later is compiled
+    /// from its source each time.
     pub(crate) fn keep_compiled_packages(&self, ed: &mut Editor) {
         let files = self.inner.uncompiled.take();
         let dir = crate::code_cache_dir();
-        if files.is_empty() || (dir.is_none() && ENGINES_STARTED.load(std::sync::atomic::Ordering::Relaxed) < 2) {
+        if files.is_empty() {
+            if let Some(dir) = &dir {
+                touch_compiled_packages(dir);
+            }
+            return;
+        }
+        // Where the code can go: this build's directory, if it can be
+        // written, and the engines this process starts after.
+        let dir = dir.filter(|dir| compiled_packages_dir_made(dir).is_some());
+        if dir.is_none() && ENGINES_STARTED.load(std::sync::atomic::Ordering::Relaxed) < 2 {
             return;
         }
         let made = enter(&self.inner, ed, |scope| {
