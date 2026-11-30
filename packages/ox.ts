@@ -46,7 +46,7 @@ import {
   parseSecondaryString,
   restriction,
 } from "org-element";
-import { allKeywords, entryGetInherited, type Heading, headingIndex, headings, keywordLines, linkTypeEntries, subtreeRegion } from "org";
+import { allKeywords, entryGetInherited, type Heading, headingIndex, headings, keywordLines, linkTypeEntries, storeKeywordProperties, subtreeRegion } from "org";
 import { allMatches, forwardLine, getBufferWindow, withSelectedWindow } from "subr";
 import { keyChar } from "simple";
 import { endOfMetaData, entryGet, entryPut } from "org-list";
@@ -1195,12 +1195,18 @@ function annotateInfo(backend: Backend, info: Info, subtreep: boolean, visibleOn
   deleteCommentTrees();
   initializeTemplates(varValue("org-export-global-macros"));
   macroReplaceAll(undefined, parsedKeywords);
+  // The copy's #+PROPERTY: lines, included and expanded ones among them,
+  // read again after each step that may change them, as Org calls
+  // org-set-regexps-and-options there.
+  storeKeywordProperties();
   if (nonNil(varValue("org-export-use-babel"))) {
     babelExpProcessBuffer();
     macroReplaceAll([["results", "$1"]], parsedKeywords);
+    storeKeywordProperties();
   }
   e8.gotoChar(e8.pointMin());
   e8.saveExcursion(() => runHook("org-export-before-parsing-functions", backend.name ?? null));
+  storeKeywordProperties();
   info = { ...info, ...getEnvironment(backend, subtreep, extPlist) };
   // The bibliography and the citation processor, in the communication channel.
   if (nonNil(info["with-cite-processors"])) {

@@ -212,3 +212,29 @@ fn the_template_for_a_subtree_sets_its_export_properties() {
     assert!(t.contains(":EXPORT_TITLE: H\n") || t.contains(":EXPORT_TITLE:"), "{t}");
     assert!(t.ends_with(":END:\nbody\n"), "{t}");
 }
+
+/// #+PROPERTY: lines typed since Org mode started count in an export once
+/// it reads the copy's keywords again, after expanding macros, as
+/// org-export--annotate-info calls org-set-regexps-and-options there: a
+/// property macro, expanded before, has the values Org mode started with,
+/// and a subtree's EXPORT_TITLE, read after, the new line's. As batch Emacs
+/// 30.2 exports the same text.
+#[test]
+fn keyword_properties_typed_since_count_after_macros() {
+    let (mut ed, _s) = org("#+OPTIONS: toc:nil author:nil\n* A\nValue {{{property(X)}}}.\n");
+    let source = ed.window_buffer().name.clone();
+    ed.set_variable("org-use-property-inheritance", Value::Bool(true));
+    ed.window_buffer_mut().set_point(0);
+    ed.type_text("#+PROPERTY: X shared\n#+PROPERTY: EXPORT_TITLE Shared\n");
+    ed.call("org-ascii-export-as-ascii", vec![]).unwrap();
+    assert_eq!(buffer_text(&mut ed, "*Org ASCII Export*"), "1 A\n===\n\n  Value .\n");
+    // The subtree, from its text.
+    ed.call("switch-to-buffer", vec![e8_core::Arg::Str(source)]).unwrap();
+    let at = text(&ed).find("Value").unwrap();
+    ed.window_buffer_mut().set_point(at);
+    ed.press("C-c C-e C-s t A").unwrap();
+    assert_eq!(
+        buffer_text(&mut ed, "*Org ASCII Export*"),
+        "                                ________\n\n                                 SHARED\n                                ________\n\n\nValue .\n"
+    );
+}
