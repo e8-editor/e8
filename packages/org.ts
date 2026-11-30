@@ -661,7 +661,7 @@ function readTodoSets(): TodoSet[] {
  */
 let todoSetsRead: { buffer: number; mode: unknown; generation: number; sets: readonly TodoSet[]; joined: string } | undefined;
 
-/** Changes whenever `org--todo-sets` may have: set, or bound by withTheseTodoStates. */
+/** Changes whenever `org--todo-sets` changes: set, bound, or dropped as a major mode starts, which each tell its watchers. */
 let todoSetsGeneration = 0;
 e8.addVariableWatcher("org--todo-sets", () => {
   todoSetsGeneration++;
@@ -704,17 +704,7 @@ export function allKeywordsKey(): string {
  */
 export function withTheseTodoStates<T>(): (f: () => T) => T {
   const sets = todoSets().map((s) => [s.todo, s.done, s.keys.map(([k, c]) => [k, c ?? null]), [], s.type === true]);
-  // A binding's start and end are not set's, so they tell todoSets themselves.
-  return (f) => {
-    try {
-      return e8.letBind({ "org--todo-sets": sets as e8.Value }, () => {
-        todoSetsGeneration++;
-        return f();
-      });
-    } finally {
-      todoSetsGeneration++;
-    }
-  };
+  return (f) => e8.letBind({ "org--todo-sets": sets as e8.Value }, f);
 }
 
 function storeTodoSets(): void {

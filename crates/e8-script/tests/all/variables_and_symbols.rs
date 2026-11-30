@@ -42,6 +42,18 @@ fn aliases_and_watchers_follow_variables() {
     );
     assert_eq!(r(r#"return [e8.getVariableWatchers("my-base").length, e8.boundp("my-base"), e8.boundp("nope"), e8.defaultBoundp("my-base")];"#), "[1,false,false,false]");
     assert_eq!(r(r#"e8.removeVariableWatcher("my-base", e8.getVariableWatchers("my-base")[0]); return e8.getVariableWatchers("my-base").length;"#), "0");
+    // A buffer's own value dropped as a major mode starts, as Emacs's
+    // kill-all-local-variables tells the watchers, but not a permanent one's.
+    assert_eq!(
+        r(r#"const log: e8.Value[] = [];
+            e8.defineVariable({ name: "my-dropped", value: 0 }); e8.defineVariable({ name: "my-kept", value: 0 }); e8.put("my-kept", "permanent-local", true);
+            for (const v of ["my-dropped", "my-kept"]) {
+              e8.addVariableWatcher(v, (s, n, o, w) => log.push([s, n, o, w === null || w === undefined ? null : "buffer"]));
+              e8.makeLocalVariable(v); e8.setVariable(v, 3);
+            }
+            log.length = 0; e8.killAllLocalVariables(); return log;"#),
+        r#"[["~my-dropped",null,"~makunbound","buffer"]]"#
+    );
 }
 
 #[test]
