@@ -147,6 +147,8 @@ On 2026-11-30, on V8 in release builds, the bench's Org table had slowed since 2
 
 Emacs was timed in `emacs -Q --batch` with `org-today` fixed, on the same files (2,786 and 11,120 agenda lines; E8's are the same, with one more at the end). The bench now times the agenda of its file. Startup, 76 to 81 ms, is the packages Org has gained since, not a pass repeated: a third of it is importing Org's own.
 
+Later the same day, with RET and TAB as fast as Emacs's (RET and its undo 1.73 ms, TAB on a heading 0.90, by `profile_key` over thousands of keys), a quarter of each key was looking commands and variables up by name, in an ordered map whose search compares a dozen strings: the editor looks them up many times a key, for the command, its remaps, hooks and the variables they read. Symbols are now in a hash map, sorted only when something lists them (M-x's completion, `mapatoms`): RET and its undo 1.52 ms, TAB 0.78, `C-c C-t` and its undo 1.62, `S-TAB` 12.2.
+
 What is left of the agenda is Org's code interpreted and many small calls into the editor, three of every eight samples reading lines through the rope. Neither is work a second thread can take while scripts run on one engine; the passes a thread could split, as `matchingLines` over the whole file, now take 6 to 8 ms of the agenda's 650 ([multithreading.md](multithreading.md), step 6).
 
 ## What changed
