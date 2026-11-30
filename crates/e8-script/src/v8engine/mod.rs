@@ -153,7 +153,7 @@ fn write_compiled_packages(dir: &std::path::Path, made: &[(String, Arc<[u8]>)]) 
 fn touch_compiled_packages(dir: &std::path::Path) {
     let ours = compiled_packages_dir(dir);
     if let Ok(file) = e8_core::vfs::File::open(&ours) {
-        let _ = file.set_modified(e8_core::clock::system_now());
+        let _ = file.set_times(e8_core::vfs::FileTimes::new().set_modified(e8_core::clock::system_now()));
     }
 }
 
