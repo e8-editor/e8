@@ -128,6 +128,27 @@ On 2026-11-03, with the V8 engine of [multithreading.md](multithreading.md)'s st
 
 In the bench's Org table, V8 against QuickJS: RET in a paragraph 4.97 against 11.92 ms, TAB on a heading 5.01 against 8.19, `C-c C-t` on a heading 2.07 against 3.10, `S-TAB` 14.0 against 22.6, `C-v` 1.46 against 1.73, typing 1.56 against 1.78; `(` and `)` with electric-pair (22.5 ms), `C-s` (6 ms) and `C-n` (0.5 ms) are the same on both, their time being in the editor's primitives. On V8 E8 is faster than Emacs 30.2 at every key measured against it, RET at a heading included.
 
+### Org since November, measured again
+
+On 2026-11-30, on V8 in release builds, the bench's Org table had slowed since 2026-11-03 as Org grew (one parser, inline tasks, Babel, export): `C-s` for a word near the end took 50 ms where it took 6, `find-file` 70 ms, `C-c C-t` on a heading 7.8 ms, startup 76 ms. Profiles with macOS's `sample` of `profile_key` and of `e8 --batch` scripts found three causes, each a pass that was repeated:
+
+- **Each search worked out its syntax table's ASCII entries again**, through the table and its parents in a hash map a character, before matching: a `looking-at` or `string-match` on a short text was nearly all that. Each table now keeps them until any table changes ([optimisation.md](optimisation.md) had listed it).
+- **Org read every `#+` line of the buffer seven times as the mode started**, once for each of the TODO keywords, startup options, tags, priorities and the rest; it now keeps them until the buffer's text changes. And it found `#+PROPERTY:` lines with a pass over the buffer at each look-up of an inherited property, which `C-c C-t` makes; it now reads them into `org-keyword-properties` when the mode starts and on `C-c C-c` on a keyword line, as Org does.
+- **Markers were found by a pass over each buffer's markers**, and the agenda keeps two an entry; they are found by halving, as each buffer keeps them in order of id. The agenda also read each line of an entry with three calls into the editor; it reads the entry's text in one.
+
+| Org, 50,000 lines | Before | After | Emacs 30.2 |
+| --- | ---: | ---: | ---: |
+| `find-file` and its first redisplay | 70 ms | 30 ms | |
+| `C-c C-t` on a heading | 7.8 ms | 3.0 ms | |
+| `C-s` for a word near the end | 50 ms | 17 ms | |
+| `org-agenda-list`, the week, every project on its first day | 234 ms | 171 ms | 2,777 ms |
+| the same over four copies of the file | 881 ms | 753 ms | 8,018 ms |
+| `r` in that agenda | 815 ms | 653 ms | 5,672 ms |
+
+Emacs was timed in `emacs -Q --batch` with `org-today` fixed, on the same files (2,786 and 11,120 agenda lines; E8's are the same, with one more at the end). The bench now times the agenda of its file. Startup, 76 to 81 ms, is the packages Org has gained since, not a pass repeated: a third of it is importing Org's own.
+
+What is left of the agenda is Org's code interpreted and many small calls into the editor, three of every eight samples reading lines through the rope. Neither is work a second thread can take while scripts run on one engine; the passes a thread could split, as `matchingLines` over the whole file, now take 6 to 8 ms of the agenda's 650 ([multithreading.md](multithreading.md), step 6).
+
 ## What changed
 
 - **Literal searches keep their compiled patterns, 2026-11-15.** A literal search (`e8.search` without `regexp`, `search-forward`) compiled its pattern with the `regex` crate on every call, which was nearly all of a short search's time; patterns are now kept by pattern and folding, up to 512, as `Regexp::cached` keeps Emacs regexps. 5,000 searches in the 41 KB `docs/features.md`, release builds, V8, at a load of 34 to 51, per search:

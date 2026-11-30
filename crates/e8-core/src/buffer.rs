@@ -1452,7 +1452,7 @@ impl Buffer {
             MarkRef::Mark => self.mark.as_mut(),
             MarkRef::Ring(i) => self.mark_ring.get_mut(i),
             MarkRef::Window(w) => self.window_points.iter_mut().find(|e| e.0 == w).map(|e| &mut e.1),
-            MarkRef::Marker(id) => self.markers.iter_mut().find(|m| m.id == id).map(|m| &mut m.pos),
+            MarkRef::Marker(id) => self.marker_index(id).map(|i| &mut self.markers[i].pos),
         }
     }
 
@@ -1464,8 +1464,15 @@ impl Buffer {
     /// advances moves past text inserted where it is. Returns its id.
     pub fn make_marker(&mut self, pos: usize, advances: bool) -> u64 {
         let id = NEXT_MARKER_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        // After every marker made before it, so the list stays in order of id.
         self.markers.push(Marker { id, pos: pos.min(self.len()), advances });
         id
+    }
+
+    /// Where a marker is in the buffer's list, which is in order of id, by
+    /// halving: an agenda keeps two markers an entry, thousands in a file.
+    fn marker_index(&self, id: u64) -> Option<usize> {
+        self.markers.binary_search_by_key(&id, |m| m.id).ok()
     }
 
     /// Where a marker of this buffer is: the mark, for its mark's marker.
@@ -1473,7 +1480,7 @@ impl Buffer {
         if id == self.mark_marker {
             return self.mark;
         }
-        self.markers.iter().find(|m| m.id == id).map(|m| m.pos)
+        self.marker_index(id).map(|i| self.markers[i].pos)
     }
 
     /// The id of the marker that stands for the buffer's mark, as `mark-marker`.
@@ -1492,14 +1499,14 @@ impl Buffer {
         if id == self.mark_marker {
             return Some(false);
         }
-        self.markers.iter().find(|m| m.id == id).map(|m| m.advances)
+        self.marker_index(id).map(|i| self.markers[i].advances)
     }
 
     /// Makes a marker of this buffer advance past text inserted where it
     /// is, or stay before it, as Emacs's `set-marker-insertion-type`.
     /// Whether it is this buffer's.
     pub fn set_marker_advances(&mut self, id: u64, advances: bool) -> bool {
-        self.markers.iter_mut().find(|m| m.id == id).map(|m| m.advances = advances).is_some()
+        self.marker_index(id).map(|i| self.markers[i].advances = advances).is_some()
     }
 
     /// How many bytes come before a position, as Emacs's `position-bytes`
@@ -1552,15 +1559,15 @@ impl Buffer {
     /// Moves a marker of this buffer.
     pub fn set_marker(&mut self, id: u64, pos: usize) {
         let len = self.len();
-        if let Some(m) = self.markers.iter_mut().find(|m| m.id == id) {
-            m.pos = pos.min(len);
+        if let Some(i) = self.marker_index(id) {
+            self.markers[i].pos = pos.min(len);
         }
     }
 
     /// Takes a marker out of this buffer, as `(set-marker m nil)`, to delete
     /// it or put it in another.
     pub fn remove_marker(&mut self, id: u64) -> Option<Marker> {
-        let i = self.markers.iter().position(|m| m.id == id)?;
+        let i = self.marker_index(id)?;
         Some(self.markers.remove(i))
     }
 
@@ -1572,7 +1579,9 @@ impl Buffer {
     /// Puts a marker taken from another buffer into this one.
     pub fn add_marker(&mut self, mut marker: Marker) {
         marker.pos = marker.pos.min(self.len());
-        self.markers.push(marker);
+        // In its place by id, as the list is kept in order of id.
+        let i = self.markers.partition_point(|m| m.id < marker.id);
+        self.markers.insert(i, marker);
     }
 
     // Overlays

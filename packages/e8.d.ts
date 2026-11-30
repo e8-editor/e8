@@ -16803,6 +16803,12 @@ declare global {
        */
       "org-inhibit-startup": Value;
       /**
+       * The buffer's #+PROPERTY: lines' properties, as Org mode read them when it started: a list of (NAME VALUE), a NAME+ line's value added to its NAME's.
+       *
+       * Defined in packages/org.ts.
+       */
+      "org-keyword-properties": Value;
+      /**
        * The name of the property last set with org-set-property, offered as the default next time.
        *
        * Defined in packages/org.ts.

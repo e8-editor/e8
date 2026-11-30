@@ -403,7 +403,7 @@ impl Editor {
     /// up once.
     pub(crate) fn syntax_classes<'a>(&'a self, b: &'a Buffer) -> (impl Fn(usize, char) -> Class + 'a, bool) {
         let properties = self.variable_in(b, "parse-sexp-lookup-properties").is_some_and(|v| v.is_true());
-        let ascii: Vec<Class> = (0..128u8).map(|c| self.syntax_tables.entry(&b.syntax_table, c as char).class).collect();
+        let ascii = self.syntax_tables.ascii_entries(&b.syntax_table);
         let class = move |pos, c: char| {
             if properties
                 && let Some(value) = b.text_property(pos, "syntax-table")
@@ -411,7 +411,7 @@ impl Editor {
             {
                 return entry.class;
             }
-            if c.is_ascii() { ascii[c as usize] } else { self.syntax_tables.entry(&b.syntax_table, c).class }
+            if c.is_ascii() { ascii[c as usize].class } else { self.syntax_tables.entry(&b.syntax_table, c).class }
         };
         (class, !properties)
     }
@@ -568,8 +568,8 @@ impl Editor {
         crate::regexp::with_tables(self.search_tables(), || {
             let re = Regexp::cached(pattern, case_fold)?;
             let b = self.buffer();
-            let ascii: Vec<Class> = (0..128u8).map(|c| self.syntax_tables.entry(&b.syntax_table, c as char).class).collect();
-            let class = |c: char| if c.is_ascii() { ascii[c as usize] } else { self.syntax_tables.entry(&b.syntax_table, c).class };
+            let ascii = self.syntax_tables.ascii_entries(&b.syntax_table);
+            let class = |c: char| if c.is_ascii() { ascii[c as usize].class } else { self.syntax_tables.entry(&b.syntax_table, c).class };
             let h = crate::regexp::StrHaystack { chars: text.chars().collect(), class: &class };
             let len = h.chars.len();
             if start > len {

@@ -116,3 +116,21 @@ fn the_alists_read_and_store_the_value() {
     let last = s.eval_expression(&mut ed, "e8.variable('org-last-set-property-value')").unwrap();
     assert_eq!(last.trim_matches('"'), "Shout: SHOUT VALUE:");
 }
+
+/// #+PROPERTY: lines are read into org-keyword-properties when Org mode
+/// starts, a NAME+ line adding to its NAME, and again on C-c C-c on a
+/// keyword line, not on each lookup, as org-set-regexps-and-options does;
+/// each value what batch Emacs 30.2 gives on the same text.
+#[test]
+fn keyword_properties_are_read_at_start_and_on_refresh() {
+    let (mut ed, s) = org("#+PROPERTY: Color green\n#+PROPERTY: color+ dark\n* A\n");
+    let props = |ed: &mut Editor| s.eval_expression(ed, "JSON.stringify(e8.variable('org-keyword-properties'))").unwrap();
+    assert_eq!(props(&mut ed), r#""[[\"Color\",\"green dark\"]]""#);
+    // A line added since is not read until the setup is refreshed.
+    ed.window_buffer_mut().set_point(0);
+    ed.type_text("#+PROPERTY: Size big\n");
+    assert_eq!(props(&mut ed), r#""[[\"Color\",\"green dark\"]]""#);
+    ed.window_buffer_mut().set_point(0);
+    ed.press("C-c C-c").unwrap();
+    assert_eq!(props(&mut ed), r#""[[\"Color\",\"green dark\"],[\"Size\",\"big\"]]""#);
+}

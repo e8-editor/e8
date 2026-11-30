@@ -321,6 +321,7 @@ for (const [name, doc] of [
   ["org-cycle-global-status", "What S-TAB last did: \"overview\", \"contents\" or \"all\"."],
   ["org--todo-sets", "The buffer's TODO state sequences: each a list of the states not done and the states done."],
   ["org--tags-lines", "The buffer's TAGS lines' values, as Org mode read them when it started."],
+  ["org-keyword-properties", "The buffer's #+PROPERTY: lines' properties, as Org mode read them when it started: a list of (NAME VALUE), a NAME+ line's value added to its NAME's."],
 ]) {
   e8.defineVariable({ name, doc, value: null, local: true });
 }
@@ -516,13 +517,24 @@ function todoSetFrom(words: string[]): TodoSet | undefined {
   return names.length === 1 ? { todo: [], done: names, keys, logs } : { todo: names.slice(0, -1), done: names.slice(-1), keys, logs };
 }
 
+/**
+ * The last buffer's own keyword lines, by its id and the count of changes
+ * to its text when they were found: setting Org mode up asks for them
+ * several times over (TODO keywords, startup options, tags, priorities),
+ * each a pass over the whole buffer.
+ */
+let ownKeywords: { buffer: number; tick: number; lines: [number, number, string][] } | undefined;
+
 /** The whole buffer's #+KEYWORD: lines, found in one pass. */
 export function keywordLines(): [number, number, string][] {
   return e8.saveRestriction(() => {
     e8.widen();
     // Indented too, and only keywords, not lines in an example or source
     // block, as org-collect-keywords takes them; their text unindented.
-    const own = keywordEntries(e8.matchingLines("^[ \t]*#\\+", { caseFold: true }));
+    const [buffer, tick] = [e8.currentBuffer().id, e8.bufferCharsModifiedTick()];
+    if (ownKeywords?.buffer !== buffer || ownKeywords.tick !== tick)
+      ownKeywords = { buffer, tick, lines: keywordEntries(e8.matchingLines("^[ \t]*#\\+", { caseFold: true })) };
+    const own = ownKeywords.lines.slice();
     // A #+SETUPFILE: line's file's keywords in its place, as org-collect-keywords follows them; their lines are -1.
     if (!own.some(([, , text]) => /^#\+SETUPFILE:/i.test(text))) return own;
     const base = e8.bufferBaseBuffer();
@@ -840,27 +852,46 @@ export function globalProperty(property: string): string | undefined {
 }
 
 /**
- * A property's value from #+PROPERTY: lines, as org-keyword-properties
- * collects them: a later line replaces an earlier one, and a NAME+ line
- * adds its value after a space.
+ * A property's value from #+PROPERTY: lines, as Org mode read them into
+ * org-keyword-properties when it started, or C-c C-c on a keyword line
+ * last refreshed them; read now in a buffer not in Org mode.
  */
 function keywordProperty(property: string): string | undefined {
   const key = property.toLowerCase();
-  let value: string | undefined;
+  const kept = e8.variable("org-keyword-properties");
+  const props = Array.isArray(kept) ? (kept as [string, string][]) : keywordPropertiesNow();
+  return props.find(([name]) => name.toLowerCase() === key)?.[1];
+}
+
+/**
+ * The buffer's #+PROPERTY: lines' properties, as org-set-regexps-and-options
+ * collects them into org-keyword-properties: a later line replaces an
+ * earlier one, and a NAME+ line adds its value after a space.
+ */
+function keywordPropertiesNow(): [string, string][] {
+  const props: [string, string][] = [];
   e8.saveRestriction(() => {
     e8.widen();
     for (const [line, , text] of e8.matchingLines("^[ \t]*#\\+PROPERTY:", { caseFold: true })) {
       // A name and a value, as org-collect-keywords trims them: a name alone is no property.
       const m = /^[ \t]*#\+PROPERTY:[ \t]*(\S+)[ \t]+(\S.*?)[ \t]*$/i.exec(text);
       if (!m) continue;
-      const appending = m[1].endsWith("+");
-      if ((appending ? m[1].slice(0, -1) : m[1]).toLowerCase() !== key) continue;
       // A keyword, not a line of a block that looks like one.
       if (elementAt(e8.lineStart(line))?.type !== "keyword") continue;
-      value = appending && value !== undefined ? `${value} ${m[2]}` : m[2];
+      const appending = m[1].endsWith("+");
+      const name = appending ? m[1].slice(0, -1) : m[1];
+      const known = props.find(([k]) => k.toLowerCase() === name.toLowerCase());
+      if (known === undefined) props.push([name, m[2]]);
+      else known[1] = appending ? `${known[1]} ${m[2]}` : m[2];
     }
   });
-  return value;
+  // The last read first, as org--update-property-plist pushes each.
+  return props.reverse();
+}
+
+/** Reads the buffer's #+PROPERTY: lines into org-keyword-properties, as Org mode does when it starts. */
+export function storeKeywordProperties(): void {
+  e8.setVariable("org-keyword-properties", keywordPropertiesNow());
 }
 
 /**
@@ -10744,6 +10775,7 @@ const ctrlCCtrlC = e8.defineCommand({
     if (/^[ \t]*#\+\S*:/.test(text)) {
       storeTodoSets();
       storeTagsLines();
+      storeKeywordProperties();
       e8.call("font-lock-flush");
       e8.message("Local setup has been refreshed");
       return;
@@ -13684,6 +13716,7 @@ e8.defineMajorMode({
     e8.addToInvisibilitySpec("org-emphasis");
     storeTodoSets();
     storeTagsLines();
+    storeKeywordProperties();
     if (e8.variable("org-startup-truncated") === true && !truthy(e8.variable("org-inhibit-startup") ?? null)) e8.setVariable("truncate-lines", true);
     // A folded heading ends in org-ellipsis, through the buffer's display table, as org-mode sets it up.
     const ellipsis = e8.variable("org-ellipsis");
