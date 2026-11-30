@@ -58,15 +58,6 @@ fn held_modifiers(modifiers: Modifiers, mac: bool, mods: MacModifiers, sides: Si
     (option, command)
 }
 
-/// What a modifier key adds to a key, if it is not left to the system.
-fn key_modifier(m: MacModifier) -> Option<fn(Key) -> Key> {
-    match m {
-        MacModifier::Meta => Some(Key::meta),
-        MacModifier::Control => Some(Key::ctrl),
-        MacModifier::System => None,
-    }
-}
-
 /// Whether a modifier key makes a modifier of E8's keys, rather than being
 /// left to the system.
 fn used(m: Option<MacModifier>) -> bool {
@@ -100,7 +91,22 @@ pub fn translate_held(events: &[Event], mac: bool, mods: MacModifiers, sides: Si
         match event {
             Event::Key { key, pressed: true, modifiers, .. } => {
                 let (option, command) = held_modifiers(*modifiers, mac, mods, sides);
-                if let Some(k) = key_event(*key, *modifiers, option, command) {
+                // Cmd-C, Cmd-X and Cmd-V with Command the system's, as
+                // Emacs's ns-win.el binds s-c, s-x and s-v: the kill ring
+                // and the system clipboard are one, so yanking pastes what
+                // another program copied. They come as keys, as the window
+                // takes the clipboard shortcuts from egui.
+                let alone = !modifiers.ctrl && !modifiers.alt && !modifiers.shift;
+                if mac && modifiers.mac_cmd && !used(command) && alone {
+                    match key {
+                        EguiKey::C => out.push(Input::Command("kill-ring-save")),
+                        EguiKey::X => out.push(Input::Command("kill-region")),
+                        EguiKey::V => out.push(Input::Command("yank")),
+                        _ => {}
+                    }
+                }
+                let k = key_event(*key, *modifiers, option, command);
+                if let Some(k) = k {
                     // The character an Option used as a modifier typed is
                     // not typed too; one left to the system types it.
                     if cfg!(target_arch = "wasm32") && used(option)
@@ -109,8 +115,10 @@ pub fn translate_held(events: &[Event], mac: bool, mods: MacModifiers, sides: Si
                         out.truncate(from);
                     }
                     out.push(Input::Key(k));
-                    skip_text = used(option) && !cfg!(target_arch = "wasm32");
                 }
+                // Only the text this key typed, if any: a chord on a key
+                // that types none, as M-<up>, leaves the next key's alone.
+                skip_text = k.is_some() && used(option) && !cfg!(target_arch = "wasm32");
                 text_from = None;
             }
             Event::Text(text) => {
@@ -120,27 +128,12 @@ pub fn translate_held(events: &[Event], mac: bool, mods: MacModifiers, sides: Si
                 text_from = Some(out.len());
                 out.extend(text.chars().map(|c| Input::Key(Key::char(c))));
             }
+            // A browser's clipboard events, for Ctrl-X, Ctrl-C and Ctrl-V,
+            // which are C-x, C-c and C-v in Emacs; a window takes the
+            // clipboard shortcuts as keys instead.
             Event::Cut if !mac => out.push(Input::Key(Key::char('x').ctrl())),
             Event::Copy if !mac => out.push(Input::Key(Key::char('c').ctrl())),
             Event::Paste(_) if !mac => out.push(Input::Key(Key::char('v').ctrl())),
-            // Cmd-X, Cmd-C and Cmd-V with Command not the system's, which
-            // egui turns into these events in place of the keys.
-            Event::Cut | Event::Copy | Event::Paste(_)
-                if let Some(m) = key_modifier(if sides.right_command { mods.right_command } else { mods.left_command }) =>
-            {
-                let c = match event {
-                    Event::Cut => 'x',
-                    Event::Copy => 'c',
-                    _ => 'v',
-                };
-                out.push(Input::Key(m(Key::char(c))));
-            }
-            // As Emacs's ns-win.el binds s-c, s-x and s-v: the kill ring and
-            // the system clipboard are one, so yanking pastes what another
-            // program copied.
-            Event::Copy => out.push(Input::Command("kill-ring-save")),
-            Event::Cut => out.push(Input::Command("kill-region")),
-            Event::Paste(_) => out.push(Input::Command("yank")),
             _ => {}
         }
     }
@@ -321,9 +314,13 @@ mod tests {
     }
 
     #[test]
-    fn cut_copy_paste_events_are_emacs_keys_off_macos_and_commands_on_it() {
+    fn cut_copy_paste_are_emacs_keys_off_macos_and_commands_on_it() {
+        // A browser's clipboard events.
         let events = [Event::Cut, Event::Copy, Event::Paste("clip".into())];
         assert_eq!(keys(&events, false), "C-x C-c C-v");
+        // Cmd-X, Cmd-C and Cmd-V, as keys, as a window takes them.
+        let cmd = Modifiers { mac_cmd: true, command: true, ..Default::default() };
+        let events = [press(EguiKey::X, cmd), press(EguiKey::C, cmd), press(EguiKey::V, cmd)];
         assert_eq!(keys(&events, true), "command:kill-region command:kill-ring-save command:yank");
     }
 
@@ -357,9 +354,18 @@ mod tests {
         // Option-Up is <up> then, and M-<up> by default, as Org moves a subtree with.
         assert_eq!(held(&[press(EguiKey::ArrowUp, ALT)], true, none, LEFT), "<up>");
         assert_eq!(keys(&[press(EguiKey::ArrowUp, ALT)], true), "M-<up>");
-        // Control and Meta with it are still a chord.
+        // Control with it is still a chord, Option adding nothing.
         let ctrl_alt = Modifiers { ctrl: true, alt: true, ..Default::default() };
         assert_eq!(held(&[press(EguiKey::F, ctrl_alt)], true, none, LEFT), "C-f");
+        // Shift-Option-8 on a Swedish keyboard.
+        let shift_alt = Modifiers { alt: true, shift: true, ..Default::default() };
+        assert_eq!(held(&[press(EguiKey::OpenCurlyBracket, shift_alt), Event::Text("{".into())], true, none, LEFT), "{");
+    }
+
+    #[test]
+    fn a_chord_on_a_key_that_types_nothing_leaves_the_next_keys_text() {
+        let events = [press(EguiKey::ArrowUp, ALT), press(EguiKey::A, Modifiers::NONE), Event::Text("a".into())];
+        assert_eq!(keys(&events, true), "M-<up> a");
     }
 
     #[test]
@@ -375,12 +381,14 @@ mod tests {
     fn command_can_be_meta_or_control() {
         let cmd = Modifiers { mac_cmd: true, command: true, ..Default::default() };
         let meta = mods(Meta, Meta, Meta, Meta);
-        assert_eq!(held(&[press(EguiKey::X, cmd)], true, meta, LEFT), "M-x");
-        // egui turns Cmd-C, Cmd-X and Cmd-V into these, in place of the keys.
-        assert_eq!(held(&[Event::Copy, Event::Cut, Event::Paste(String::new())], true, meta, LEFT), "M-c M-x M-v");
+        let events = [press(EguiKey::X, cmd), press(EguiKey::C, cmd), press(EguiKey::V, cmd)];
+        assert_eq!(held(&events, true, meta, LEFT), "M-x M-c M-v");
+        // With Control too, as C-M-v scrolls the other window.
+        let ctrl_cmd = Modifiers { ctrl: true, ..cmd };
+        assert_eq!(held(&[press(EguiKey::V, ctrl_cmd)], true, meta, LEFT), "C-M-v");
         let right_control = mods(Meta, Meta, System, Control);
-        assert_eq!(held(&[Event::Copy], true, right_control, RIGHT), "C-c");
-        assert_eq!(held(&[Event::Copy], true, right_control, LEFT), "command:kill-ring-save");
+        assert_eq!(held(&[press(EguiKey::C, cmd)], true, right_control, RIGHT), "C-c");
+        assert_eq!(held(&[press(EguiKey::C, cmd)], true, right_control, LEFT), "command:kill-ring-save");
         assert_eq!(held(&[press(EguiKey::Q, cmd)], true, right_control, LEFT), "");
     }
 
