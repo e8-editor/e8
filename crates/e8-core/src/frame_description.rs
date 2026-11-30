@@ -68,6 +68,9 @@ pub struct FrameDescription {
     /// The faces of the parts a front end draws in its own look, where a
     /// theme has given them colours of their own.
     pub chrome: Chrome,
+    /// What the Mac's Option and Command keys are, for the window to read
+    /// its keys by, as it does without asking the editor.
+    pub mac_modifiers: MacModifiers,
     /// The `default` face, which text without faces of its own shows in.
     pub default_style: Style,
     /// Fringe bitmaps `define-fringe-bitmap` defined, by name, for drawing
@@ -83,6 +86,66 @@ pub struct FrameDescription {
     /// The panels of the menu that is open, over everything else, the
     /// outermost first; empty with no menu open (ADR 0076).
     pub menus: Vec<crate::menu::MenuPanel>,
+}
+
+/// What a Mac modifier key is, as `ns-alternate-modifier` and its kin say.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MacModifier {
+    Meta,
+    Control,
+    /// Left to the system: Option types what the keyboard layout gives,
+    /// Command runs the system's shortcuts. `super`, `hyper` and `alt`,
+    /// which E8's keys lack, and `none` and nil.
+    System,
+}
+
+impl MacModifier {
+    /// What a variable's value names; `left` is `left`'s setting.
+    fn from_value(value: Option<crate::variables::Value>, left: MacModifier) -> MacModifier {
+        match value.as_ref().and_then(|v| v.as_str()) {
+            Some("meta") => MacModifier::Meta,
+            Some("control" | "ctrl") => MacModifier::Control,
+            Some("left") => left,
+            _ => MacModifier::System,
+        }
+    }
+}
+
+/// What the Mac's Option and Command keys are, each side.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MacModifiers {
+    pub left_option: MacModifier,
+    pub right_option: MacModifier,
+    pub left_command: MacModifier,
+    pub right_command: MacModifier,
+}
+
+impl Default for MacModifiers {
+    /// Emacs's: Option is Meta, Command the system's.
+    fn default() -> Self {
+        MacModifiers {
+            left_option: MacModifier::Meta,
+            right_option: MacModifier::Meta,
+            left_command: MacModifier::System,
+            right_command: MacModifier::System,
+        }
+    }
+}
+
+impl crate::Editor {
+    /// What the Mac's modifier keys are, from `ns-alternate-modifier`,
+    /// `ns-right-alternate-modifier`, `ns-command-modifier` and
+    /// `ns-right-command-modifier`.
+    pub fn mac_modifiers(&self) -> MacModifiers {
+        let left_option = MacModifier::from_value(self.variable("ns-alternate-modifier"), MacModifier::System);
+        let left_command = MacModifier::from_value(self.variable("ns-command-modifier"), MacModifier::System);
+        MacModifiers {
+            left_option,
+            right_option: MacModifier::from_value(self.variable("ns-right-alternate-modifier"), left_option),
+            left_command,
+            right_command: MacModifier::from_value(self.variable("ns-right-command-modifier"), left_command),
+        }
+    }
 }
 
 /// The styles of the faces a front end draws its own parts in, such as
@@ -340,6 +403,7 @@ impl Editor {
             minibuffer_selected: self.minibuffer_window_selected(),
             windows,
             echo,
+            mac_modifiers: self.mac_modifiers(),
             chrome: {
                 let themed = |name: &str| self.face_attrs(name, dark).background.is_some().then(|| style(&[name]));
                 Chrome {

@@ -46,7 +46,10 @@ fn main() -> eframe::Result {
     if title_bar {
         viewport = e8_gui::transparent_title_bar(viewport);
     }
-    let options = eframe::NativeOptions { viewport, ..Default::default() };
+    // Cmd-C, Cmd-X and Cmd-V, and Ctrl-C, Ctrl-X and Ctrl-V elsewhere, as
+    // keys with all their modifiers, not egui's clipboard events, which
+    // read the clipboard and drop Control and the key itself (keys.rs).
+    let options = eframe::NativeOptions { viewport, clipboard_shortcuts: false, ..Default::default() };
     eframe::run_native(
         "E8",
         options,

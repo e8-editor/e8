@@ -60,3 +60,25 @@ fn frame_titles_follow_frame_title_format() {
     ed.redisplay();
     assert_eq!(ed.describe_frame(frame, 1.0).title, "*scratch*");
 }
+
+/// The Mac's Option and Command keys in the frame description, as
+/// ns-alternate-modifier and its kin say: Emacs's defaults, none and the
+/// right keys following the left unless set.
+#[test]
+fn mac_modifiers_follow_the_ns_variables() {
+    use e8_core::Value;
+    use e8_core::frame_description::{MacModifier, MacModifiers};
+    let mut ed = Editor::new();
+    let frame = ed.selected_frame();
+    assert_eq!(ed.describe_frame(frame, 1.0).mac_modifiers, MacModifiers::default());
+    ed.set_variable("ns-alternate-modifier", Value::Symbol("none".into()));
+    ed.set_variable("ns-command-modifier", Value::Symbol("meta".into()));
+    ed.set_variable("ns-right-command-modifier", Value::Symbol("control".into()));
+    let m = ed.describe_frame(frame, 1.0).mac_modifiers;
+    assert_eq!((m.left_option, m.right_option), (MacModifier::System, MacModifier::System));
+    assert_eq!((m.left_command, m.right_command), (MacModifier::Meta, MacModifier::Control));
+    ed.set_variable("ns-alternate-modifier", Value::Null);
+    ed.set_variable("ns-right-alternate-modifier", Value::Symbol("meta".into()));
+    let m = ed.describe_frame(frame, 1.0).mac_modifiers;
+    assert_eq!((m.left_option, m.right_option), (MacModifier::System, MacModifier::Meta));
+}

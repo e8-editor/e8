@@ -872,6 +872,32 @@ pub(crate) fn install(ed: &mut Editor) {
         .local(),
         Variable::new("mode-name", "The current buffer's major mode as the mode line shows it.", "Fundamental")
             .local(),
+        // What the Mac's Option and Command keys are in the window, as
+        // nsterm.m's variables: meta or control, or none to leave the key
+        // to the system, so Option types what the keyboard layout gives
+        // (Option-8 is [ on a Swedish one). E8's keys have no super, hyper
+        // or alt, so those leave Option to the system as none does, and
+        // Command to the system's shortcuts (Cmd-C, Cmd-V, Cmd-Q).
+        Variable::new(
+            "ns-alternate-modifier",
+            "What the left Option key is on a Mac: meta, control, or none to type what the keyboard layout gives, as with Option-8 for [ on a Swedish keyboard.",
+            Value::Symbol("meta".into()),
+        ),
+        Variable::new(
+            "ns-right-alternate-modifier",
+            "What the right Option key is on a Mac: left for what ns-alternate-modifier says, or meta, control or none.",
+            Value::Symbol("left".into()),
+        ),
+        Variable::new(
+            "ns-command-modifier",
+            "What the left Command key is on a Mac: super to leave it to the system's shortcuts (Cmd-C copies, Cmd-V pastes), or meta or control.",
+            Value::Symbol("super".into()),
+        ),
+        Variable::new(
+            "ns-right-command-modifier",
+            "What the right Command key is on a Mac: left for what ns-command-modifier says, or super, meta or control.",
+            Value::Symbol("left".into()),
+        ),
         Variable::new(
             "use-short-answers",
             "Whether questions asked with yes-or-no-p take y or n instead of yes or no and RET.",

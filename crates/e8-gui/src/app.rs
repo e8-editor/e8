@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 
 use e8_core::display::{Glyph, cursor_glyph};
 use e8_core::driver::{Driver, Input as DriverInput};
-use e8_core::frame_description::{Chrome, Echo, FrameDescription, RowDescription, WindowDescription};
+use e8_core::frame_description::{Chrome, Echo, FrameDescription, MacModifiers, RowDescription, WindowDescription};
 use e8_core::layout::FontSpec;
 use e8_core::{Editor, FrameId, Key, ModeLineSegment, Row, Style, WindowId};
 use egui::text::{CCursor, LayoutJob, TextFormat};
@@ -595,6 +595,14 @@ impl E8App {
         out
     }
 
+    /// What the Mac's Option and Command keys are, as the editor last said.
+    fn mac_modifiers(&self) -> MacModifiers {
+        match &self.backend {
+            Backend::Inline { editor, .. } => editor.mac_modifiers(),
+            Backend::Thread { .. } => self.frames.iter().find(|f| f.selected).or(self.frames.first()).map_or_else(MacModifiers::default, |f| f.mac_modifiers),
+        }
+    }
+
     /// The frames there are, and the one selected.
     fn frame_list(&self) -> (Vec<FrameId>, FrameId) {
         match &self.backend {
@@ -675,7 +683,7 @@ impl E8App {
             // meanwhile still go to it, in order.
             ui.painter().rect_filled(ui.max_rect(), 0.0, Tokens::get(&ctx).bg);
             let events = ctx.input(|i| i.events.clone());
-            for input in translate(&events, self.mac) {
+            for input in translate(&events, self.mac, self.mac_modifiers()) {
                 match input {
                     Input::Key(key) => self.backend.key(key),
                     Input::Command(name) => self.backend.run(move |editor, _| editor.command_execute(name)),
@@ -946,7 +954,7 @@ impl E8App {
             for event in &events {
                 self.pointer(event, &before, time);
             }
-            for input in translate(&events, self.mac) {
+            for input in translate(&events, self.mac, self.mac_modifiers()) {
                 match input {
                     Input::Key(key) => self.backend.key(key),
                     Input::Command(name) => self.backend.run(move |editor, _| editor.command_execute(name)),
