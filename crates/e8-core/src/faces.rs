@@ -649,8 +649,9 @@ impl Style {
 /// Whether a family is a monospace one: Emacs's generic "Monospace", or a
 /// font whose name says so.
 pub fn is_fixed_family(family: &str) -> bool {
-    let f = family.to_ascii_lowercase();
-    f == "monospace" || f == "fixed" || f.contains("mono") || f.contains("courier")
+    // Without making a lower-case copy, as rows ask for each character.
+    let has = |part: &str| family.as_bytes().windows(part.len()).any(|w| w.eq_ignore_ascii_case(part.as_bytes()));
+    family.eq_ignore_ascii_case("fixed") || has("mono") || has("courier")
 }
 
 /// The default face's height, in tenths of a point, that absolute heights
