@@ -761,13 +761,21 @@ function scanBuffer(): { cat: string; entries: Scanned[] } {
     // timestamp is no timestamp object, as org-at-timestamp-p's context
     // says, so it brings no item; a range there still does.
     let rawBlock: string | undefined;
-    for (let l = h.line; l < e8.lineCount() && e8.lineStart(l) < end; l++) {
+    // The entry's lines, read in one call rather than three a line, each
+    // with where it starts: an agenda reads every line of its files.
+    const first = e8.lineStart(h.line);
+    const texts = e8.saveRestriction(() => (e8.widen(), e8.bufferSubstringNoProperties(first, Math.max(first, end)))).split("\n");
+    let next = first;
+    for (let k = 0, l = h.line; k < texts.length && next < end; k++, l++) {
+      const [text, start] = [texts[k], next];
+      next += charCount(text) + 1;
+      // Where the match at index i of the line's text starts.
+      const at = (i: number) => start + charCount(text.slice(0, i));
       // The planning line's CLOSED: too, which the timestamps leave to the planning.
-      if (l === h.line + 1 && PLANNING.test(e8.lineText(l))) {
+      if (k === 1 && PLANNING.test(text)) {
         if (showLog !== null) logs.push(...logLinesOf(l, logRe));
         continue;
       }
-      const text = e8.lineText(l);
       // Comment lines and the inside of source blocks left out, as org-agenda-skip leaves them.
       if (inSrc) {
         if (/^[ \t]*#\+end_src\b/i.test(text)) inSrc = false;
@@ -797,15 +805,15 @@ function scanBuffer(): { cat: string; entries: Scanned[] } {
         // Only active ones without org-agenda-include-inactive-timestamps, as org-tr-regexp matches.
         if (!inactive && (off || mixed)) continue;
         // Pointing after the range, where org-agenda-get-blocks' search leaves its marker.
-        ranges.push({ first: a.day, last: b.day, from: m[1], to: m[2], pos: at(l, text, m.index + m[0].length), ...(off ? { inactive: true } : {}) });
+        ranges.push({ first: a.day, last: b.day, from: m[1], to: m[2], pos: at(m.index + m[0].length), ...(off ? { inactive: true } : {}) });
       }
       for (const m of allMatches(stamp, text)) {
         if (inRange.some(([a, b]) => m.index >= a && m.index < b)) continue;
-        if (raw || inVerbatimOrLink(at(l, text, m.index) + 1)) continue;
+        if (raw || inVerbatimOrLink(at(m.index) + 1)) continue;
         const off = m[0].startsWith("[");
         if (off && clockLine) continue;
         const ts = off ? inactiveTimestamp(m[0]) : activeTimestamp(m[0]);
-        if (ts) stamps.push({ ts, pos: at(l, text, m.index), inHeading: l === h.line, text: m[0], ...(off ? { inactive: true } : {}) });
+        if (ts) stamps.push({ ts, pos: at(m.index), inHeading: k === 0, text: m[0], ...(off ? { inactive: true } : {}) });
       }
     }
     const plan = planningOf(h);
