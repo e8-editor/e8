@@ -133,7 +133,7 @@ impl Difference {
 
 pub(crate) fn read_file(path: &Path, coding: impl Into<crate::coding::FileCoding>) -> Result<(String, Coding)> {
     let bytes = fs::read(path).map_err(|e| crate::fileops::file_error("Opening input file", &e, &[path]))?;
-    Ok(crate::coding::decode_file(&bytes, coding))
+    Ok(crate::coding::decode_file_owned(bytes, coding))
 }
 
 impl Buffer {
