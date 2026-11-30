@@ -591,6 +591,28 @@ fn indenting_a_long_section_keeps_its_parse() {
     assert!(took < time_limit(10), "took {took:?}");
 }
 
+/// The TODO keywords Org keeps between look-ups are read again when the
+/// buffer's setup is refreshed, and are each buffer's own.
+#[test]
+fn todo_keywords_follow_a_refresh_and_the_buffer() {
+    let (mut ed, s) = org("* OPEN Task\n");
+    ed.type_text("#+TODO: OPEN | CLOSED\n");
+    ed.window_buffer_mut().set_point(0);
+    ed.press("C-c C-c C-n C-c C-t").unwrap();
+    assert_eq!(text(&ed), "#+TODO: OPEN | CLOSED\n* CLOSED Task\n");
+    // Another buffer has the default ones, and this one keeps its own.
+    let other = r#"e8.withCurrentBuffer(e8.getBufferCreate("other.org"), () => {
+        e8.insert("* OPEN Task\n");
+        e8.call("org-mode");
+        e8.gotoChar(0);
+        e8.call("org-todo");
+        return e8.bufferSubstringNoProperties(0, e8.pointMax());
+    })"#;
+    assert_eq!(s.eval_expression(&mut ed, other).unwrap(), r#""* TODO OPEN Task\n""#);
+    ed.press("C-c C-t").unwrap();
+    assert_eq!(text(&ed), "#+TODO: OPEN | CLOSED\n* Task\n");
+}
+
 /// Org's errors in what the user did are `user-error`, as Emacs signals
 /// them, so code catches them by condition.
 #[test]
