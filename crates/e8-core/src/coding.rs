@@ -1054,8 +1054,8 @@ pub fn decode_file(bytes: &[u8], coding: impl Into<FileCoding>) -> (String, Codi
 }
 
 /// As [`decode_file`], taking the bytes: text that is UTF-8 as it stands,
-/// as ASCII is, becomes the text without being copied or checked twice,
-/// which in a 100 MB file was a tenth of visiting it.
+/// as ASCII is, becomes the text without being copied, which in a 100 MB
+/// file was a tenth of visiting it.
 pub fn decode_file_owned(bytes: Vec<u8>, coding: impl Into<FileCoding>) -> (String, Coding) {
     let coding = coding.into();
     let found = match coding.forced.or_else(|| auto_coding(&bytes)).or(coding.by_function).or(coding.by_name) {
@@ -1068,7 +1068,7 @@ pub fn decode_file_owned(bytes: Vec<u8>, coding: impl Into<FileCoding>) -> (Stri
             Ok(text) => found.finish_decoding(text),
             Err(e) => found.decode_as(e.as_bytes()),
         },
-        _ => decode_file(&bytes, coding),
+        _ => found.decode(&bytes),
     }
 }
 

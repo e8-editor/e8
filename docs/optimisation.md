@@ -52,7 +52,7 @@ What is left, on QuickJS: Org's code interpreted, with no one call into the edit
 
 `find-file` of the 100 MB text file takes 65 ms (`large_text_file` in the bench, [performance.md](performance.md)). A profile of it repeated (`E8_PROFILE_KEY=find-file E8_PROFILE_FILE=text` with `profile_key`) puts most of it in ropey building the rope, copying the text into its leaves. Of the rest, the bytes are checked as UTF-8 twice, once by `coding::detect` and again by `decode_as`, and then copied into a `String` the rope copies again: about 15% of the time. Decoding from the `Vec` the file was read into, `String::from_utf8` taking it without a copy, and detection handing on what it found, would save both; it means passing owned bytes through `decode`'s callers.
 
-**Done in part**, 2026-11-30: visiting a file decodes the bytes it read, taken (`decode_file_owned`), so ASCII and UTF-8 text becomes the buffer's text without a copy or a second check: `find-file` of the 100 MB file, repeated by `profile_key`, 58 ms to 54. What is left is ropey building the rope, about half, and detection's scan, which already runs at about the speed memory gives; a UTF-8 file that is not ASCII is still checked twice, by detection and by the decoding.
+**Done in part**, 2026-11-30: visiting a file decodes the bytes it read, taken (`decode_file_owned`), so ASCII and UTF-8 text becomes the buffer's text without a copy: `find-file` of the 100 MB file, repeated by `profile_key`, 58 ms to 54. What is left is ropey building the rope, about half, and detection's scan, which already runs at about the speed memory gives; a UTF-8 file that is not ASCII is still checked twice, by detection and by the decoding.
 
 ## Character tables
 
