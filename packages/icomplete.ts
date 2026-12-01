@@ -136,32 +136,23 @@ const category = (): string | null => e8.minibufferInfo()?.category ?? null;
 /** Whether the prompt completes, and icomplete should work on it: icomplete-simple-completing-p. */
 const simpleCompleting = (): boolean => !e8.executingKbdMacro() && e8.minibufferInfo()?.completing === true;
 
-/** Whether icomplete leaves a file name out: ../ and the ignored extensions, read once for all the names. */
-function ignoredFileNames(): (name: string) => boolean {
-  const ignored = e8.variable("completion-ignored-extensions");
-  const exts = Array.isArray(ignored) ? ignored.filter((ext): ext is string => typeof ext === "string") : [];
-  return (name) => name === "../" || exts.some((ext) => name.endsWith(ext));
-}
-
 /**
  * The completions in the order icomplete offers them, as
  * icomplete--sorted-completions: the kept ones, or freshly sorted with the
  * default first when nothing has been typed, and in fido-mode a file
- * name's "./" first, so RET RET visits the directory.
+ * name's "./" first, so RET RET visits the directory. A file name's ../
+ * and ignored extensions are left out, as icomplete-completions' predicate
+ * leaves them out, before they reach here, as a directory may hold tens of
+ * thousands of names.
  */
 function sortedCompletions(): { base: string; completions: string[] } | undefined {
   const field = fieldString();
+  const info = e8.minibufferInfo();
   // icomplete-exhibit works them out with point at the end of the input.
-  const all = e8.completionAllSortedCompletions({ atEnd: true });
+  const all = e8.completionAllSortedCompletions({ atEnd: true, withoutIgnored: info?.category === "file" });
   if (all === undefined || !all.fresh) return all;
   scrolledPast = [];
-  const info = e8.minibufferInfo();
   let comps = all.completions;
-  // icomplete-completions leaves out ../ and ignored extensions.
-  if (info?.category === "file") {
-    const ignored = ignoredFileNames();
-    comps = comps.filter((c) => !ignored(c));
-  }
   const def = info?.default ?? null;
   const bubble: ((c: string) => boolean)[] =
     def !== null && field === initialInput
@@ -174,10 +165,11 @@ function sortedCompletions(): { base: string; completions: string[] } | undefine
     if (i === 0) break;
     if (i > 0) {
       comps = [comps[i], ...comps.slice(0, i), ...comps.slice(i + 1)];
+      // Kept in the new order; as they came, they are kept already.
+      e8.cacheAllSortedCompletions(comps);
       break;
     }
   }
-  e8.cacheAllSortedCompletions(comps);
   return { base: all.base, completions: comps };
 }
 
@@ -222,11 +214,13 @@ const withFace = (pieces: FacedText[], face: string): FacedText[] =>
 
 const width = (text: string): number => [...text].length;
 
-/** The longest prefix all the names share. */
+/** The longest prefix all the names share, looking no further into a name that starts with it. */
 function commonPrefix(names: string[]): string {
   if (names.length === 0) return "";
   let prefix = names[0];
-  for (const n of names.slice(1)) {
+  for (let k = 1; k < names.length && prefix !== ""; k++) {
+    const n = names[k];
+    if (n.startsWith(prefix)) continue;
     let i = 0;
     while (i < prefix.length && i < n.length && prefix[i] === n[i]) i++;
     prefix = prefix.slice(0, i);

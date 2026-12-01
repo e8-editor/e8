@@ -155,6 +155,24 @@ Starting up, 78 to 85 ms, was timed per module: V8 compiling the packages took 4
 
 ## What changed
 
+- **Completing a file name in a large directory, 2026-12-01.** With icomplete on, as it is by default, each key typed after `C-x C-f` listed the directory twice, once for the sorted completions and once for what the input completes to; matched every name by taking it apart into characters, several times; copied the matches four times; and icomplete left out `completion-ignored-extensions` by checking each name against its 70 endings in JavaScript, which on QuickJS was three quarters of the key. `crates/e8-script/tests/all/minibuffer.rs` types `file12345.txt` into `C-x C-f` in a directory of 26,000 files; macOS's `sample` on it, with `E8_ROUNDS=15` typing and deleting the name first, showed where the time went. Now:
+  - The listing is kept while the directory's modification time is unchanged and was over two seconds old when it was listed, the coarsest time a file system keeps, so no change can share a tick with the listing; links are looked at again, as their targets can change without the directory doing so ([differences.md](differences.md)). Emacs lists the directory at every key.
+  - Names are matched by prefix without being taken apart when the pattern is text alone, as the basic style's is with point at the end, and `try-completion`'s prefix is found in one pass keeping nothing of each name.
+  - Duplicates go in the sort rather than a hash set, history positions are looked up in a map, and ignored endings are checked by their last byte first.
+  - `e8.completionAllSortedCompletions({ withoutIgnored: true })` leaves out `../` and the ignored extensions in the editor, before sorting, as Emacs's icomplete binds `minibuffer-completion-predicate` to leave them out while matching; icomplete gives the list back only when it has moved the default to the front.
+
+  Per key, release builds, the keys every name matches (`f`, `i`, `l`, `e`) and those only one matches (`.txt`). Emacs 30.2 (`emacs -Q -nw` with `icomplete-mode`, keys sent by tmux a second apart, `icomplete-exhibit` and the command timed by advice) and E8 on V8 before the change were timed at a load of 10; E8 after on V8 at a load of 90, and QuickJS before and after one after the other at a load of 52 to 56:
+
+  | Per key | all match | one matches |
+  | --- | ---: | ---: |
+  | Emacs 30.2 | 870–890 ms | 40–41 ms |
+  | V8, before | 70–87 ms | 37–47 ms |
+  | V8, after | 8–10 ms | 0.9–1.0 ms |
+  | QuickJS, before | 161–177 ms | 39–42 ms |
+  | QuickJS, after | 10 ms | 0.85 ms |
+
+  The first key after `C-x C-f` lists the directory, 8 to 10 ms more. What is left of a key that matches every name is sorting the 26,000, giving them to JavaScript and copying the list the prompt keeps, each a few milliseconds. In the test build, where `e8-core` is not optimised, the 13 keys took 2.1 s before and 0.7 s after; the test fails above 1.5 s, or 4.5 s with `CI` set.
+
 - **Literal searches keep their compiled patterns, 2026-11-15.** A literal search (`e8.search` without `regexp`, `search-forward`) compiled its pattern with the `regex` crate on every call, which was nearly all of a short search's time; patterns are now kept by pattern and folding, up to 512, as `Regexp::cached` keeps Emacs regexps. 5,000 searches in the 41 KB `docs/features.md`, release builds, V8, at a load of 34 to 51, per search:
 
   | Literal search | Before | After |

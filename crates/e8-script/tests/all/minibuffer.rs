@@ -709,3 +709,45 @@ fn read_buffer_shows_its_default_and_hides_internal_buffers() {
     d.press("RET");
     assert_eq!(d.variable("got").as_deref(), Some("\"*scratch*\""));
 }
+
+/// Typing a file name in a directory of 26,000 entries, with icomplete on
+/// as it is by default: each key matches and sorts its names and shows
+/// them, the listing kept while the directory is unchanged.
+#[test]
+fn typing_a_file_name_in_a_large_directory_is_quick() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("many");
+    std::fs::create_dir(&dir).unwrap();
+    for i in 0..26_000 {
+        std::fs::write(dir.join(format!("file{i:05}.txt")), "").unwrap();
+    }
+    // Changed a minute ago, as a directory listed within two seconds of a
+    // change is listed again at each key.
+    let ago = std::time::SystemTime::now() - std::time::Duration::from_secs(60);
+    std::fs::File::open(&dir).unwrap().set_modified(ago).unwrap();
+    let (mut ed, _s) = setup();
+    ed.make_local_variable("default-directory");
+    ed.set_variable("default-directory", Value::Str(format!("{}/", dir.display())));
+    ed.press("C-x C-f").unwrap();
+    // E8_ROUNDS types the name and deletes it that many times first, to
+    // profile with macOS's sample (docs/performance.md).
+    let rounds: usize = std::env::var("E8_ROUNDS").ok().and_then(|r| r.parse().ok()).unwrap_or(0);
+    for _ in 0..rounds {
+        ed.type_text("file12345.txt");
+        for _ in 0..13 {
+            ed.press("DEL").unwrap();
+        }
+    }
+    let mut times = Vec::new();
+    for c in "file12345.txt".chars() {
+        let started = std::time::Instant::now();
+        ed.type_text(&c.to_string());
+        times.push(started.elapsed());
+    }
+    assert_eq!(ed.minibuffer_strings().1, " [Matched]");
+    // 2.1 s in this build before the listing was kept and the names were
+    // matched without copying them, 0.7 s after, at a load of 50.
+    let total: std::time::Duration = times.iter().sum();
+    let limit = std::time::Duration::from_millis(if std::env::var_os("CI").is_some() { 4500 } else { 1500 });
+    assert!(total < limit, "{total:?} for the keys {times:?}");
+}
