@@ -8,6 +8,16 @@ A package that is a repository of its own keeps its news in a NEWS file
 of the same form, which 'C-h P' shows under its description.
 
 
+* Changes in E8 0.5.28
+
+** e8-mcp no longer hangs after a client closes its input.
+Passing messages to a running editor, 'e8-mcp' sometimes never ended
+once the program talking to it closed its input, as macOS can leave a
+read asleep at the end of a connection.  The editor's side now reads
+again each second, so the connection always ends, and an editor no
+longer keeps a connection thread for a client that has gone.
+
+
 * Changes in E8 0.5.27
 
 ** E8 starts faster.
