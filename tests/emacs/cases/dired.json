@@ -706,5 +706,19 @@
   "find": "a.txt",
   "text": "",
   "keys": "C-x C-j m d M-DEL RET"
+ },
+ {
+  "name": "dired-delete-leaving-the-directory-empty",
+  "files": {
+   ".hidden": ".hidden\n",
+   "a.txt": "one\n"
+  },
+  "find": "a.txt",
+  "text": "",
+  "keys": "C-x C-j D",
+  "answers": [
+   "yes"
+  ],
+  "message": true
  }
 ]

@@ -70,12 +70,18 @@ the next case files themselves as Latin-1."
 
 (defconst e8-oracle--files
   (let ((dir (getenv "E8_ORACLE_FILES")))
-    (if (and dir (not (string-empty-p dir)))
-        (file-name-as-directory (expand-file-name dir))
-      (expand-file-name "../../target/oracle-files/" (file-name-directory load-file-name))))
+    (file-name-as-directory
+     (file-truename
+      (if (and dir (not (string-empty-p dir)))
+          (expand-file-name dir)
+        (expand-file-name "../../target/oracle-files/" (file-name-directory load-file-name))))))
   "Where cases with `files' or `find' keep their files: outside the
 temporary directory, which Emacs makes no backups in.  The fuzzers
-give each its own in E8_ORACLE_FILES, as they can run at once.")
+give each its own in E8_ORACLE_FILES, as they can run at once.
+Its true name, as a worktree's target is a link to the main
+checkout's: `userlock--check-content-unchanged' looks for the buffer
+visiting a file by the file's true name, and so misses one visiting
+it through a link (see docs/differences.md).")
 
 ;; Batch Emacs does not auto-save; interactive Emacs does, and E8 does.
 (setq auto-save-default t)

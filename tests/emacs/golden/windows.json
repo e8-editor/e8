@@ -225,6 +225,49 @@
           "selected": false
         }
       ]
+    },
+    {
+      "name": "too-small-for-splitting-names-the-window",
+      "input": {
+        "text": "\tthree!\n",
+        "point": 7,
+        "keys": "M-b C-x 2 M-2 C-x + C-x 2 C-x 2",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "windows": true
+      },
+      "text": "\tthree!\n",
+      "visible": "\tthree!\n",
+      "point": 1,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": "Window #<window 18 on *e8-oracle*> too small for splitting",
+      "windows": [
+        {
+          "buffer": "*e8-oracle*",
+          "point": 1,
+          "width": 80,
+          "height": 6,
+          "selected": true
+        },
+        {
+          "buffer": "*e8-oracle*",
+          "point": 1,
+          "width": 80,
+          "height": 6,
+          "selected": false
+        },
+        {
+          "buffer": "*e8-oracle*",
+          "point": 1,
+          "width": 80,
+          "height": 12,
+          "selected": false
+        }
+      ]
     }
   ]
 }

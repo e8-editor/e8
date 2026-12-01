@@ -16,6 +16,7 @@
   {"name": "edit-changed-file-y-then-save", "find": "a.txt", "text": "mine\n", "keys": "<f33> x C-x C-s", "disk": "theirs\n", "answers": ["y", "yes"]},
   {"name": "edit-changed-file-r", "find": "a.txt", "text": "mine\n", "keys": "<f33> x", "disk": "theirs\n", "answers": ["r"]},
   {"name": "edit-file-changed-to-same-text", "find": "a.txt", "text": "mine\n", "keys": "<f33> x", "disk": "mine\n"},
+  {"name": "save-file-changed-to-same-text", "find": "a.txt", "text": "mine\n", "keys": "<f33> x C-x C-s", "disk": "mine\n", "answers": ["no"]},
   {"name": "revert-quick-unmodified", "find": "a.txt", "text": "one\ntwo\nthree\n", "point": 10, "keys": "<f33> C-x x g", "disk": "one\nTWO\nthree\nfour\n", "message": true},
   {"name": "revert-point-in-change", "find": "a.txt", "text": "abcdefghij", "point": 4, "keys": "<f33> C-x x g", "disk": "abXYZij"},
   {"name": "revert-point-after-change", "find": "a.txt", "text": "abcdefghij", "point": 9, "keys": "<f33> C-x x g", "disk": "abXYZij"},

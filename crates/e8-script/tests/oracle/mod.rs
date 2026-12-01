@@ -772,8 +772,38 @@ fn overlay_strings(b: &e8_core::Buffer, p: usize) -> String {
     after + &before
 }
 
+/// `text` with each window's number written as N, as in `#<window N on
+/// a.txt>`: Emacs numbers windows across the whole run of cases, every one
+/// it has made, where E8 starts again for each case.
+fn without_window_numbers(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(i) = rest.find("#<window ") {
+        let (before, after) = rest.split_at(i + "#<window ".len());
+        out.push_str(before);
+        let digits = after.len() - after.trim_start_matches(|c: char| c.is_ascii_digit()).len();
+        out.push_str(if digits > 0 { "N" } else { "" });
+        rest = &after[digits..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// A state as it is compared: windows' numbers written as N in its error
+/// and message, and an empty directory as no listing, as Emacs's JSON
+/// writes an empty list of files as null.
+fn comparable(s: &State) -> State {
+    State {
+        error: s.error.as_deref().map(without_window_numbers),
+        message: s.message.as_deref().map(without_window_numbers),
+        files: s.files.clone().filter(|f| !f.is_empty()),
+        ..s.clone()
+    }
+}
+
 /// The fields where E8 differs from Emacs, one per line.
 pub fn differences(emacs: &State, e8: &State) -> String {
+    let (emacs, e8) = (&comparable(emacs), &comparable(e8));
     let mut out = Vec::new();
     macro_rules! compare {
         ($($field:ident),*) => {$(

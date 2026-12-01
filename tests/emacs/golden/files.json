@@ -451,6 +451,34 @@
       }
     },
     {
+      "name": "save-file-changed-to-same-text",
+      "input": {
+        "text": "mine\n",
+        "point": 0,
+        "keys": "<f33> x C-x C-s",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "no"
+        ],
+        "find": "a.txt",
+        "disk": "mine\n"
+      },
+      "text": "xmine\n",
+      "visible": "xmine\n",
+      "point": 1,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null,
+      "files": {
+        "a.txt": "xmine\n",
+        "a.txt~": "mine\n"
+      }
+    },
+    {
       "name": "revert-quick-unmodified",
       "input": {
         "text": "one\ntwo\nthree\n",
