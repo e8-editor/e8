@@ -12,6 +12,7 @@ use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
+use std::time::Duration;
 
 /// One message from a connection, for the editor's thread to answer with
 /// [`crate::handle_message`] and send back on `reply`.
@@ -90,11 +91,44 @@ pub fn listen(path: &Path, wake: impl Fn() + Send + Sync + 'static) -> io::Resul
     Ok(rx)
 }
 
+/// How long a connection's thread waits in one read before reading again.
+/// macOS sometimes leaves a thread waiting in a read of a Unix socket
+/// asleep when the other end shuts down its writing just as this end
+/// writes, though the end of file is there for the next read: about one
+/// connection in a hundred under heavy load, which then never ended, nor
+/// did `e8-mcp` waiting for it to.
+const READ_AGAIN: Duration = Duration::from_secs(1);
+
+/// The next line from a connection, without its line ending, or `None` at
+/// its end or on an error, reading again each time a read times out.
+fn next_line(input: &mut BufReader<UnixStream>) -> Option<String> {
+    let mut line = Vec::new();
+    loop {
+        match input.read_until(b'\n', &mut line) {
+            Ok(0) if line.is_empty() => return None,
+            Ok(_) => break,
+            // What was read before the timeout stays in `line`.
+            Err(e) if matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut) => {}
+            Err(_) => return None,
+        }
+    }
+    if line.ends_with(b"\n") {
+        line.pop();
+        if line.ends_with(b"\r") {
+            line.pop();
+        }
+    }
+    String::from_utf8(line).ok()
+}
+
 /// Answers a connection's messages, a line each, until it closes.
 fn serve(stream: UnixStream, requests: &Sender<Request>, wake: &(dyn Fn() + Send + Sync)) {
     let Ok(mut out) = stream.try_clone() else { return };
-    for line in BufReader::new(stream).lines() {
-        let Ok(line) = line else { return };
+    if stream.set_read_timeout(Some(READ_AGAIN)).is_err() {
+        return;
+    }
+    let mut input = BufReader::new(stream);
+    while let Some(line) = next_line(&mut input) {
         if line.trim().is_empty() {
             continue;
         }
