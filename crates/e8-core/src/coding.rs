@@ -434,6 +434,13 @@ impl Coding {
             Kind::RawText => bytes.iter().map(|&b| raw_byte_char(b)).collect(),
             Kind::Charsets(charsets) => decode_charsets(charsets, bytes).0,
         };
+        coding.finish_decoding(text)
+    }
+
+    /// Decoded text with its line ends found and made newlines, and the
+    /// coding with them.
+    fn finish_decoding(self, text: String) -> (String, Coding) {
+        let coding = self;
         if coding.system().fixed_eol && coding.system().own_eol == Eol::Unix {
             return (text, coding);
         }
@@ -1046,6 +1053,25 @@ pub fn decode_file(bytes: &[u8], coding: impl Into<FileCoding>) -> (String, Codi
     if matches!(found.system().kind, Kind::Undecided) { found.decode_as(bytes) } else { found.decode(bytes) }
 }
 
+/// As [`decode_file`], taking the bytes: text that is UTF-8 as it stands,
+/// as ASCII is, becomes the text without being copied, which in a 100 MB
+/// file was a tenth of visiting it.
+pub fn decode_file_owned(bytes: Vec<u8>, coding: impl Into<FileCoding>) -> (String, Coding) {
+    let coding = coding.into();
+    let found = match coding.forced.or_else(|| auto_coding(&bytes)).or(coding.by_function).or(coding.by_name) {
+        Some(coding) => coding,
+        None => detect(&bytes)[0],
+    };
+    // Both are read as UTF-8, as decode_file reads them.
+    match found.system().kind {
+        Kind::Undecided | Kind::Utf8(Bom::No) => match String::from_utf8(bytes) {
+            Ok(text) => found.finish_decoding(text),
+            Err(e) => found.decode_as(e.as_bytes()),
+        },
+        _ => found.decode(&bytes),
+    }
+}
+
 /// Lines end as DOS if every line feed follows a carriage return, as Mac
 /// if there are carriage returns and no line feeds, and otherwise as Unix,
 /// as Emacs decides, keeping stray carriage returns as text.
@@ -1482,6 +1508,30 @@ mod tests {
 
     fn visit(bytes: &[u8]) -> (String, Coding) {
         visiting(bytes).decode(bytes)
+    }
+
+    /// A file's bytes taken, rather than borrowed, decode the same, whatever
+    /// coding is found or asked for.
+    #[test]
+    fn owned_bytes_decode_as_borrowed_ones() {
+        let inputs: [&[u8]; 9] = [
+            b"plain\n",
+            b"caf\xC3\xA9\n",
+            b"caf\xE9\n",
+            b"a\r\nb\r\n",
+            b"a\rb\r",
+            b"\xEF\xBB\xBFsigned\n",
+            b"bad \xC3 utf-8 \xFF\n",
+            b"\0\x01\x02\n",
+            b"-*- coding: latin-2 -*-\n\xB1\n",
+        ];
+        for bytes in inputs {
+            for forced in [None, Some(Coding::named("undecided")), Some(Coding::named("utf-8")), Some(Coding::named("utf-8-dos")), Some(Coding::named("iso-latin-1"))] {
+                let borrowed = decode_file(bytes, forced);
+                let owned = decode_file_owned(bytes.to_vec(), forced);
+                assert_eq!((owned.0, owned.1.name()), (borrowed.0, borrowed.1.name()), "{bytes:?} {forced:?}");
+            }
+        }
     }
 
     #[test]

@@ -30,6 +30,8 @@ Everything else stays with the engine. The regexp fuzzer compares the two on eve
 
 ## Electric Pair mode in a large buffer
 
+**Measured against Emacs, 2026-11-30**: in the 50,000-line Org file, `(` then `)` with Electric Pair and Show Paren mode take 22 ms in E8's bench, redisplay included, and 19 ms in `emacs -Q --batch`, which does the same scan to the end of the buffer in C; on the 100 MB text file, Emacs had not finished visiting it, going to its middle and typing ten pairs after ten minutes, and was stopped, where E8 takes 270 ms a pair. Nothing was changed.
+
 Typing `(` then `)` with Electric Pair and Show Paren mode on took about 1.9 s a key in a 100 MB text file, as elec-pair.el scans the buffer to its end to check the balance; since 2026-11-01 the scan passes plain text a run at a time and it takes 270 ms ([performance.md](performance.md)). Being faster still means not scanning: keeping the balance from `syntax-ppss`'s cached states, or summarising each chunk of the text's parens as the rope keeps its line counts.
 
 ## Org's headings after each change
@@ -50,6 +52,8 @@ What is left, on QuickJS: Org's code interpreted, with no one call into the edit
 
 `find-file` of the 100 MB text file takes 65 ms (`large_text_file` in the bench, [performance.md](performance.md)). A profile of it repeated (`E8_PROFILE_KEY=find-file E8_PROFILE_FILE=text` with `profile_key`) puts most of it in ropey building the rope, copying the text into its leaves. Of the rest, the bytes are checked as UTF-8 twice, once by `coding::detect` and again by `decode_as`, and then copied into a `String` the rope copies again: about 15% of the time. Decoding from the `Vec` the file was read into, `String::from_utf8` taking it without a copy, and detection handing on what it found, would save both; it means passing owned bytes through `decode`'s callers.
 
+**Done in part**, 2026-11-30: visiting a file decodes the bytes it read, taken (`decode_file_owned`), so ASCII and UTF-8 text becomes the buffer's text without a copy: `find-file` of the 100 MB file, repeated by `profile_key`, 58 ms to 54. What is left is ropey building the rope, about half, and detection's scan, which already runs at about the speed memory gives; a UTF-8 file that is not ASCII is still checked twice, by detection and by the decoding.
+
 ## Character tables
 
 Classes, categories, scripts and case past ASCII are binary searches in sorted runs (`chartab_data.rs`). Two-level tables indexed by code point, as Emacs's char-tables are, would make each lookup a pair of array reads. Worth doing when a profile shows the searches; none has yet.
@@ -67,6 +71,8 @@ Loading the packages took 25.6 ms on V8 on 2026-11-03 and 76 to 81 ms on 2026-11
 **Done**, 2026-11-30: V8 compiling the packages was 47 of the 72 ms, timed around each module's compilation. V8 now keeps the code it compiled in the configuration directory's `code-cache` ([ADR 0118](adr/0118-a-code-cache-for-the-shipped-packages.md)). The bench's `startup` went from 85 ms to 35, and `e8 --batch` from 100 to 60. What is left, about 25 ms, is the packages' top-level code running: defining commands, variables, faces and keymaps through the editor, a few thousand calls. Loading more of Org when first used, as its export already loads, would take some of that.
 
 ## Moving through rows in the GUI
+
+**2026-11-30**: a profile of `C-n` in `variable-pitch-mode` found two passes made at every position of every row built, whatever the faces: reading `buffer-invisibility-spec`, a list in Org that is copied when read, to filter overlays at a position that had none, and asking whether a font's family is monospace by making a lower-case copy of its name. Rows now read the spec only where an overlay starts or ends, and the family is compared without a copy. `gui_layout`: `C-n` 0.46 ms to 0.30 in cells, 0.78 to 0.55 with the GUI's metrics, 1.02 to 0.62 in `variable-pitch-mode`; `C-v` and typing a tenth faster. What follows was measured before.
 
 With the GUI's metrics, rows built for moving point (`C-n` over continued lines, keeping point in sight) work out their faces, as their wrapping depends on the fonts, where with cells they need none. That is most of what `C-n` costs over the terminal: 0.75 ms a key against 0.42 in a 50,000-line Org file, and 0.98 ms in `variable-pitch-mode` (`gui_layout` in the bench, [performance.md](performance.md)). A buffer whose rows have all been on the grid could skip the faces until a face with another height or a proportional family is in effect, or rows' measured widths could be kept per line between keys until the text or faces there change, as Emacs's glyph matrices are.
 

@@ -822,12 +822,13 @@ impl Editor {
     /// own `invisible` property shows none. A propertized string shows in
     /// its own faces; a newline ends one.
     fn push_overlay_strings(&self, b: &Buffer, pos: usize, segments: &mut Vec<Segment>, dark: Option<bool>, styles: &mut HashMap<Vec<String>, Style>) {
+        let mut overlays: Vec<&crate::properties::Overlay> = b.overlays_at_edge(pos);
+        // Most positions have none, and the spec, a list in Org, is copied when read.
+        if overlays.is_empty() {
+            return;
+        }
         let spec = self.variable_in(b, "buffer-invisibility-spec").unwrap_or(Value::Bool(true));
-        let mut overlays: Vec<&crate::properties::Overlay> = b
-            .overlays_at_edge(pos)
-            .into_iter()
-            .filter(|o| !o.props.get("invisible").is_some_and(|v| invisibility(v, &spec).is_some()))
-            .collect();
+        overlays.retain(|o| !o.props.get("invisible").is_some_and(|v| invisibility(v, &spec).is_some()));
         overlays.sort_by(|a, b| a.priority().total_cmp(&b.priority()).then(a.id.cmp(&b.id)));
         // An empty overlay's before-string comes before its own after-string.
         let ending = overlays.iter().filter(|o| o.end == pos && o.start != pos).map(|o| (*o, "after-string"));
