@@ -8,6 +8,39 @@ A package that is a repository of its own keeps its news in a NEWS file
 of the same form, which 'C-h P' shows under its description.
 
 
+* Changes in E8 0.5.27
+
+** E8 starts faster.
+V8 keeps the code it compiles for the packages E8 ships in
+'code-cache' in the configuration directory, as Emacs keeps
+'eln-cache', and uses it at the next start: starting the editor and
+loading the packages takes 33 ms where it took 85, and 'e8 --batch'
+runs in 50 ms.  The first start after each upgrade writes the code,
+about 2 MB.  A directory a build has not used for a fortnight is
+removed.
+
+** Moving and typing are faster, most of all in the window.
+Building each row read 'buffer-invisibility-spec', a list in Org, at
+every position, and copied a font's name to see whether it is
+monospace.  'C-n' in a 50,000-line Org file takes 0.55 ms where it
+took 0.78 in the window, and 0.30 where it took 0.46 in a terminal.
+
+** Org indents regions and edits lists faster.
+Org keeps the buffer's TODO keywords between look-ups, rather than
+reading them four times for each line it indents, and a list's bounds
+come from the headings around it rather than from all of them.  The
+setup is read again when it changes, as with 'C-c C-c' on a '#+TODO:'
+line.
+
+** Large files open a little faster.
+A file's text is decoded without a copy, as UTF-8 and ASCII files
+are: opening a 100 MB file takes 54 ms where it took 58.
+
+** kill-all-local-variables tells variable watchers.
+As in Emacs, a buffer's own value of a watched variable that a new
+major mode drops is reported to its watchers as 'makunbound'.
+
+
 * Changes in E8 0.5.26
 
 ** Option can type what the keyboard layout gives on a Mac.
