@@ -286,6 +286,26 @@ fn the_binary_passes_messages_to_a_running_editor() {
     assert_eq!(text(&ed), "seen");
 }
 
+/// The editor's side reads again after a pause, as macOS sometimes does not
+/// wake a read when the client shuts down its writing: a line sent in two
+/// parts over a pause longer than that, split in the middle of a character,
+/// still arrives whole.
+#[test]
+fn a_line_sent_in_parts_over_a_pause_arrives_whole() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("gui.sock");
+    let requests = socket::listen(&path, || {}).unwrap();
+    let mut client = UnixStream::connect(&path).unwrap();
+    let line = r#"{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"type_text","arguments":{"text":"café"}}}"#;
+    let split = line.find('é').unwrap() + 1;
+    client.write_all(&line.as_bytes()[..split]).unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(1500));
+    client.write_all(&line.as_bytes()[split..]).unwrap();
+    client.write_all(b"\r\n").unwrap();
+    let request = requests.recv_timeout(std::time::Duration::from_secs(60)).unwrap();
+    assert_eq!(request.line, line);
+}
+
 #[test]
 fn a_tool_call_that_asks_waits_for_the_users_answer() {
     let (mut ed, scripting) = setup();
