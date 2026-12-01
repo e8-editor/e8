@@ -60,12 +60,13 @@ transientDefinePrefix("args-menu", {
 fn setup() -> (Editor, Scripting, tempfile::TempDir) {
     let mut ed = Editor::new();
     ed.set_frame_size(100, 40);
-    // Levels and values are kept in user-emacs-directory: a fresh one.
-    let home = tempfile::tempdir().unwrap();
-    ed.set_variable("user-emacs-directory", Value::Str(format!("{}/", home.path().display())));
-    std::mem::forget(home);
-    let s = Scripting::new(&mut ed).unwrap();
+    // Levels and values are kept in user-emacs-directory: a fresh one, in
+    // the directory the test keeps, so it goes when the test ends.
     let pkgs = tempfile::tempdir().unwrap();
+    let home = pkgs.path().join("home");
+    std::fs::create_dir(&home).unwrap();
+    ed.set_variable("user-emacs-directory", Value::Str(format!("{}/", home.display())));
+    let s = Scripting::new(&mut ed).unwrap();
     std::fs::write(pkgs.path().join("tm-menus.ts"), MENUS).unwrap();
     ed.set_variable("load-path", Value::List(vec![Value::Str(pkgs.path().display().to_string())]));
     s.eval_expression(&mut ed, r#"e8.require("tm-menus")"#).unwrap();

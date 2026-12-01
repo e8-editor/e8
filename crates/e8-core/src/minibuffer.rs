@@ -678,8 +678,9 @@ impl Editor {
         let (style, found) = completion::all_completions(&self.completion_styles(), &field.before, &field.after, &field.names, fold);
         // In the table's order, which flex matches keep among equals.
         let mut comps: Vec<String> = Vec::new();
+        let mut seen = std::collections::HashSet::new();
         for c in found {
-            if !comps.contains(&c) {
+            if seen.insert(c.clone()) {
                 comps.push(c);
             }
         }
@@ -961,10 +962,34 @@ pub fn file_name_all_completions(dir: &Path) -> Vec<String> {
         .filter_map(|e| e.ok())
         .map(|e| {
             let name = e.file_name().to_string_lossy().into_owned();
-            if fs::path_is_dir(e.path()) { format!("{name}/") } else { name }
+            // The type the listing gives, as dired.c's DIRENTRY_NONDIRECTORY_P:
+            // only a link, or a type the system does not say, takes a stat.
+            let dir = match e.file_type() {
+                Ok(t) if !t.is_symlink() => t.is_dir(),
+                _ => fs::path_is_dir(e.path()),
+            };
+            if dir { format!("{name}/") } else { name }
         })
         .collect();
     out.reverse();
     out.extend(["../".to_string(), "./".to_string()]);
     out
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_listing_marks_directories_and_links_to_them_with_a_slash() {
+        // The type comes from the listing, and only a link is followed.
+        let dir = tempfile::tempdir().unwrap();
+        let d = dir.path();
+        std::fs::create_dir(d.join("sub")).unwrap();
+        std::fs::write(d.join("file.txt"), "").unwrap();
+        std::os::unix::fs::symlink(d.join("sub"), d.join("to-sub")).unwrap();
+        std::os::unix::fs::symlink(d.join("file.txt"), d.join("to-file")).unwrap();
+        std::os::unix::fs::symlink(d.join("gone"), d.join("dangling")).unwrap();
+        let mut names = super::file_name_all_completions(d);
+        names.sort();
+        assert_eq!(names, ["../", "./", "dangling", "file.txt", "sub/", "to-file", "to-sub/"]);
+    }
 }

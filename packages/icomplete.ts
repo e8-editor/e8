@@ -136,10 +136,11 @@ const category = (): string | null => e8.minibufferInfo()?.category ?? null;
 /** Whether the prompt completes, and icomplete should work on it: icomplete-simple-completing-p. */
 const simpleCompleting = (): boolean => !e8.executingKbdMacro() && e8.minibufferInfo()?.completing === true;
 
-function ignoredFileName(name: string): boolean {
-  if (name === "../") return true;
+/** Whether icomplete leaves a file name out: ../ and the ignored extensions, read once for all the names. */
+function ignoredFileNames(): (name: string) => boolean {
   const ignored = e8.variable("completion-ignored-extensions");
-  return Array.isArray(ignored) && ignored.some((ext) => typeof ext === "string" && name.endsWith(ext));
+  const exts = Array.isArray(ignored) ? ignored.filter((ext): ext is string => typeof ext === "string") : [];
+  return (name) => name === "../" || exts.some((ext) => name.endsWith(ext));
 }
 
 /**
@@ -157,7 +158,10 @@ function sortedCompletions(): { base: string; completions: string[] } | undefine
   const info = e8.minibufferInfo();
   let comps = all.completions;
   // icomplete-completions leaves out ../ and ignored extensions.
-  if (info?.category === "file") comps = comps.filter((c) => !ignoredFileName(c));
+  if (info?.category === "file") {
+    const ignored = ignoredFileNames();
+    comps = comps.filter((c) => !ignored(c));
+  }
   const def = info?.default ?? null;
   const bubble: ((c: string) => boolean)[] =
     def !== null && field === initialInput

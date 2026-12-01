@@ -211,10 +211,13 @@ pub enum Try {
 /// match, else the longest prefix all names starting with it share.
 fn try_prefix(s: &str, names: &[String], fold: bool) -> Option<Result<String, ()>> {
     let s_chars: Vec<char> = s.chars().collect();
+    // Each name once, in order: a set, as a directory's thousands of names
+    // all match an empty prefix.
     let mut matches: Vec<&String> = Vec::new();
+    let mut seen: std::collections::HashSet<&str> = std::collections::HashSet::new();
     for n in names {
         let c: Vec<char> = n.chars().collect();
-        if c.len() >= s_chars.len() && s_chars.iter().zip(&c).all(|(&a, &b)| chars_equal(a, b, fold)) && !matches.contains(&n) {
+        if c.len() >= s_chars.len() && s_chars.iter().zip(&c).all(|(&a, &b)| chars_equal(a, b, fold)) && seen.insert(n) {
             matches.push(n);
         }
     }
@@ -530,6 +533,20 @@ mod tests {
         assert_eq!(complete("zz"), Try::None);
         let flex = try_completion(&names(&["flex"]), "l", "", "", &names(&["file", "chervil", "find-file-other-window"]), false, None);
         assert_eq!(flex, Try::Completed { text: "il".into(), point: 2 }, "every match has il");
+    }
+
+    #[test]
+    fn a_name_listed_twice_is_one_match_and_many_are_quick() {
+        let styles = names(&["basic"]);
+        assert_eq!(try_completion(&styles, "fo", "", "", &names(&["foo", "foo"]), false, None), Try::Completed { text: "foo".into(), point: 3 });
+        assert_eq!(try_completion(&styles, "foo", "", "", &names(&["foo", "foo"]), false, None), Try::Exact);
+        // A directory of 50,000 names, all matching an empty input, as
+        // icomplete asks after each key: each name was once checked
+        // against every match before it, 1.25 billion comparisons.
+        let many: Vec<String> = (0..50_000).map(|i| format!(".tmp{i:05}")).collect();
+        let started = std::time::Instant::now();
+        assert_eq!(try_completion(&styles, "", "", "", &many, false, None), Try::Completed { text: ".tmp".into(), point: 4 });
+        assert!(started.elapsed() < std::time::Duration::from_secs(2), "{:?}", started.elapsed());
     }
 
     #[test]
