@@ -245,6 +245,27 @@ fn icomplete_waits_before_completing_a_short_input_over_many_names() {
 }
 
 #[test]
+fn icomplete_without_a_command_loop_waits_as_batch_emacs_sleeps() {
+    // No key can come while it waits, so the time passes, as batch Emacs's
+    // sit-for sleeps, and the completions show; keys typed ahead skip it.
+    let (mut ed, s) = setup();
+    s.eval_typescript(
+        &mut ed,
+        "test.ts",
+        r#"e8.defineCommand({ name: "zqa-one", run: () => {} });
+        e8.defineCommand({ name: "zqb-two", run: () => {} });"#
+            .to_string(),
+    )
+    .unwrap();
+    ed.press("M-x").unwrap();
+    let started = std::time::Instant::now();
+    ed.type_text("zq");
+    assert!(started.elapsed() >= std::time::Duration::from_millis(150), "only zq waited, z skipped");
+    assert!(started.elapsed() < std::time::Duration::from_millis(300), "z was skipped");
+    assert_eq!(ed.minibuffer_strings().1, "{a-one | b-two}");
+}
+
+#[test]
 fn answers_that_must_match_complete_before_they_finish() {
     let d = driven_pick("{ requireMatch: true }");
     d.press("M-x");
