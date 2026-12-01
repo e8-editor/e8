@@ -50,5 +50,12 @@
     "text": "abc",
     "keys": "C-x 4 c x C-x o C-/",
     "windows": true
+  },
+  {
+    "name": "too-small-for-splitting-names-the-window",
+    "text": "\tthree!\n",
+    "point": 7,
+    "keys": "M-b C-x 2 M-2 C-x + C-x 2 C-x 2",
+    "windows": true
   }
 ]
