@@ -1111,6 +1111,7 @@ natives! {
                 .with("initial", info.initial)
                 .with("ignoreCase", info.ignore_case)
                 .with("kept", info.kept)
+                .with("tableLength", info.table_length)
                 .with("history", info.history)
         }))
     }

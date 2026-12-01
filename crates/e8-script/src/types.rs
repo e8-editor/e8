@@ -688,6 +688,13 @@ const API: &str = r##"
     ignoreCase: boolean;
     /** How many completions are kept for the input as it is. */
     kept: number;
+    /**
+     * How many names the prompt completes against, where they are a list, as
+     * a completingRead is given one; null where a function works them out,
+     * as for files, buffers, commands, variables and faces, and for a
+     * collectionFunction.
+     */
+    tableLength: number | null;
     /** The variable the answer goes into, as minibuffer-history-variable. */
     history: string;
   }

@@ -183,6 +183,68 @@ fn icomplete_shows_what_the_input_completes_to() {
 }
 
 #[test]
+fn icomplete_waits_before_completing_a_short_input_over_many_names() {
+    use std::time::Duration;
+    let d = Driven::new(
+        r#"e8.defineCommand({ name: "zqa-one", run: () => {} });
+        e8.defineCommand({ name: "zqb-two", run: () => {} });
+        e8.defineCommand({ name: "pick-many", run: () =>
+          e8.completingRead("Name: ", [...Array(400).keys()].map((i) => `n${String(i).padStart(3, "0")}`)) });"#,
+    );
+    let advance = |ms: u64| {
+        d.with(move |ed| ed.advance_clock(Duration::from_millis(ms)));
+        d.0.settle();
+    };
+    // M-x completes with a function, as Emacs's does: up to two characters
+    // wait icomplete-compute-delay, and a key typed meanwhile skips them.
+    d.press("M-x");
+    d.type_text("zq");
+    assert_eq!(shown_by(&d), "", "z was skipped, and zq waits");
+    advance(100);
+    assert_eq!(shown_by(&d), "");
+    advance(50);
+    assert_eq!(shown_by(&d), "{a-one | b-two}");
+    // Kept completions show at once, as after C-. rotates them.
+    d.press("C-.");
+    assert_eq!(shown_by(&d), "{b-two | a-one}");
+    // A third character does not wait.
+    d.type_text("a");
+    assert_eq!(shown_by(&d), "(-one) [Matched]");
+    // Back to two, it waits again, what was shown staying meanwhile.
+    d.press("DEL");
+    assert_eq!(shown_by(&d), "(-one) [Matched]");
+    advance(150);
+    assert_eq!(shown_by(&d), "{a-one | b-two}");
+    d.press("C-g");
+
+    // C-h f's thousands of names wait too.
+    d.press("C-h f");
+    d.type_text("zq");
+    assert_eq!(shown_by(&d), "");
+    advance(150);
+    assert_ne!(shown_by(&d), "");
+    d.press("C-g");
+
+    // A list waits only from icomplete-delay-completions-threshold names.
+    d.mx("pick-many");
+    d.type_text("n1");
+    assert_eq!(shown_by(&d), "");
+    advance(150);
+    assert!(shown_by(&d).starts_with("{00 | 01 | "), "{}", shown_by(&d));
+    d.press("C-g");
+    d.eval(r#"e8.setVariable("icomplete-delay-completions-threshold", 401);"#);
+    d.mx("pick-many");
+    d.type_text("n1");
+    assert!(shown_by(&d).starts_with("{00 | 01 | "), "{}", shown_by(&d));
+    d.press("C-g");
+    // And not at all with no delay.
+    d.eval(r#"e8.setVariable("icomplete-compute-delay", 0);"#);
+    d.press("M-x");
+    d.type_text("zq");
+    assert_eq!(shown_by(&d), "{a-one | b-two}");
+}
+
+#[test]
 fn answers_that_must_match_complete_before_they_finish() {
     let d = driven_pick("{ requireMatch: true }");
     d.press("M-x");

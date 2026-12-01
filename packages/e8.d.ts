@@ -13847,6 +13847,18 @@ declare global {
        */
       "hscroll-step": Value;
       /**
+       * How long icomplete waits, in seconds, before working out the completions of a short input over many names; a key typed meanwhile skips it. See icomplete-delay-completions-threshold and icomplete-max-delay-chars.
+       *
+       * Defined in packages/icomplete.ts.
+       */
+      "icomplete-compute-delay": Value;
+      /**
+       * How many names a list of completions needs for icomplete to wait icomplete-compute-delay first. Completions a function works out, as files, buffers and commands are, always wait.
+       *
+       * Defined in packages/icomplete.ts.
+       */
+      "icomplete-delay-completions-threshold": Value;
+      /**
        * Keymap icomplete-fido-mode-map.
        */
       "icomplete-fido-mode-map": Value;
@@ -13862,6 +13874,12 @@ declare global {
        * Defined in packages/icomplete.ts.
        */
       "icomplete-matches-format": Value;
+      /**
+       * The longest input for which icomplete waits icomplete-compute-delay before working out completions.
+       *
+       * Defined in packages/icomplete.ts.
+       */
+      "icomplete-max-delay-chars": Value;
       /**
        * Keymap icomplete-minibuffer-map.
        */
@@ -25783,6 +25801,13 @@ declare global {
       ignoreCase: boolean;
       /** How many completions are kept for the input as it is. */
       kept: number;
+      /**
+       * How many names the prompt completes against, where they are a list, as
+       * a completingRead is given one; null where a function works them out,
+       * as for files, buffers, commands, variables and faces, and for a
+       * collectionFunction.
+       */
+      tableLength: number | null;
       /** The variable the answer goes into, as minibuffer-history-variable. */
       history: string;
     }
