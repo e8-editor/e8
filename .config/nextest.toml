@@ -1,6 +1,15 @@
 # cargo-nextest runs the tests: `cargo nextest run`. Each test runs in a
 # process of its own, tests from every binary at once.
 
+# Setup scripts are what gives each run a temporary directory of its own.
+nextest-version = { required = "0.9.98" }
+experimental = ["setup-scripts"]
+
+# Every test's TMPDIR is a folder of the run's own, made fresh for each
+# run in $TMPDIR/e8-tests, rather than the machine's (.config/tmpdir.sh).
+[scripts.setup.tmpdir]
+command = "sh .config/tmpdir.sh"
+
 [profile.default]
 # A test still running after a minute is reported, and after three it is
 # stopped and fails, so one that hangs does not hold up the rest.
@@ -12,6 +21,10 @@ fail-fast = false
 # adapters from Metal before its first render, which their tests share in
 # one process under cargo test, about a minute for them all.
 default-filter = "!(package(e8-gui) & (binary(window) | binary(images)))"
+
+[[profile.default.scripts]]
+filter = "all()"
+setup = "tmpdir"
 
 # The Emacs oracle's shards each run its cases on every core, so each runs
 # alone: shared with other tests, a shard took as long as all the cases had,
