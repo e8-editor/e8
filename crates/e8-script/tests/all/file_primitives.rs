@@ -179,6 +179,44 @@ fn names_and_predicates_as_emacs_gives_them() {
 }
 
 #[test]
+fn a_typed_file_name_starts_over_at_two_slashes_and_one_from_code_does_not() {
+    // As Emacs: read-file-name gives what substitute-in-file-name makes of
+    // the minibuffer's text, and expand-file-name only runs slashes together.
+    let (mut ed, s, dir) = setup();
+    let d = dir.path().display().to_string();
+    std::fs::create_dir(dir.path().join("sub")).unwrap();
+    std::fs::write(dir.path().join("sub/a.txt"), "inner").unwrap();
+    std::fs::write(dir.path().join("a.txt"), "outer").unwrap();
+    let got = eval(
+        &mut ed,
+        &s,
+        r#"JSON.stringify([
+          e8.expandFileName("/a//b"), e8.expandFileName("/a/~/b"), e8.expandFileName("b", "/d//e/"),
+          e8.expandFileName("//a//b"), e8.expandFileName("sub//a.txt") === e8.expandFileName("sub/a.txt"),
+        ])"#,
+    );
+    let got: String = serde_json::from_str(&got).unwrap();
+    assert_eq!(got, r#"["/a/b","/a/~/b","/d/e/b","//a/b",true]"#);
+
+    // It starts over in what a variable gave, too.
+    ed.call("setenv", vec![Arg::Str("E8_TEST_ROOT".into()), Arg::Str(d.clone())]).unwrap();
+    let got = eval(&mut ed, &s, r#"e8.substituteInFileName("/x/$E8_TEST_ROOT/a.txt")"#);
+    assert_eq!(serde_json::from_str::<String>(&got).unwrap(), format!("{d}/a.txt"));
+
+    // A name from code: the slashes are one, so this is the file in sub.
+    ed.call("find-file", vec![Arg::Str(format!("{d}/sub//a.txt"))]).unwrap();
+    assert_eq!(text(&ed), "inner");
+
+    // The same text typed after the directory the minibuffer starts with:
+    // everything before the two slashes is passed over.
+    ed.press("C-x C-f").unwrap();
+    ed.type_text(&format!("sub/{d}/a.txt"));
+    ed.press("RET").unwrap();
+    assert_eq!(text(&ed), "outer");
+    assert_eq!(ed.window_buffer().path.as_deref(), Some(dir.path().join("a.txt").as_path()));
+}
+
+#[test]
 fn default_directory_is_each_buffers_and_a_visited_files_directory() {
     let (mut ed, s, dir) = setup();
     let sub = dir.path().join("sub");

@@ -1596,13 +1596,20 @@ fn minibuffer_complete(ed: &mut Editor) -> Result<bool> {
 }
 
 /// The answer the minibuffer's input gives: the default for empty input,
-/// or for a file name left as it started.
+/// or for a file name left as it started. A file name that was typed
+/// starts over after `//` and at `/~`, as Emacs's `read-file-name` gives
+/// what `substitute-in-file-name` makes of its answer; `expand-file-name`
+/// does not start over. Its environment variables are left as they are:
+/// completion does not double the `$` of a file's name as Emacs's does, so
+/// a completed `a$b.txt` would be taken for a variable.
 fn minibuffer_value(ed: &Editor) -> Result<String> {
     let prompt = ed.prompt.as_ref().ok_or_else(|| Error::new("Not in the minibuffer"))?;
     let input = ed.minibuffer_input();
+    let file = prompt.kind == ParamKind::File && prompt.collection.is_none();
     let unchanged = input.is_empty() || (prompt.kind == ParamKind::File && input == prompt.initial);
     Ok(match &prompt.default {
         Some(default) if unchanged => default.clone(),
+        _ if file => crate::files::start_over(&input).to_string(),
         _ => input,
     })
 }

@@ -809,7 +809,7 @@ pub fn file_name_absolute_p(name: &str) -> bool {
     }
     let Some(rest) = name.strip_prefix('~') else { return false };
     let user = rest.split('/').next().unwrap_or_default();
-    user.is_empty() || fs::path_is_dir(Path::new("/Users").join(user)) || fs::path_is_dir(Path::new("/home").join(user))
+    user.is_empty() || crate::files::user_known(user)
 }
 
 /// Joins a directory and file names with one slash between each, as
@@ -828,17 +828,12 @@ pub fn file_name_concat(parts: &[&str]) -> String {
 }
 
 /// A file name with `$VAR` and `${VAR}` replaced by the environment's, `$$`
-/// by `$`, and starting again after `//` or `/~`, as Emacs's
+/// by `$`, and starting again after `//` or at `/~`, as Emacs's
 /// `substitute-in-file-name`, with `getenv` giving each variable's value.
+/// It starts over again in what the variables gave, as Emacs does, so
+/// `/a/$HOME/b` is the home directory's `b`.
 pub fn substitute_in_file_name(name: &str, getenv: impl Fn(&str) -> Option<String>) -> Result<String> {
-    let chars: Vec<char> = name.chars().collect();
-    let mut start = 0;
-    for i in 1..chars.len() {
-        if chars[i - 1] == '/' && (chars[i] == '/' || chars[i] == '~') {
-            start = i;
-        }
-    }
-    let rest: String = chars[start..].iter().collect();
+    let rest = crate::files::start_over(name);
     let mut out = String::new();
     let mut it = rest.chars().peekable();
     while let Some(c) = it.next() {
@@ -867,7 +862,7 @@ pub fn substitute_in_file_name(name: &str, getenv: impl Fn(&str) -> Option<Strin
             _ => out.push('$'),
         }
     }
-    Ok(out)
+    Ok(crate::files::start_over(&out).to_string())
 }
 
 fn env_value(var: &str, getenv: &impl Fn(&str) -> Option<String>) -> Result<String> {

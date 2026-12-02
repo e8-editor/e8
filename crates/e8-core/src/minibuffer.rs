@@ -15,7 +15,7 @@ use crate::command::{Arg, ParamKind};
 use crate::completion;
 use crate::editor::{Editor, Prompt};
 use crate::error::{Error, Result};
-use crate::files::{abbreviate_dir, expand_file_name};
+use crate::files::{abbreviate_dir, expand_typed_file_name};
 use crate::buffer::Buffer;
 use crate::variables::Value;
 
@@ -458,7 +458,7 @@ impl Editor {
             (None, ParamKind::File) => {
                 let (base, before) = before.rfind('/').map_or(("", before), |i| before.split_at(i + 1));
                 let (after, suffix) = after.find('/').map_or((after, ""), |i| after.split_at(i));
-                let dir = if base.is_empty() { self.default_directory() } else { expand_file_name(base) };
+                let dir = if base.is_empty() { self.default_directory() } else { expand_typed_file_name(base) };
                 return Field {
                     base: base.to_string(),
                     before: before.to_string(),
@@ -620,7 +620,7 @@ impl Editor {
     /// Whether one answer is one of the prompt's completions, as a whole input would be checked.
     pub(crate) fn element_matches(&self, prompt: &Prompt, input: &str) -> bool {
         if prompt.kind == ParamKind::File && prompt.collection.is_none() {
-            return fs::path_exists(expand_file_name(input));
+            return fs::path_exists(expand_typed_file_name(input));
         }
         let field = self.completion_table_plain(prompt, input, input.chars().count());
         let fold = self.completion_ignore_case();
@@ -640,7 +640,7 @@ impl Editor {
     pub(crate) fn is_completion_match(&self, input: &str) -> bool {
         let Some(prompt) = &self.prompt else { return false };
         if prompt.kind == ParamKind::File && prompt.collection.is_none() {
-            return fs::path_exists(expand_file_name(input));
+            return fs::path_exists(expand_typed_file_name(input));
         }
         // Each answer of several, as crm-complete-and-exit checks them.
         if let Some(separator) = prompt.separator.as_ref() {
