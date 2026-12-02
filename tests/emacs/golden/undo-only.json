@@ -1,0 +1,605 @@
+{
+  "emacs_version": "30.2",
+  "system_type": "darwin",
+  "cases": [
+    {
+      "name": "straight-after-an-undo-of-everything",
+      "input": {
+        "text": "",
+        "point": 0,
+        "keys": "a SPC b SPC c C-/ M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "undo-only"
+        ]
+      },
+      "text": "",
+      "visible": "",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": "No further undo information"
+    },
+    {
+      "name": "redoes-an-undo-of-everything-after-a-failed-command",
+      "input": {
+        "text": "",
+        "point": 0,
+        "keys": "a SPC b SPC c C-/ C-f M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "undo-only"
+        ]
+      },
+      "text": "a b c",
+      "visible": "a b c",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": "End of buffer"
+    },
+    {
+      "name": "redoes-an-undo-of-everything-after-a-motion",
+      "input": {
+        "text": "",
+        "point": 0,
+        "keys": "a SPC b SPC c C-/ C-a M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "undo-only"
+        ]
+      },
+      "text": "a b c",
+      "visible": "a b c",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "redoes-an-undo-of-everything-in-text",
+      "input": {
+        "text": "xy",
+        "point": 0,
+        "keys": "a SPC b SPC c C-/ C-f M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "undo-only"
+        ]
+      },
+      "text": "a b cxy",
+      "visible": "a b cxy",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "redoes-after-a-failure-in-text",
+      "input": {
+        "text": "xy",
+        "point": 0,
+        "keys": "a SPC b SPC c C-/ C-p M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "undo-only"
+        ]
+      },
+      "text": "a b cxy",
+      "visible": "a b cxy",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": "Beginning of buffer"
+    },
+    {
+      "name": "undo-after-a-failure",
+      "input": {
+        "text": "xy",
+        "point": 0,
+        "keys": "a SPC b SPC c C-/ C-p C-/",
+        "modes": [],
+        "call": [],
+        "platform": null
+      },
+      "text": "a b cxy",
+      "visible": "a b cxy",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": "Beginning of buffer"
+    },
+    {
+      "name": "redoes-the-undo-that-reached-the-oldest-change",
+      "input": {
+        "text": "xy",
+        "point": 0,
+        "keys": "a C-f b C-/ C-/ C-p M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "undo-only"
+        ]
+      },
+      "text": "axy",
+      "visible": "axy",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": "Beginning of buffer"
+    },
+    {
+      "name": "twice-redoes-then-undoes",
+      "input": {
+        "text": "xy",
+        "point": 0,
+        "keys": "a SPC b SPC c C-/ C-a M-x M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "undo-only",
+          "undo-only"
+        ]
+      },
+      "text": "xy",
+      "visible": "xy",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "thrice-has-nothing-left",
+      "input": {
+        "text": "xy",
+        "point": 0,
+        "keys": "a SPC b SPC c C-/ C-a M-x M-x M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "undo-only",
+          "undo-only",
+          "undo-only"
+        ]
+      },
+      "text": "xy",
+      "visible": "xy",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": "No further undo information"
+    },
+    {
+      "name": "passes-over-an-undo-that-left-a-change-before-it",
+      "input": {
+        "text": "xy",
+        "point": 0,
+        "keys": "a C-f b C-/ C-p M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "undo-only"
+        ]
+      },
+      "text": "xy",
+      "visible": "xy",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": "Beginning of buffer"
+    },
+    {
+      "name": "passes-over-it-after-a-motion",
+      "input": {
+        "text": "xy",
+        "point": 0,
+        "keys": "a C-f b C-/ C-a M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "undo-only"
+        ]
+      },
+      "text": "xy",
+      "visible": "xy",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "passes-over-a-run-of-undos-and-a-redo",
+      "input": {
+        "text": "xy",
+        "point": 0,
+        "keys": "a C-f b C-f c C-/ C-/ C-a C-/ C-a M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "undo-only"
+        ]
+      },
+      "text": "axy",
+      "visible": "axy",
+      "point": 2,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "passes-over-a-run-of-undos-twice",
+      "input": {
+        "text": "xy",
+        "point": 0,
+        "keys": "a C-f b C-f c C-/ C-/ C-a C-/ C-a M-x M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "undo-only",
+          "undo-only"
+        ]
+      },
+      "text": "xy",
+      "visible": "xy",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "with-a-count",
+      "input": {
+        "text": "xy",
+        "point": 0,
+        "keys": "a C-f b C-f c C-/ C-a C-u 2 M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "undo-only"
+        ]
+      },
+      "text": "xy",
+      "visible": "xy",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "after-a-new-change",
+      "input": {
+        "text": "xy",
+        "point": 0,
+        "keys": "a C-f b C-/ c C-a M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "undo-only"
+        ]
+      },
+      "text": "axy",
+      "visible": "axy",
+      "point": 2,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "after-a-new-change-twice",
+      "input": {
+        "text": "xy",
+        "point": 0,
+        "keys": "a C-f b C-/ c C-a M-x M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "undo-only",
+          "undo-only"
+        ]
+      },
+      "text": "xy",
+      "visible": "xy",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "a-chain-that-ends-at-nothing-has-nothing-left",
+      "input": {
+        "text": "xy",
+        "point": 0,
+        "keys": "a C-/ b C-/ C-a M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "undo-only"
+        ]
+      },
+      "text": "xy",
+      "visible": "xy",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": "No further undo information"
+    },
+    {
+      "name": "and-nothing-for-the-undo-only-after-it",
+      "input": {
+        "text": "xy",
+        "point": 0,
+        "keys": "a C-/ b C-/ C-a M-x M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "undo-only",
+          "undo-only"
+        ]
+      },
+      "text": "xy",
+      "visible": "xy",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": "No further undo information"
+    },
+    {
+      "name": "nor-for-the-undo-after-it",
+      "input": {
+        "text": "xy",
+        "point": 0,
+        "keys": "a C-/ b C-/ C-a M-x C-/",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "undo-only"
+        ]
+      },
+      "text": "xy",
+      "visible": "xy",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": "No further undo information"
+    },
+    {
+      "name": "a-chain-that-ends-at-an-undo-in-the-region",
+      "input": {
+        "text": "xy",
+        "point": 0,
+        "keys": "a C-f b C-x h C-/ c C-/ C-a M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "undo-only"
+        ]
+      },
+      "text": "axy",
+      "visible": "axy",
+      "point": 0,
+      "mark": 3,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": "No further undo information"
+    },
+    {
+      "name": "and-nothing-after-that-one",
+      "input": {
+        "text": "xy",
+        "point": 0,
+        "keys": "a C-f b C-x h C-/ c C-/ C-a M-x M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "undo-only",
+          "undo-only"
+        ]
+      },
+      "text": "axy",
+      "visible": "axy",
+      "point": 0,
+      "mark": 3,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": "No further undo information"
+    },
+    {
+      "name": "an-undo-in-the-region-on-top-is-redone",
+      "input": {
+        "text": "xy",
+        "point": 0,
+        "keys": "a C-f b C-x h C-/ C-a M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "undo-only"
+        ]
+      },
+      "text": "axby",
+      "visible": "axby",
+      "point": 2,
+      "mark": 4,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "says-undo-where-it-redoes",
+      "input": {
+        "text": "xy",
+        "point": 0,
+        "keys": "a C-/ C-a M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "undo-only"
+        ],
+        "message": true
+      },
+      "text": "axy",
+      "visible": "axy",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null,
+      "message": "Undo [2 times]"
+    },
+    {
+      "name": "undo-says-redo-there",
+      "input": {
+        "text": "xy",
+        "point": 0,
+        "keys": "a C-/ C-a C-/",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "message": true
+      },
+      "text": "axy",
+      "visible": "axy",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null,
+      "message": "Redo"
+    },
+    {
+      "name": "c-u-is-four-changes",
+      "input": {
+        "text": "xy",
+        "point": 0,
+        "keys": "a C-f b C-f c C-f d C-f e C-a C-u M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "undo-only"
+        ]
+      },
+      "text": "axy",
+      "visible": "axy",
+      "point": 2,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": "End of buffer"
+    },
+    {
+      "name": "c-minus-is-none",
+      "input": {
+        "text": "xy",
+        "point": 0,
+        "keys": "a C-f b C-a C-- M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "undo-only"
+        ]
+      },
+      "text": "axby",
+      "visible": "axby",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "looks-past-edits-with-no-boundary",
+      "input": {
+        "text": "xy",
+        "point": 0,
+        "keys": "a C-f b C-/ C-d C-d M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "undo-only"
+        ]
+      },
+      "text": "xy",
+      "visible": "xy",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": "End of buffer"
+    }
+  ]
+}

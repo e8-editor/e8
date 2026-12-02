@@ -1177,6 +1177,9 @@ fn editing(ed: &mut Editor) {
             ed.claim_undo(ed.current);
             let mut continuing = ed.last_command() == Some("undo") && ed.buffer().undo_continues();
             let mut redid = false;
+            // Whether undo-only asked: taken here and given to the buffer
+            // for the one step that looks for an undo to pass over.
+            let no_redo = std::mem::take(&mut ed.buffer_mut().undo_no_redo);
             // With the region active, or a C-u or C-- argument, Emacs undoes only
             // changes inside the region, but an empty region takes in the
             // whole history. A run of undos keeps to the region it started in.
@@ -1219,6 +1222,9 @@ fn editing(ed: &mut Editor) {
                 // failed, there is none, and that call undoes those edits too.
                 let unbounded = !continuing && count > 0 && ed.buffer().has_open_undo_group();
                 for k in 0..count.max(0) + i64::from(unbounded) {
+                    // Emacs looks for the undo to pass over after that
+                    // first call, so not in the edits it took off.
+                    ed.buffer_mut().undo_no_redo = no_redo && k == i64::from(unbounded);
                     if ed.buffer().can_undo(continuing) {
                         ed.before_undo(continuing, false)?;
                     }
@@ -1231,7 +1237,8 @@ fn editing(ed: &mut Editor) {
                 }
             }
             ed.run_undo_applies()?;
-            let message = if redid { "Redo" } else { "Undo" };
+            // undo-only says "Undo" even where it redid, as Emacs's does.
+            let message = if redid && !no_redo { "Redo" } else { "Undo" };
             ed.message(if in_region { format!("{message} in region") } else { message.to_string() });
             Ok(())
         },
@@ -1241,7 +1248,9 @@ fn editing(ed: &mut Editor) {
         "undo-only",
         "Undo the last change, or as many as the prefix argument says, passing over the last undo and the change it undid: undo without redoing them.",
         |ed, _| {
-            let prefix = ed.current_prefix_arg();
+            // Its argument is a count, as Emacs's interactive "*p": C-u is
+            // four changes and C-- none, never an undo in the region.
+            let prefix = Some(PrefixArg::Number(ed.prefix_numeric()));
             ed.buffer_mut().undo_no_redo = true;
             let result = ed.call_with_prefix("undo", Vec::new(), prefix);
             ed.buffer_mut().undo_no_redo = false;
