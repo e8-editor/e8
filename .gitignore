@@ -4,6 +4,8 @@
 /E8.app
 spikes/*/target/
 .DS_Store
+# Emacs's lock files, links whose target names the user and the machine.
+.#*
 
 # Claude Code's worktrees, one per session working on a branch.
 .claude/worktrees/
