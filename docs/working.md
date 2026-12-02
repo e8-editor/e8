@@ -46,6 +46,17 @@ A session's commands are checked before they run, and one that cannot be checked
 - **A plan of several steps gets a doc** with a table of its steps and each one's state, updated as each lands, with what was measured and what was decided. A later session resumes from the doc.
 - **CLAUDE.md is read at every turn.** It keeps what every change needs and points to the rest: what E8 does is in [features.md](features.md), what each file holds in [layout.md](layout.md), the decisions in the [ADR index](adr/README.md).
 
+## Issues are the work to do
+
+Tried from 2026-12-02, with ten issues taken from "Keys and the command loop" in [differences.md](differences.md); the first, `expand-file-name`, went from issue to `main` in one session.
+
+- **What E8 is stays in the repository; what is to be done about it is a GitHub issue.** [differences.md](differences.md), `known-gaps.txt` and [optimisation.md](optimisation.md) say how E8 differs, and change in the pull request that changes E8. An issue adds what they have no place for: someone to report it, a session that has taken it, and a pull request that closes it. The lists are not copied into issues: an issue is opened when an entry is picked for work, or when something is found, and names its entry.
+- **An issue is a session's brief**, laid out as `.github/ISSUE_TEMPLATE/work-item.md`: what is wrong or differs, where the code is, and what done looks like. Check the file names and functions it gives before posting it; it is public, and the session that takes it will believe it.
+- **Labels say the kind of work and whether an agent can do it alone.** The kind: `bug`, `compat` (differs from Emacs or a ported package's original), `performance`, `port`, `maintenance`. `agent-ready` means it is specified well enough to finish without asking; `needs-decision` means it waits for Mark to choose first.
+- **Taking an issue is assigning it** (`gh issue edit N --add-assignee @me`), before the branch is made, so two sessions do not take the same one. Its pull request says `Fixes #N`, which closes it on the merge, and removes or narrows the entry it came from.
+- **What a change finds and does not fix becomes an issue**, named in the pull request: a port that relied on the old behaviour, a neighbouring difference older than the change. The first issue's two reviews found two, and smaller differences that went straight into differences.md.
+- **Pick the narrow ones first.** An issue whose answer Emacs can give, as a table of names or an oracle case, is one an agent can finish and a review can check. One that needs a design, as how a prompt's handler is bound, says so in its notes or is `needs-decision`.
+
 ## Personal setups
 
 - **A personal configuration is the user's.** Ask before changing anything in it. A built `e8` run by hand, as `e8 --batch -l script.ts`, loads it and writes there, as a bookmark or a history file: set `E8_CONFIG_DIR` to a new folder in `scratch/` first, and tell a reviewer to. A config's packages from the `e8-editor` repositories, installed with `e8.usePackage` and pinned by `e8-lock.json`, take a change once it is tagged and `package-vc-upgrade` is run, or at once by working in that package's checkout.
