@@ -216,6 +216,61 @@ fn a_typed_file_name_starts_over_at_two_slashes_and_one_from_code_does_not() {
     assert_eq!(ed.window_buffer().path.as_deref(), Some(dir.path().join("a.txt").as_path()));
 }
 
+/// An editor on a driver in a directory of its own holding `a.txt`,
+/// `note.txt` and `note.txt.bak`.
+fn driven_in_a_directory() -> (Driven, tempfile::TempDir, String) {
+    let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let name = dir.path().display().to_string();
+    for file in ["a.txt", "note.txt", "note.txt.bak"] {
+        std::fs::write(dir.path().join(file), file).unwrap();
+    }
+    let d = Driven::new("");
+    d.eval(&format!("e8.makeLocalVariable(\"default-directory\"); e8.setVariable(\"default-directory\", {:?});", format!("{name}/")));
+    (d, dir, name)
+}
+
+/// What a file name prompt answers when `typed` is typed there: after the
+/// directory it starts with, or with that deleted first.
+fn answer_typing(d: &Driven, options: &str, alone: bool, typed: &str) -> String {
+    d.start_eval(&format!("globalThis.got = undefined; globalThis.got = e8.readFileName('F: ', {options});"));
+    if alone {
+        d.press("C-a C-k");
+    }
+    d.type_text(typed);
+    d.press("RET");
+    serde_json::from_str(&d.eval_expression("globalThis.got ?? null")).unwrap()
+}
+
+#[test]
+fn a_file_prompts_answer_starts_over_however_it_is_finished() {
+    let (d, _keep, dir) = driven_in_a_directory();
+    // Typed after the directory, and kept in the history as it is given.
+    assert_eq!(answer_typing(&d, "{}", false, &format!("sub/{dir}/a.txt")), format!("{dir}/a.txt"));
+    let history: Vec<String> = serde_json::from_str(&d.eval_expression(r#"e8.variable("file-name-history")"#)).unwrap();
+    assert_eq!(history.first(), Some(&format!("{dir}/a.txt")), "{history:?}");
+    // Where it must match, RET completes note.t as far as it goes, which
+    // is a file, and that answer starts over too.
+    assert_eq!(answer_typing(&d, "{ mustMatch: true }", false, &format!("sub/{dir}/note.t")), format!("{dir}/note.txt"));
+    // At a tilde that is the home directory, and at no other.
+    assert_eq!(answer_typing(&d, "{}", true, "/tmp/~/zz-no-such-file"), "~/zz-no-such-file");
+    assert_eq!(answer_typing(&d, "{}", true, "/tmp/~Shared/x"), "/tmp/~Shared/x");
+    assert_eq!(answer_typing(&d, "{}", true, "/tmp/~no-such-user/x"), "/tmp/~no-such-user/x");
+}
+
+#[test]
+fn a_url_typed_to_find_file_at_point_reaches_the_browser() {
+    let (d, _keep, _dir) = driven_in_a_directory();
+    d.eval(
+        r#"globalThis.opened = [];
+        e8.setVariable("browse-url-browser-function", e8.defun("test-browser", (url) => { globalThis.opened.push(String(url)); return null; }));"#,
+    );
+    d.mx("find-file-at-point");
+    d.press("C-a C-k");
+    d.type_text("https://example.com/a//b");
+    d.press("RET");
+    assert_eq!(d.eval_expression("globalThis.opened"), r#"["https://example.com/a//b"]"#);
+}
+
 #[test]
 fn default_directory_is_each_buffers_and_a_visited_files_directory() {
     let (mut ed, s, dir) = setup();

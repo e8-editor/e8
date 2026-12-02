@@ -42,42 +42,48 @@ pub fn expand_file_name_in(input: &str, dir: &Path) -> PathBuf {
         // of a name, below, when the directory is the root.
         format!("{}/{input}", dir.strip_suffix('/').unwrap_or(&dir))
     };
-    let mut out = PathBuf::new();
-    for part in Path::new(&name).components() {
+    // Exactly two slashes at the start are a part of their own, an empty
+    // one, which `..` takes away as it does any other: `//a/../b` is `//b`
+    // and `//a/..` is `/`, as in Emacs.
+    let mut parts: Vec<&str> = Vec::new();
+    if name.starts_with("//") && !name.starts_with("///") {
+        parts.push("");
+    }
+    let mut dots = false;
+    for part in name.split('/') {
         match part {
-            std::path::Component::CurDir => {}
-            std::path::Component::ParentDir => {
-                out.pop();
+            "" => {}
+            "." => dots = true,
+            ".." => {
+                dots = true;
+                parts.pop();
             }
-            other => out.push(other),
+            part => parts.push(part),
         }
     }
-    if name.starts_with("//") && !name.starts_with("///") {
-        return PathBuf::from(format!("/{}", out.display()));
+    // The two slashes alone stay two, unless a `.` or `..` was worked out.
+    if parts == [""] {
+        return PathBuf::from(if dots { "/" } else { "//" });
     }
-    out
+    PathBuf::from(format!("/{}", parts.join("/")))
 }
 
 /// Where a file name as typed starts over, as Emacs's
 /// `substitute-in-file-name` has it: after the last `//`, taken as the root,
-/// or at the last `~` after a slash that names a home directory, so
+/// or at the last `~` after a slash that is the home directory, so
 /// `~/proj//tmp/x` is `/tmp/x` and `/a/b/~/notes` is `~/notes`. The
 /// minibuffer starts with the default directory, and this is what lets a
-/// name be typed after it without deleting it.
+/// name be typed after it without deleting it. Emacs starts over at
+/// `~USER` too, for a user the system knows; here that never does, as
+/// [`expand_file_name_in`] could not then find the user's home.
 pub fn start_over(name: &str) -> &str {
     let bytes = name.as_bytes();
     for i in (1..bytes.len()).rev() {
         if bytes[i - 1] != b'/' {
             continue;
         }
-        if bytes[i] == b'/' {
+        if bytes[i] == b'/' || (bytes[i] == b'~' && matches!(bytes.get(i + 1), None | Some(b'/'))) {
             return &name[i..];
-        }
-        if bytes[i] == b'~' {
-            let user = name[i + 1..].split('/').next().unwrap_or_default();
-            if user.is_empty() || user_known(user) {
-                return &name[i..];
-            }
         }
     }
     name
@@ -86,7 +92,21 @@ pub fn start_over(name: &str) -> &str {
 /// Whether `~USER` names a home directory: whether one is where this
 /// system keeps them.
 pub(crate) fn user_known(user: &str) -> bool {
-    crate::vfs::path_is_dir(Path::new("/Users").join(user)) || crate::vfs::path_is_dir(Path::new("/home").join(user))
+    !matches!(user, "." | "..") && (crate::vfs::path_is_dir(Path::new("/Users").join(user)) || crate::vfs::path_is_dir(Path::new("/home").join(user)))
+}
+
+/// A file name prompt's answer, as the command asking is given it:
+/// started over as [`start_over`] says, as Emacs's `read-file-name` gives
+/// what `substitute-in-file-name` makes of its answer. An answer that is a
+/// URL is left whole, for `find-file-at-point`, whose Emacs prompt binds a
+/// file name handler that does the same; elsewhere Emacs would make
+/// `https://host/x` into `/host/x`, which no command wants.
+pub fn typed_file_name(input: &str) -> &str {
+    let scheme = input.bytes().take_while(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'.' | b'-')).count();
+    if scheme > 0 && input.as_bytes()[0].is_ascii_alphabetic() && input[scheme..].starts_with("://") {
+        return input;
+    }
+    start_over(input)
 }
 
 /// A file name as typed in the minibuffer, made absolute: it starts over
@@ -171,6 +191,21 @@ mod tests {
         ] {
             assert_eq!(start_over(name), starts, "{name:?}");
         }
+        // Emacs starts over at a user it knows; E8 knows none, so a name
+        // typed after a directory never lands in the default directory.
+        assert_eq!(start_over("/tmp/~Shared/x"), "/tmp/~Shared/x");
+        assert_eq!(start_over("/a/~../b"), "/a/~../b");
+    }
+
+    #[test]
+    fn a_url_answered_to_a_file_prompt_is_left_whole() {
+        assert_eq!(typed_file_name("https://example.com/a//b"), "https://example.com/a//b");
+        assert_eq!(typed_file_name("file+x.y-z://host/p"), "file+x.y-z://host/p");
+        // Not a scheme: the name starts over as any other.
+        assert_eq!(typed_file_name("~/d/https://example.com/x"), "/example.com/x");
+        assert_eq!(typed_file_name("://x"), "/x");
+        assert_eq!(typed_file_name("1a://x"), "/x");
+        assert_eq!(typed_file_name("~/proj//tmp/x"), "/tmp/x");
     }
 
     #[test]
@@ -208,6 +243,13 @@ mod tests {
             ("/a//b/..", "/", "/a".to_string()),
             ("//a//b", "/", "//a/b".to_string()),
             ("x", "/", "/x".to_string()),
+            // The two slashes are a part `..` takes away like any other.
+            ("//a/../b", "/", "//b".to_string()),
+            ("//a/..", "/", "/".to_string()),
+            ("//..", "/", "/".to_string()),
+            ("//.", "/", "/".to_string()),
+            ("//../a", "/", "/a".to_string()),
+            ("..", "//d/", "/".to_string()),
         ] {
             assert_eq!(expand_file_name_string(name, Path::new(dir)), expanded, "{name:?} in {dir:?}");
         }

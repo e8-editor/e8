@@ -654,7 +654,7 @@ const API: &str = r##"
     mustMatch?: boolean;
     history?: string;
   }
-  /** Read a file name in the minibuffer, with completion, as Emacs's read-file-name; the answer is the name as typed. */
+  /** Read a file name in the minibuffer, with completion, as Emacs's read-file-name. The answer is the name as typed, started over after `//` and at `/~/` as substitute-in-file-name starts it, and not expanded. */
   function readFileName(prompt: string, options?: ReadFileNameOptions): string;
   /** How JSON is read: objects as JavaScript objects ("hash-table", the default), [key, value] lists ("alist") or [":key", value, ...] ("plist"), and what stands for null and false, Symbol.for(":null") and Symbol.for(":false") by default. */
   interface JsonParseOptions {
