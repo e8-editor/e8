@@ -271,7 +271,7 @@ fn packages_type_definitions_are_current() {
     let committed = fs::read_to_string(&path).unwrap_or_default();
     assert!(
         committed == generated,
-        "packages/e8.d.ts is out of date; run UPDATE_TYPES=1 cargo test -p e8-script"
+        "packages/e8.d.ts is out of date; run make types (UPDATE_TYPES=1 cargo test -p e8-script)"
     );
 }
 

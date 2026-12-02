@@ -11,6 +11,8 @@ spikes/*/target/
 .claude/worktrees/
 # Settings and approvals of this machine's own.
 .claude/settings.local.json
+# A session's temporary files: logs, scripts, a reviewer's folder (docs/working.md).
+/scratch/
 
 # Secrets and personal data never belong in this repository.
 .env
