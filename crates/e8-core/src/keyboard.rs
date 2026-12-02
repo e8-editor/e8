@@ -239,10 +239,9 @@ impl Editor {
         result.map(|_| ())
     }
 
-    /// Waits `secs` seconds of real time, running timers as they come due
-    /// and output as processes write it, as Emacs's wait_reading_process_output
-    /// does when it is not reading the keyboard.
-    fn sleep_without_input(&mut self, secs: f64) {
+    /// Waits `secs` seconds on the clock, running timers and process
+    /// output and reading no input, as batch Emacs's `sleep-for` does.
+    pub fn sleep_without_input(&mut self, secs: f64) {
         self.not_awaiting_input(|ed| ed.sleep_without_input_for(secs));
     }
 
@@ -265,6 +264,13 @@ impl Editor {
             }
             std::thread::sleep(wait.max(std::time::Duration::from_micros(100)));
         }
+    }
+
+    /// Whether a wait for input can only pass, as batch Emacs's `sit-for`
+    /// sleeps: no command loop reads keys typed meanwhile, and none are
+    /// typed ahead.
+    pub fn waits_without_input(&self) -> bool {
+        self.command_loop.is_none() && self.keyboard.typeahead.is_empty()
     }
 
     /// Whether code is waiting for a key, which the next key goes to.

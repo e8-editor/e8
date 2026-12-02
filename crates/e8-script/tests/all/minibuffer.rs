@@ -183,6 +183,111 @@ fn icomplete_shows_what_the_input_completes_to() {
 }
 
 #[test]
+fn icomplete_waits_before_completing_a_short_input_over_many_names() {
+    use std::time::Duration;
+    let d = Driven::new(
+        r#"e8.defineCommand({ name: "zqa-one", run: () => {} });
+        e8.defineCommand({ name: "zqb-two", run: () => {} });
+        e8.defineCommand({ name: "pick-many", run: () =>
+          e8.completingRead("Name: ", [...Array(400).keys()].map((i) => `n${String(i).padStart(3, "0")}`)) });
+        // Long enough that no test machine, however loaded, takes it between
+        // two steps: only advancing the clock ends the wait.
+        e8.setVariable("icomplete-compute-delay", 30);"#,
+    );
+    let advance = |secs: u64| {
+        d.with(move |ed| ed.advance_clock(Duration::from_secs(secs)));
+        d.0.settle();
+    };
+    // M-x completes with a function, as Emacs's does: up to two characters
+    // wait icomplete-compute-delay, and a key typed meanwhile skips them.
+    d.press("M-x");
+    d.type_text("zq");
+    assert_eq!(shown_by(&d), "", "z was skipped, and zq waits");
+    advance(20);
+    assert_eq!(shown_by(&d), "");
+    advance(10);
+    assert_eq!(shown_by(&d), "{a-one | b-two}");
+    // Kept completions show at once, as after C-. rotates them.
+    d.press("C-.");
+    assert_eq!(shown_by(&d), "{b-two | a-one}");
+    // A third character does not wait.
+    d.type_text("a");
+    assert_eq!(shown_by(&d), "(-one) [Matched]");
+    // Back to two, it waits again, what was shown staying meanwhile.
+    d.press("DEL");
+    assert_eq!(shown_by(&d), "(-one) [Matched]");
+    advance(30);
+    assert_eq!(shown_by(&d), "{a-one | b-two}");
+    d.press("C-g");
+
+    // C-h f's thousands of names wait too.
+    d.press("C-h f");
+    d.type_text("zq");
+    assert_eq!(shown_by(&d), "");
+    advance(30);
+    assert_ne!(shown_by(&d), "");
+    d.press("C-g");
+
+    // A list waits only from icomplete-delay-completions-threshold names.
+    d.mx("pick-many");
+    d.type_text("n1");
+    assert_eq!(shown_by(&d), "");
+    advance(30);
+    assert!(shown_by(&d).starts_with("{00 | 01 | "), "{}", shown_by(&d));
+    d.press("C-g");
+    d.eval(r#"e8.setVariable("icomplete-delay-completions-threshold", 401);"#);
+    d.mx("pick-many");
+    d.type_text("n1");
+    assert!(shown_by(&d).starts_with("{00 | 01 | "), "{}", shown_by(&d));
+    d.press("C-g");
+    // And not at all with no delay.
+    d.eval(r#"e8.setVariable("icomplete-compute-delay", 0);"#);
+    d.press("M-x");
+    d.type_text("zq");
+    assert_eq!(shown_by(&d), "{a-one | b-two}");
+}
+
+#[test]
+fn a_c_g_while_icomplete_waits_quits_the_minibuffer() {
+    // The wait runs in a hook, and a C-g typed meanwhile is read as a key,
+    // as Emacs's read_char hands it back while inhibit-quit is bound: it
+    // quits the minibuffer, not the hook.
+    let d = Driven::new(r#"e8.setVariable("icomplete-compute-delay", 30);"#);
+    d.press("M-x");
+    d.type_text("f");
+    d.press("C-g");
+    assert_eq!(d.prompt(), None, "C-g left the minibuffer");
+    assert_eq!(d.message().as_deref(), Some("Quit"));
+    // fido waits as the minibuffer opens, in minibuffer-setup-hook.
+    d.mx("fido-mode");
+    d.press("M-x");
+    assert_eq!(d.prompt().as_deref(), Some("M-x "));
+    d.press("C-g");
+    assert_eq!(d.prompt(), None, "C-g left the minibuffer");
+    assert_eq!(d.message().as_deref(), Some("Quit"));
+}
+
+#[test]
+fn icomplete_without_a_command_loop_waits_as_batch_emacs_sleeps() {
+    // No key can come while it waits, so the time passes, as batch Emacs's
+    // sit-for sleeps, and the completions show; keys typed ahead skip it.
+    let (mut ed, s) = setup();
+    s.eval_typescript(
+        &mut ed,
+        "test.ts",
+        r#"e8.defineCommand({ name: "zqa-one", run: () => {} });
+        e8.defineCommand({ name: "zqb-two", run: () => {} });"#
+            .to_string(),
+    )
+    .unwrap();
+    ed.press("M-x").unwrap();
+    let started = std::time::Instant::now();
+    ed.type_text("zq");
+    assert!(started.elapsed() >= std::time::Duration::from_millis(150), "zq waited");
+    assert_eq!(ed.minibuffer_strings().1, "{a-one | b-two}");
+}
+
+#[test]
 fn answers_that_must_match_complete_before_they_finish() {
     let d = driven_pick("{ requireMatch: true }");
     d.press("M-x");
