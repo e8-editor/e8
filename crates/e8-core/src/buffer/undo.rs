@@ -449,29 +449,29 @@ impl Buffer {
             self.undo_groups.len().checked_sub(1)
         };
         let mut index = index.ok_or_else(|| Error::new("No further undo information"))?;
-        // Once, and only for the undo on top, as Emacs's undo-equiv-table
-        // finds it and what it undid, but not an undo a boundary separates.
-        let from_top = index + 1 == self.undo_groups.len();
+        // As Emacs's undo-equiv-table has it. An undo is found there with
+        // where it left off, the change before the one it undid, and
+        // undo-only goes on from there, passing over the undo and what it
+        // undid, and over any undo it finds there in turn. An undo that
+        // undid the oldest change left off at nothing, which the table
+        // holds as t and `undo` passes over only a list: so that undo is
+        // itself undone, a redo, whatever came between. An undo in a
+        // region is not passed over either.
         if std::mem::take(&mut self.undo_no_redo)
-            && from_top
-            && let Some(undid) = match self.undo_groups[index].kind {
-                GroupKind::Undo { undid } => Some(undid),
-                GroupKind::RegionUndo => Some(0),
-                GroupKind::Change => None,
-            }
+            && let GroupKind::Undo { undid } = self.undo_groups[index].kind
+            && let Some(mut left_off) = undid.checked_sub(1)
         {
-            match undid.checked_sub(1) {
-                Some(before) => index = before,
-                None => {
-                    // Nothing before it: only point goes back, to where the
-                    // first change was made, as the list's first entry says.
-                    if let Some(p) = self.undo_groups[undid].point {
-                        self.point = p.min(self.len());
-                    }
-                    self.pending_undo = None;
-                    return Ok(false);
+            loop {
+                // The last undo found left off at nothing, or was one in a
+                // region, which the table holds as a word: none is left.
+                left_off = match self.undo_groups[left_off].kind {
+                    GroupKind::Change => break,
+                    GroupKind::Undo { undid } => undid.checked_sub(1),
+                    GroupKind::RegionUndo => None,
                 }
+                .ok_or_else(|| Error::new("No further undo information"))?;
             }
+            index = left_off;
         }
         if let Err(e) = self.check_writable() {
             // Emacs's primitive-undo goes to the change before it makes it,

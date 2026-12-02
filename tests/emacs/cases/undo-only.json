@@ -1,0 +1,18 @@
+[
+  { "name": "straight-after-an-undo-of-everything", "text": "", "keys": "a SPC b SPC c C-/ M-x", "answers": ["undo-only"] },
+  { "name": "redoes-an-undo-of-everything-after-a-failed-command", "text": "", "keys": "a SPC b SPC c C-/ C-f M-x", "answers": ["undo-only"] },
+  { "name": "redoes-an-undo-of-everything-after-a-motion", "text": "", "keys": "a SPC b SPC c C-/ C-a M-x", "answers": ["undo-only"] },
+  { "name": "redoes-an-undo-of-everything-in-text", "text": "xy", "keys": "a SPC b SPC c C-/ C-f M-x", "answers": ["undo-only"] },
+  { "name": "redoes-after-a-failure-in-text", "text": "xy", "keys": "a SPC b SPC c C-/ C-p M-x", "answers": ["undo-only"] },
+  { "name": "undo-after-a-failure", "text": "xy", "keys": "a SPC b SPC c C-/ C-p C-/" },
+  { "name": "redoes-the-undo-that-reached-the-oldest-change", "text": "xy", "keys": "a C-f b C-/ C-/ C-p M-x", "answers": ["undo-only"] },
+  { "name": "twice-redoes-then-undoes", "text": "xy", "keys": "a SPC b SPC c C-/ C-p M-x M-x", "answers": ["undo-only", "undo-only"] },
+  { "name": "thrice-has-nothing-left", "text": "xy", "keys": "a SPC b SPC c C-/ C-p M-x M-x M-x", "answers": ["undo-only", "undo-only", "undo-only"] },
+  { "name": "passes-over-an-undo-that-left-a-change-before-it", "text": "xy", "keys": "a C-f b C-/ C-p M-x", "answers": ["undo-only"] },
+  { "name": "passes-over-it-after-a-motion", "text": "xy", "keys": "a C-f b C-/ C-a M-x", "answers": ["undo-only"] },
+  { "name": "passes-over-a-run-of-undos-and-a-redo", "text": "xy", "keys": "a C-f b C-f c C-/ C-/ C-a C-/ C-a M-x", "answers": ["undo-only"] },
+  { "name": "passes-over-a-run-of-undos-twice", "text": "xy", "keys": "a C-f b C-f c C-/ C-/ C-a C-/ C-a M-x M-x", "answers": ["undo-only", "undo-only"] },
+  { "name": "with-a-count", "text": "xy", "keys": "a C-f b C-f c C-/ C-a C-u 2 M-x", "answers": ["undo-only"] },
+  { "name": "after-a-new-change", "text": "xy", "keys": "a C-f b C-/ c C-a M-x", "answers": ["undo-only"] },
+  { "name": "after-a-new-change-twice", "text": "xy", "keys": "a C-f b C-/ c C-a M-x M-x", "answers": ["undo-only", "undo-only"] }
+]
