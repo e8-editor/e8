@@ -96,6 +96,12 @@ pub struct MinibufferInfo {
     pub ignore_case: bool,
     /// How many completions are kept for the input as it is.
     pub kept: usize,
+    /// How many names the prompt completes against, where they are a list,
+    /// as `completing-read` is given one; `None` where a function works
+    /// them out, as for files, buffers, commands, variables and faces, and
+    /// for a dynamic collection. Emacs's icomplete waits before completing
+    /// against a function, or a list of at least 400 names.
+    pub table_length: Option<usize>,
     /// The variable the answer goes into, as `minibuffer-history-variable`.
     pub history: String,
 }
@@ -351,6 +357,10 @@ impl Editor {
             initial: p.initial.clone(),
             ignore_case: self.completion_ignore_case(),
             kept: self.kept_completions(),
+            table_length: match (&p.collection, &p.collection_fn) {
+                (Some(names), None) => Some(names.len()),
+                _ => None,
+            },
             history: p.history.clone(),
         })
     }

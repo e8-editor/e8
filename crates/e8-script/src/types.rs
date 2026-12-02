@@ -544,7 +544,9 @@ const API: &str = r##"
   function readChar(prompt: string | undefined, options: { seconds: number }): string | undefined;
   /**
    * Wait `seconds`, as Emacs's sit-for: true if the time passed, false as
-   * soon as a key is typed, which is then read as a command.
+   * soon as a key is typed, which is then read as a command. Where no key
+   * can come meanwhile, in batch mode or an editor with no command loop
+   * and none typed ahead, it sleeps, as batch Emacs's does.
    */
   function sitFor(seconds: number): boolean;
   /** Wait `seconds` before going on, as Emacs's sleep-for. Keys typed meanwhile run their commands. */
@@ -688,6 +690,13 @@ const API: &str = r##"
     ignoreCase: boolean;
     /** How many completions are kept for the input as it is. */
     kept: number;
+    /**
+     * How many names the prompt completes against, where they are a list, as
+     * a completingRead is given one; null where a function works them out,
+     * as for files, buffers, commands, variables and faces, and for a
+     * collectionFunction.
+     */
+    tableLength: number | null;
     /** The variable the answer goes into, as minibuffer-history-variable. */
     history: string;
   }

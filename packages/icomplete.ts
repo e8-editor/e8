@@ -10,8 +10,8 @@
 // Emacs keeps the sorted completions in completion-all-sorted-completions,
 // which the rotating commands change; E8's core keeps them for the open
 // prompt, and these commands change them with cacheAllSortedCompletions.
-// Emacs can wait a moment before working out completions while you type;
-// E8 works them out at once.
+// As Emacs's, it waits icomplete-compute-delay before working them out for
+// a short input over a large table, and does not if another key comes.
 
 e8.defineFace({
   name: "icomplete-first-match",
@@ -63,6 +63,25 @@ e8.defineVariable({
   name: "icomplete-scroll",
   doc: "Whether moving through completions scrolls the list rather than rotating it. fido-vertical-mode turns it on.",
   value: false,
+});
+e8.defineVariable({
+  name: "icomplete-compute-delay",
+  doc:
+    "How long icomplete waits, in seconds, before working out the completions of a short input over many names; " +
+    "a key typed meanwhile skips it. See icomplete-delay-completions-threshold and icomplete-max-delay-chars.",
+  value: 0.15,
+});
+e8.defineVariable({
+  name: "icomplete-delay-completions-threshold",
+  doc:
+    "How many names a list of completions needs for icomplete to wait icomplete-compute-delay first. " +
+    "Completions a function works out, as files, buffers and commands are, always wait.",
+  value: 400,
+});
+e8.defineVariable({
+  name: "icomplete-max-delay-chars",
+  doc: "The longest input for which icomplete waits icomplete-compute-delay before working out completions.",
+  value: 2,
 });
 e8.defineHook(
   "icomplete-minibuffer-setup-hook",
@@ -373,6 +392,25 @@ function exhibit(): void {
   // Back at the input it started with, what was shown stays, as in Emacs.
   if (!on("icomplete-show-matches-on-no-input") && field === initialInput) return;
   const info = e8.minibufferInfo()!;
+  // A short input over many names waits a moment for the next key, which
+  // makes these completions moot, before working them out.
+  const delay = !(
+    width(field) > Number(e8.variable("icomplete-max-delay-chars") ?? 2) ||
+    // Not when the completions are kept, as after C-. rotates them.
+    info.kept > 0 ||
+    (info.tableLength !== null && info.tableLength < Number(e8.variable("icomplete-delay-completions-threshold") ?? 400))
+  );
+  // A C-g typed meanwhile is read as a key, as in Emacs, where the hooks
+  // run with inhibit-quit and read_char hands the C-g back as an event:
+  // it quits the minibuffer rather than this hook.
+  const waited = () =>
+    e8.conditionCase(() => e8.sitFor(Number(e8.variable("icomplete-compute-delay") ?? 0.15)), {
+      quit: () => {
+        e8.unreadKeys("C-g");
+        return false;
+      },
+    });
+  if (delay && !waited()) return;
   const after = completionsDisplay(field, info.requireMatch);
   let before = "";
   const format = e8.variable("icomplete-matches-format");

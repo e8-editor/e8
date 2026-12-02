@@ -1054,6 +1054,17 @@ natives! {
         waiting(|| ed.sleep_for(seconds))
     }
 
+    /// Sleeps `seconds` without reading input, as sit-for does where none
+    /// can come: true if it did, false where keys could come meanwhile,
+    /// with a command loop to read them or keys typed ahead.
+    fn sitForWithoutInput(ed, seconds: f64) -> bool {
+        if !ed.waits_without_input() {
+            return Ok(false);
+        }
+        ed.sleep_without_input(seconds);
+        Ok(true)
+    }
+
     /// Edit recursively, as Emacs's recursive-edit: the editor goes on taking
     /// commands, with [ ] around the modes in the mode line, until C-M-c
     /// (exit-recursive-edit) returns from it, or C-] (abort-recursive-edit)
@@ -1111,6 +1122,7 @@ natives! {
                 .with("initial", info.initial)
                 .with("ignoreCase", info.ignore_case)
                 .with("kept", info.kept)
+                .with("tableLength", info.table_length)
                 .with("history", info.history)
         }))
     }
