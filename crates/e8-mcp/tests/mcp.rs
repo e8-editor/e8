@@ -233,7 +233,7 @@ fn the_binary_serves_standard_input_and_output() {
     assert!(text.contains("point 2 at line 1, column 2"), "{text}");
 }
 
-/// Closing the binary's input right after the editor replies is also where
+/// The binary's input closes just as the editor replies, which is when
 /// macOS sometimes leaves the editor's read asleep though the end of file
 /// has arrived. That happened in about one run in a hundred under load, and
 /// the binary never ended. The editor's side reads again after
