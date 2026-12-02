@@ -188,6 +188,7 @@ mod user_system;
 mod view;
 mod warnings;
 mod which_key;
+mod while_no_input;
 mod windows;
 mod xwidgets;
 mod xml;

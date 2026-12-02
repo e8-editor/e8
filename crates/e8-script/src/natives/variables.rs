@@ -258,6 +258,21 @@ natives! {
         Ok(ed.input_pending_p())
     }
 
+    /// A while-no-input starts, as Emacs binds throw-on-input: a key
+    /// coming makes the next safe point signal throw-on-input.
+    #[safe_point = false]
+    fn throwOnInputBegin(ed) {
+        ed.quit_state().throw_on_input_begin();
+        Ok(())
+    }
+
+    /// A while-no-input ends: whether a key came that its body never
+    /// stopped for. Never a place to quit, so the end always runs.
+    #[safe_point = false]
+    fn throwOnInputEnd(ed) -> bool {
+        Ok(ed.quit_state().throw_on_input_end())
+    }
+
     /// Forget keys waiting to be read, as discard-input.
     pub fn discardInput(ed) {
         ed.discard_input();
@@ -1130,7 +1145,7 @@ natives! {
     fn completionAllSortedCompletions(ed, at_end: Opt<bool>, without_ignored: Opt<bool>) -> Option<Record> {
         let point = if at_end.0 == Some(true) { ed.minibuffer_input().chars().count() } else { ed.minibuffer_input_point() };
         Ok(ed
-            .completion_all_sorted_completions_at(point, without_ignored.0 == Some(true))
+            .completion_all_sorted_completions_at(point, without_ignored.0 == Some(true))?
             .map(|(base, comps, fresh)| Record::new().with("base", base).with("completions", comps).with("fresh", fresh)))
     }
 

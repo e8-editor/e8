@@ -1,0 +1,192 @@
+//! `input-pending-p` and `while-no-input`, as Emacs's: code running while
+//! keys come sees them waiting, and a `while-no-input` ends when one comes,
+//! at its next check, the key then running as a command.
+
+use std::time::Duration;
+
+use crate::driven::Driven;
+use e8_core::Editor;
+use e8_core::Key;
+use e8_script::Scripting;
+
+fn setup() -> (Editor, Scripting) {
+    let mut ed = Editor::new();
+    let s = Scripting::new(&mut ed).unwrap();
+    (ed, s)
+}
+
+fn key(name: &str) -> Key {
+    Key::parse(name).unwrap()
+}
+
+/// Says from another thread, a little later, that a key came, as a front
+/// end does sending one: the editor without a driver never takes it.
+fn key_soon(ed: &Editor) -> std::thread::JoinHandle<()> {
+    let handle = ed.quit_handle();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(150));
+        handle.state().key_sent(false);
+    })
+}
+
+/// Types `<f5>`, running `command`, and `x` while it runs: whether the
+/// command saw `x` come or not, `x` runs after it, inserting itself.
+fn run_and_type_meanwhile(d: &Driven, command: &str) {
+    d.eval(&format!(r#"e8.defineKey("global-map", "<f5>", "{command}");"#));
+    let before = d.text();
+    d.0.key(key("<f5>"));
+    std::thread::sleep(Duration::from_millis(100));
+    d.0.key(key("x"));
+    d.0.settle();
+    let after = d.text();
+    assert_eq!(after.chars().count(), before.chars().count() + 1, "x ran as a command: {after:?}");
+    assert!(after.contains('x'), "{after:?}");
+}
+
+#[test]
+fn a_key_typed_while_code_runs_is_pending() {
+    let d = Driven::new(
+        r#"e8.defineCommand({ name: "await-input", run: () => {
+          let n = 0;
+          while (!e8.inputPendingP()) n++;
+          e8.setDefault("saw-input", true);
+        } });"#,
+    );
+    run_and_type_meanwhile(&d, "await-input");
+    assert_eq!(d.variable("saw-input").as_deref(), Some("true"));
+    assert_eq!(d.eval_expression("e8.inputPendingP() ?? false"), "false", "taken, it no longer waits");
+}
+
+#[test]
+fn keys_typed_ahead_are_pending_but_a_macro_s_are_not() {
+    let (mut ed, s) = setup();
+    s.eval_typescript(
+        &mut ed,
+        "test.ts",
+        r#"e8.defineCommand({ name: "probe", run: () => e8.setDefault("pending", e8.inputPendingP() ?? false) });
+        e8.defineKey("global-map", "<f5>", "probe");"#
+            .to_string(),
+    )
+    .unwrap();
+    ed.press("<f5> a").unwrap();
+    assert_eq!(ed.variable("pending"), Some(e8_core::Value::Bool(true)), "a was typed ahead");
+    ed.press("<f5>").unwrap();
+    assert_eq!(ed.variable("pending"), Some(e8_core::Value::Bool(false)));
+    ed.press("C-x ( <f5> a C-x )").unwrap();
+    ed.press("C-x e").unwrap();
+    assert_eq!(ed.variable("pending"), Some(e8_core::Value::Bool(false)), "a keyboard macro's keys are not input");
+}
+
+#[test]
+fn while_no_input_gives_its_value_or_true_at_once_when_input_waits() {
+    let (mut ed, s) = setup();
+    assert_eq!(s.eval_expression(&mut ed, "e8.whileNoInput(() => 42)").unwrap(), "42");
+    let got = s
+        .eval_expression(&mut ed, r#"(e8.unreadKeys("a"), e8.whileNoInput(() => { e8.setDefault("ran", true); return 1; }))"#)
+        .unwrap();
+    assert_eq!(got, "true");
+    assert_eq!(ed.variable("ran"), None, "the body never ran");
+}
+
+#[test]
+fn while_no_input_ends_when_a_key_comes_and_the_key_runs() {
+    let d = Driven::new(
+        r#"e8.defineCommand({ name: "busy", run: () => {
+          e8.setDefault("busy-result", e8.whileNoInput(() => {
+            try { while (true) {} } finally { e8.setDefault("cleaned", true); }
+          }));
+        } });"#,
+    );
+    run_and_type_meanwhile(&d, "busy");
+    assert_eq!(d.variable("busy-result").as_deref(), Some("true"));
+    assert_eq!(d.variable("cleaned").as_deref(), Some("true"), "its finally ran");
+}
+
+#[test]
+fn a_body_that_never_checks_still_says_input_came() {
+    // As Emacs's while-no-input finds quit-flag still throw-on-input's value.
+    let (mut ed, s) = setup();
+    // Without a command loop sit-for sleeps, reading no input, and the
+    // body returns without calling into the editor again.
+    let typist = key_soon(&ed);
+    let got = s.eval_expression(&mut ed, r#"e8.whileNoInput(() => { e8.sitFor(0.5); return "done"; })"#).unwrap();
+    typist.join().unwrap();
+    assert_eq!(got, "true");
+}
+
+#[test]
+fn error_handlers_inside_do_not_catch_the_end_of_while_no_input() {
+    let (mut ed, s) = setup();
+    let typist = key_soon(&ed);
+    let got = s
+        .eval_expression(&mut ed, r#"e8.whileNoInput(() => e8.conditionCase(() => { while (true) {} }, { error: () => "caught" }))"#)
+        .unwrap();
+    typist.join().unwrap();
+    assert_eq!(got, "true");
+}
+
+#[test]
+fn a_quit_inside_while_no_input_quits_or_is_kept_where_quitting_is_inhibited() {
+    let (mut ed, s) = setup();
+    let handle = ed.quit_handle();
+    let quitter = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(150));
+        handle.request();
+    });
+    let got = s
+        .eval_expression(&mut ed, r#"e8.conditionCase(() => e8.whileNoInput(() => { while (true) {} }), { quit: () => "quit" })"#)
+        .unwrap();
+    quitter.join().unwrap();
+    assert_eq!(got, "\"quit\"");
+
+    // As with-local-quit: where quitting is inhibited, it gives undefined
+    // and leaves quit-flag set for when quitting is allowed again.
+    let handle = ed.quit_handle();
+    let quitter = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(150));
+        handle.request();
+    });
+    let got = s
+        .eval_expression(
+            &mut ed,
+            r#"e8.letBind({ "inhibit-quit": true }, () => {
+              const value = e8.whileNoInput(() => { while (true) {} });
+              const flag = e8.quitFlag();
+              e8.setQuitFlag(false);
+              return [value === undefined, flag];
+            })"#,
+        )
+        .unwrap();
+    quitter.join().unwrap();
+    assert_eq!(got, "[true,true]");
+}
+
+#[test]
+fn icomplete_works_out_completions_only_once_no_key_waits() {
+    // Typed ahead, as fast typing comes, each key but the last finds the
+    // next waiting, so only the last works the completions out.
+    // Whether icomplete showed completions after each key, as a global
+    // post-command-hook sees once icomplete's local one has run.
+    let d = Driven::new(
+        r#"e8.setDefault("seen", []);
+        e8.addHook("post-command-hook", () => {
+          if (e8.minibufferDepth() === 0) return;
+          const shown = e8.overlaysIn(e8.pointMin(), e8.pointMax() + 1).some((o) => {
+            const s = e8.overlayGet(o, "after-string") as any;
+            return s !== undefined && s !== null && String(s.text ?? s) !== "";
+          });
+          e8.setDefault("seen", [...(e8.variable("seen") as string[]), `${e8.minibufferContents()}:${shown ? "shown" : "none"}`]);
+        });
+        e8.defineCommand({ name: "pick-fn", run: () => e8.completingRead("Name: ", () => ["alpha-one", "alpha-two", "beta"]) });"#,
+    );
+    d.mx("pick-fn");
+    assert_eq!(d.prompt().as_deref(), Some("Name: "));
+    d.eval(r#"e8.setDefault("seen", []);"#);
+    d.type_text("alpha");
+    let seen = d.eval_expression(r#"e8.variable("seen")"#);
+    for skipped in ["\"alp:none\"", "\"alph:none\""] {
+        assert!(seen.contains(skipped), "a key was waiting, so nothing was worked out: {seen}");
+    }
+    assert!(seen.contains("\"alpha:shown\""), "{seen}");
+    assert_eq!(d.with(|ed| ed.minibuffer_strings().1), "[-]{one | two}");
+}

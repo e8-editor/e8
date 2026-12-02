@@ -1013,6 +1013,37 @@
     thisCommandKeysVector: () => native.thisCommandKeys(),
     lossageSize: (size) => (size === undefined ? native.lossageSize() : native.lossageSize(size)),
     inputPendingP: () => native.inputPendingP() || undefined,
+    whileNoInput(fn) {
+      // As subr.el's while-no-input: true at once if input waits, true if
+      // a key comes while fn runs, ending it at its next check (a loop's,
+      // or a call into the editor), and fn's value if none does. Inside
+      // with-local-quit: a quit gives undefined where quitting is
+      // inhibited, the quit kept for later, and quits as usual elsewhere.
+      if (native.inputPendingP()) return true;
+      native.throwOnInputBegin();
+      let ended = false;
+      const end = () => {
+        if (ended) return false;
+        ended = true;
+        return native.throwOnInputEnd();
+      };
+      try {
+        const value = e8.letBind({ "inhibit-quit": false }, fn);
+        return end() ? true : value;
+      } catch (e) {
+        end();
+        const conditions = e8.errorConditions(e);
+        if (conditions.includes("throw-on-input")) return true;
+        const inhibit = e8.variable("inhibit-quit");
+        if (conditions.includes("quit") && inhibit !== undefined && inhibit !== null && inhibit !== false) {
+          native.setQuitFlag(true);
+          return undefined;
+        }
+        throw e;
+      } finally {
+        end();
+      }
+    },
     readCharChoice: (prompt, chars) => native.ask("char", String(prompt), [...String(chars)]),
     completingRead: (prompt, collection, options = {}) =>
       native.read(options.kind ?? "string", String(prompt), {

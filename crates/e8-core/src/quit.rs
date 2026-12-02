@@ -29,6 +29,16 @@ pub struct QuitState {
     /// How many quits have stopped code, so a `C-g` waiting its turn as a
     /// key can tell whether it already stopped a command.
     taken: AtomicU32,
+    /// How many keys a front end has sent that the editor has not yet
+    /// taken, so code can tell input is waiting while it runs, as Emacs's
+    /// `input-pending-p` looks at the keyboard buffer.
+    keys_waiting: AtomicU32,
+    /// How many `while-no-input`s are running, as Emacs binds
+    /// `throw-on-input`: while one is, a key that comes ends it.
+    throw_on_input: AtomicU32,
+    /// Whether a key came while a `while-no-input` ran, as Emacs sets
+    /// `quit-flag` to `throw-on-input`'s value: the next check throws.
+    input_came: AtomicBool,
 }
 
 impl QuitState {
@@ -38,14 +48,72 @@ impl QuitState {
     }
 
     /// Signals `quit` if the flag is set and `inhibit-quit` is not,
-    /// clearing the flag, as Emacs's `maybe_quit`.
+    /// clearing the flag, as Emacs's `maybe_quit`. Inside a
+    /// `while-no-input` that a key has come during, it signals
+    /// `throw-on-input` instead, which only `while-no-input` catches, as
+    /// Emacs's `process_quit_flag` throws to `throw-on-input`'s tag.
     pub fn check(&self) -> Result<()> {
-        if self.flag.load(Ordering::Relaxed) && !self.inhibit.load(Ordering::Relaxed) {
+        if self.inhibit.load(Ordering::Relaxed) {
+            return Ok(());
+        }
+        if self.flag.load(Ordering::Relaxed) {
             self.clear();
             self.taken.fetch_add(1, Ordering::Relaxed);
             return Err(quit_error());
         }
+        if self.input_came.load(Ordering::Relaxed) && self.throw_on_input.load(Ordering::Relaxed) > 0 {
+            self.input_came.store(false, Ordering::Relaxed);
+            return Err(throw_on_input_error());
+        }
         Ok(())
+    }
+
+    /// Signals `throw-on-input` if a key came inside a `while-no-input`,
+    /// leaving the flag for the next [`QuitState::check`] in case a caller
+    /// drops the error, and leaving a quit for the next check too: for work
+    /// done in steps, as completion is, where a quit could be lost.
+    pub fn check_input(&self) -> Result<()> {
+        if !self.inhibit.load(Ordering::Relaxed)
+            && self.input_came.load(Ordering::Relaxed)
+            && self.throw_on_input.load(Ordering::Relaxed) > 0
+        {
+            return Err(throw_on_input_error());
+        }
+        Ok(())
+    }
+
+    /// A front end sent a key: input is waiting, and a `while-no-input`
+    /// running ends at its next check. `C-g` is counted as waiting but
+    /// quits rather than throws, as Emacs's quit character sets `quit-flag`
+    /// to t, whatever `throw-on-input` is.
+    pub fn key_sent(&self, quit: bool) {
+        self.keys_waiting.fetch_add(1, Ordering::SeqCst);
+        if !quit && self.throw_on_input.load(Ordering::SeqCst) > 0 {
+            self.input_came.store(true, Ordering::SeqCst);
+        }
+    }
+
+    /// The editor took a key a front end sent.
+    pub fn key_taken(&self) {
+        let _ = self.keys_waiting.try_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1));
+    }
+
+    /// Whether a front end has sent keys the editor has not taken yet.
+    pub fn keys_waiting(&self) -> bool {
+        self.keys_waiting.load(Ordering::SeqCst) > 0
+    }
+
+    /// A `while-no-input` starts, as Emacs binds `throw-on-input`.
+    pub fn throw_on_input_begin(&self) {
+        self.throw_on_input.fetch_add(1, Ordering::SeqCst);
+    }
+
+    /// A `while-no-input` ends: whether a key came that its body never
+    /// checked for, so it ran to the end anyway, as Emacs's
+    /// `while-no-input` finds `quit-flag` still `throw-on-input`'s value.
+    pub fn throw_on_input_end(&self) -> bool {
+        let _ = self.throw_on_input.try_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1));
+        self.input_came.swap(false, Ordering::SeqCst)
     }
 
     /// Answers the flag without quitting, as code setting `quit-flag` to
@@ -110,6 +178,13 @@ pub fn quit_error() -> Error {
     Error::signal("quit", "Quit", Vec::new())
 }
 
+/// What ends a `while-no-input` when a key comes, as Emacs's
+/// `process_quit_flag` throws to `throw-on-input`'s tag: a condition no
+/// handler for `error` or `quit` catches.
+pub fn throw_on_input_error() -> Error {
+    Error::signal("throw-on-input", "Input came", Vec::new())
+}
+
 impl Editor {
     /// A handle another thread can use to make this editor quit.
     pub fn quit_handle(&self) -> QuitHandle {
@@ -135,5 +210,52 @@ impl Editor {
             return Err(crate::fileio::exiting());
         }
         self.quitting.check()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_key_ends_a_while_no_input_at_the_next_check_and_only_inside_one() {
+        let state = QuitState::default();
+        state.key_sent(false);
+        assert!(state.keys_waiting());
+        assert!(state.check().is_ok(), "no while-no-input runs");
+        state.key_taken();
+        assert!(!state.keys_waiting());
+
+        state.throw_on_input_begin();
+        state.key_sent(false);
+        assert!(state.check_input().unwrap_err().is("throw-on-input"));
+        assert!(state.check_input().is_err(), "check_input leaves the flag for the next check");
+        assert!(state.check().unwrap_err().is("throw-on-input"));
+        assert!(state.check().is_ok(), "thrown once");
+        assert!(!state.throw_on_input_end(), "the body was stopped");
+
+        // A key the body never checked for still counts.
+        state.throw_on_input_begin();
+        state.key_sent(false);
+        assert!(state.throw_on_input_end());
+        assert!(state.check().is_ok());
+    }
+
+    #[test]
+    fn c_g_quits_rather_than_throws_and_inhibit_quit_holds_both() {
+        let state = QuitState::default();
+        state.throw_on_input_begin();
+        state.key_sent(true);
+        assert!(state.check().is_ok(), "C-g alone sets no throw");
+        state.set_inhibit(true);
+        state.key_sent(false);
+        assert!(state.check().is_ok(), "inhibit-quit holds it");
+        state.set_inhibit(false);
+        assert!(state.check().unwrap_err().is("throw-on-input"));
+        let handle = QuitHandle::new(std::sync::Arc::new(QuitState::default()));
+        handle.state().throw_on_input_begin();
+        handle.state().key_sent(false);
+        handle.request();
+        assert!(handle.state().check().unwrap_err().is("quit"), "a quit comes first");
     }
 }

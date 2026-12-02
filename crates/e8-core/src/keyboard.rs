@@ -429,9 +429,15 @@ impl Editor {
     }
 
     /// Whether keys are waiting to be read, as Emacs's `input-pending-p`:
-    /// keys a command gave back with `unread-command-events`.
+    /// keys a command gave back with `unread-command-events`, keys typed
+    /// ahead, as `press` types them, and keys a front end has sent that
+    /// the editor has not yet taken. A keyboard macro's keys are not
+    /// input, as in Emacs, which reads them from the macro rather than
+    /// the keyboard.
     pub fn input_pending_p(&self) -> bool {
         !self.keyboard.unread_keys.is_empty()
+            || (!self.executing_kbd_macro() && !self.keyboard.typeahead.is_empty())
+            || self.quit_state().keys_waiting()
     }
 
     /// Forgets keys waiting to be read, as `discard-input`.

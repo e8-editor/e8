@@ -394,26 +394,39 @@ function exhibit(): void {
     info.kept > 0 ||
     (info.tableLength !== null && info.tableLength < Number(e8.variable("icomplete-delay-completions-threshold") ?? 400))
   );
-  // A C-g typed meanwhile is read as a key, as in Emacs, where the hooks
-  // run with inhibit-quit and read_char hands the C-g back as an event:
-  // it quits the minibuffer rather than this hook.
-  const waited = () =>
-    e8.conditionCase(() => e8.sitFor(Number(e8.variable("icomplete-compute-delay") ?? 0.15)), {
-      quit: () => {
-        e8.unreadKeys("C-g");
-        return false;
-      },
-    });
-  if (delay && !waited()) return;
-  const after = completionsDisplay(field, info.requireMatch);
-  let before = "";
-  const format = e8.variable("icomplete-matches-format");
-  if (on("icomplete-scroll") && typeof format === "string") {
-    const past = scrolledPast.length;
-    const kept = e8.minibufferInfo()?.kept ?? 0;
-    before = format.replace("%s", String(past + 1)).replace("%s", String(past + kept));
-  }
-  showOverlays(before === "" ? "" : e8.propertize(before, { face: "shadow" }), faced(after, true));
+  if (delay && quitAsKey(() => e8.sitFor(Number(e8.variable("icomplete-compute-delay") ?? 0.15))) !== true) return;
+  // Worked out inside while-no-input, as icomplete-exhibit does: a key
+  // that comes meanwhile drops them, and what was shown stays until that
+  // key's command shows its own.
+  const shown = quitAsKey(() =>
+    e8.whileNoInput(() => {
+      const after = completionsDisplay(field, info.requireMatch);
+      let before = "";
+      const format = e8.variable("icomplete-matches-format");
+      if (on("icomplete-scroll") && typeof format === "string") {
+        const past = scrolledPast.length;
+        const kept = e8.minibufferInfo()?.kept ?? 0;
+        before = format.replace("%s", String(past + 1)).replace("%s", String(past + kept));
+      }
+      return { before, after };
+    }),
+  );
+  if (shown === undefined || shown === true) return;
+  showOverlays(shown.before === "" ? "" : e8.propertize(shown.before, { face: "shadow" }), faced(shown.after, true));
+}
+
+/**
+ * Runs `fn`, a C-g meanwhile read as a key, as in Emacs, where the hooks
+ * run with inhibit-quit and read_char hands the C-g back as an event: it
+ * quits the minibuffer rather than this hook. Undefined if it did.
+ */
+function quitAsKey<T>(fn: () => T): T | undefined {
+  return e8.conditionCase(fn, {
+    quit: () => {
+      e8.unreadKeys("C-g");
+      return undefined;
+    },
+  });
 }
 
 e8.defineKeymap("icomplete-minibuffer-map");
