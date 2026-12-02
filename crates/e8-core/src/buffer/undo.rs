@@ -463,13 +463,19 @@ impl Buffer {
         {
             loop {
                 // The last undo found left off at nothing, or was one in a
-                // region, which the table holds as a word: none is left.
-                left_off = match self.undo_groups[left_off].kind {
+                // region, which the table holds as a word: none is left,
+                // for this undo or for one that follows it, as Emacs sets
+                // pending-undo-list to t before it fails.
+                let next = match self.undo_groups[left_off].kind {
                     GroupKind::Change => break,
                     GroupKind::Undo { undid } => undid.checked_sub(1),
                     GroupKind::RegionUndo => None,
-                }
-                .ok_or_else(|| Error::new("No further undo information"))?;
+                };
+                let Some(next) = next else {
+                    self.pending_undo = None;
+                    return Err(Error::new("No further undo information"));
+                };
+                left_off = next;
             }
             index = left_off;
         }

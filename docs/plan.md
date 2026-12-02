@@ -164,7 +164,6 @@ Matching by name has a few rules a new function must fit to be counted: camelCas
 
 - **CCL**, the five platform primitives: they need a port of ccl.el's compiler as well as an interpreter, and nothing in the corpus calls them.
 - **The Lisp language's primitives**: TypeScript stands in for most, and demand.md leaves them out of its ranking, so which of the 273 missing ones matter has not been measured. A resumed effort would start by counting them as the editor's were.
-- **Two `undo-only` oracle gaps** in `tests/emacs/known-gaps.txt`, left deliberately: they depend on Emacs's `undo-equiv-table` losing track after a failed command, and on position entries in its undo list.
 - **What differs from Emacs**, the entries marked "not yet" in [differences.md](differences.md), about 120; ADRs 0069 to 0105 each name what they left out.
 - **What packages still need is Lisp, not C**: with every primitive there, the next step towards running what people use is porting packages (ADR 0059's repositories), led by the most used ones demand.md lists as needing nothing missing.
 
