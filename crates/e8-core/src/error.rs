@@ -82,7 +82,8 @@ pub fn define_error(symbol: &str, parent: &str) {
 /// The conditions an error symbol belongs to, itself first, as its
 /// `error-conditions` property lists them. `quit` is not an `error`, nor
 /// is `kill-emacs`, which unwinds code when batch E8 exits in the middle
-/// of it.
+/// of it, nor `throw-on-input`, which ends a `while-no-input` when a key
+/// comes.
 pub fn error_conditions(symbol: &str) -> Vec<String> {
     let mut out = vec![symbol.to_string()];
     let mut current = symbol.to_string();
@@ -100,7 +101,7 @@ pub fn error_conditions(symbol: &str) -> Vec<String> {
             _ => break,
         }
     }
-    if symbol != "quit" && symbol != "kill-emacs" && !out.iter().any(|c| c == "quit" || c == "error") {
+    if symbol != "quit" && symbol != "kill-emacs" && symbol != "throw-on-input" && !out.iter().any(|c| c == "quit" || c == "error") {
         out.push("error".to_string());
     }
     out
@@ -172,6 +173,7 @@ mod tests {
         assert_eq!(error_conditions("file-missing"), ["file-missing", "file-error", "error"]);
         assert_eq!(error_conditions("quit"), ["quit"]);
         assert_eq!(error_conditions("minibuffer-quit"), ["minibuffer-quit", "quit"]);
+        assert_eq!(error_conditions("throw-on-input"), ["throw-on-input"]);
         define_error("my-error", "file-error");
         assert!(Error::signal("my-error", "x", Vec::new()).is("file-error"));
         assert!(Error::new("x").is("error"));

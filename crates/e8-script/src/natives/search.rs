@@ -23,6 +23,8 @@ natives! {
     }
 
     /// Read these keys next, after the running command, as if typed again (Emacs's unread-command-events).
+    /// Never a place to quit, so a key read and put back, as sit-for does, is never lost.
+    #[safe_point = false]
     pub fn unreadKeys(ed, keys: String) {
         let keys = e8_core::Key::parse_seq(&keys)
             .ok_or_else(|| e8_core::Error::new(format!("Invalid key sequence: {keys}")))?;

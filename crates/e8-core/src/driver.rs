@@ -198,8 +198,14 @@ impl Driver {
         crate::mouse::left(&self.pointer, frame);
     }
 
-    /// Sends input to the editor's thread.
+    /// Sends input to the editor's thread. A key is counted as waiting
+    /// until the editor takes it.
     pub fn send(&self, input: Input) {
+        match input {
+            Input::Key(_) => self.quit.state().key_sent(false),
+            Input::Quit(_) => self.quit.state().key_sent(true),
+            _ => {}
+        }
         self.sent.fetch_add(1, Ordering::SeqCst);
         let _ = self.input.send(input);
     }
@@ -235,7 +241,9 @@ impl Driver {
     }
 
     /// Sends a typed key. `C-g` also asks the editor to quit, so it stops
-    /// a command that is running, as Emacs's quit character does.
+    /// a command that is running, as Emacs's quit character does. Code
+    /// running meanwhile sees the key waiting, with `input-pending-p`, and
+    /// a `while-no-input` it is in ends.
     pub fn key(&self, key: Key) {
         if key.ctrl && !key.meta && key.code == KeyCode::Char('g') {
             let taken = self.quit.request();
@@ -388,6 +396,10 @@ impl<D: FnMut(&mut Editor) -> Vec<FrameDescription>> CommandLoop<D> {
 
     /// Handles one input; false when the front end is closing.
     fn handle(&self, ed: &mut Editor, input: Input) -> bool {
+        // A key is no longer waiting once taken, before its command runs.
+        if matches!(input, Input::Key(_) | Input::Quit(_)) {
+            ed.quit_state().key_taken();
+        }
         match input {
             Input::Key(key) => guarded(ed, |ed| ed.handle_key(key)),
             // Taken by a command it stopped, or still waiting to be read.

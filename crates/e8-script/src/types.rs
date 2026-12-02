@@ -602,8 +602,18 @@ const API: &str = r##"
   function thisCommandKeysVector(): string[];
   /** How many keys recentKeys keeps, 300 to begin with, setting it to `size` if given, as lossage-size. */
   function lossageSize(size?: number): number;
-  /** Whether keys are waiting to be read, as input-pending-p: keys given back with unreadKeys. */
+  /** Whether keys are waiting to be read, as input-pending-p: keys given back with unreadKeys, keys typed ahead, and keys typed that the editor has not yet taken; not a keyboard macro's. */
   function inputPendingP(): true | undefined;
+  /**
+   * Run `fn` only while no input comes, as while-no-input: true at once if
+   * input is waiting, true if a key comes while `fn` runs, which ends it at
+   * its next check (in a loop, or a call into the editor), and `fn`'s value
+   * otherwise, true too if `fn` caught that end itself. `fn` runs with
+   * quitting allowed, as with-local-quit: C-g gives undefined where
+   * inhibit-quit is set, and quits as usual elsewhere. `fn` is synchronous:
+   * a promise it gives is not waited for, as nothing of it runs inside.
+   */
+  function whileNoInput<T>(fn: () => T): T | true | undefined;
 
   interface CompletingReadOptions {
     /** Whether the answer must be one of the completions. */

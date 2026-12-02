@@ -672,13 +672,16 @@ impl Outermost {
     }
 
     /// After the script: one stopped where no `finally` ran has what it
-    /// bound restored, as Emacs's emergency escape unwinds to top level.
+    /// bound restored, as Emacs's emergency escape unwinds to top level,
+    /// and its `while-no-input`s ended, as none of them ended itself.
     fn unwind_if_stopped(&self) {
         if STOPPED.get()
             && let Some(ptr) = EDITOR.get()
         {
             // SAFETY: as in `editor_call`; the script has stopped.
-            unsafe { &mut *ptr.as_ptr() }.unbind_to(self.depth);
+            let ed = unsafe { &mut *ptr.as_ptr() };
+            ed.unbind_to(self.depth);
+            ed.quit_state().throw_on_input_reset();
         }
     }
 }

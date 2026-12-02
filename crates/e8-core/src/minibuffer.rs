@@ -664,7 +664,12 @@ impl Editor {
     /// in the table's order: a collection's, or a directory's as the system
     /// lists it.
     pub fn completion_all_sorted_completions(&mut self) -> Option<(String, Vec<String>)> {
-        self.completion_all_sorted_completions_at(self.minibuffer_input_point(), false).map(|(base, comps, _)| (base, comps))
+        // Only a while-no-input stops it partway, which leaves its flag for
+        // the next check to throw, so nothing is lost dropping the error.
+        self.completion_all_sorted_completions_at(self.minibuffer_input_point(), false)
+            .ok()
+            .flatten()
+            .map(|(base, comps, _)| (base, comps))
     }
 
     /// As [`Editor::completion_all_sorted_completions`], as if point were
@@ -673,23 +678,29 @@ impl Editor {
     /// `without_ignored`, fresh ones leave out `../` and names ending in one
     /// of `completion-ignored-extensions`, as icomplete's predicate does for
     /// a file name, before they are sorted.
-    pub fn completion_all_sorted_completions_at(&mut self, point: usize, without_ignored: bool) -> Option<(String, Vec<String>, bool)> {
+    ///
+    /// A key that comes inside a `while-no-input` stops it between steps,
+    /// the listing, the matching and the sorting, as Emacs's checks for
+    /// input do in the Lisp that works them out.
+    pub fn completion_all_sorted_completions_at(&mut self, point: usize, without_ignored: bool) -> Result<Option<(String, Vec<String>, bool)>> {
         let input = self.minibuffer_input();
-        let prompt = self.prompt.as_ref()?;
+        let Some(prompt) = self.prompt.as_ref() else { return Ok(None) };
         if !prompt.completing() {
-            return None;
+            return Ok(None);
         }
         // As in Emacs, where the kept list is a variable, none kept is no list.
         if let Some((cached, base, comps)) = &prompt.sorted
             && *cached == input
             && !comps.is_empty()
         {
-            return Some((base.clone(), comps.clone(), false));
+            return Ok(Some((base.clone(), comps.clone(), false)));
         }
         let field = self.completion_table(prompt, &input, point);
+        self.quitting.check_input()?;
         let (base, name) = (field.base.clone(), format!("{}{}", field.before, field.after));
         let fold = self.completion_ignore_case();
         let (style, mut found) = completion::all_completions(&self.completion_styles(), &field.before, &field.after, &field.names, fold);
+        self.quitting.check_input()?;
         if without_ignored {
             let ignored = self.string_list("completion-ignored-extensions");
             found.retain(|c| c != "../" && !completion::ends_with_any(c, &ignored));
@@ -716,7 +727,7 @@ impl Editor {
         }
         let prompt = self.prompt.as_mut().expect("checked above");
         prompt.sorted = Some((input, base.clone(), comps.clone()));
-        Some((base, comps, true))
+        Ok(Some((base, comps, true)))
     }
 
     /// Replaces the kept completions, in a new order or with some left out,
