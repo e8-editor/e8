@@ -551,3 +551,38 @@ fn live_claude_code_uses_e8s_tools_and_asks_before_saving() {
     assert_eq!(std::fs::read_to_string(&notes).unwrap(), "hello\nworld\n");
     assert!(asked.iter().any(|q| q.contains("write") && q.contains("notes.txt")), "E8 asked before saving: {asked:?}");
 }
+
+#[test]
+fn keys_the_user_types_while_a_clients_tool_sleeps_are_the_users_still() {
+    // They are kept until the tool's command has ended, apart from the
+    // keys a tool types ahead, which are discarded when the tool is done.
+    use e8_core::driver::{Driver, Input};
+    let d = Driver::spawn(|ed| Box::new(Scripting::new(ed).unwrap()) as Box<dyn std::any::Any>, |_| Vec::new(), || {});
+    let (tx, rx) = std::sync::mpsc::channel();
+    d.send(Input::Run(Box::new(move |ed, keep| {
+        let s = keep.downcast_ref::<Scripting>().unwrap();
+        let source = r#"e8.defineCommand({ name: "test-sleep", run: () => { e8.insert("["); e8.sleepFor(60); e8.insert("]"); } });"#;
+        let _ = tx.send(s.eval_typescript(ed, "test.ts", source.to_string()).map_err(|e| e.to_string()));
+    })));
+    rx.recv().unwrap().unwrap();
+    let (tx, rx) = std::sync::mpsc::channel();
+    d.send(Input::Run(Box::new(move |ed, keep| {
+        let s = keep.downcast_ref::<Scripting>().unwrap();
+        let mut client = e8_mcp::Client::default();
+        let message = json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": { "name": "call_command", "arguments": { "name": "test-sleep" } } });
+        let _ = tx.send(e8_mcp::handle_client_message(ed, Some(s), &message.to_string(), &mut client));
+    })));
+    d.settle();
+    let text = |d: &Driver| d.with(|ed| ed.window_buffer().slice(0..ed.window_buffer().len()));
+    assert_eq!(text(&d), "[");
+    d.key(e8_core::Key::parse("x").unwrap());
+    d.key(e8_core::Key::parse("y").unwrap());
+    d.settle();
+    assert_eq!(text(&d), "[", "the keys wait for the tool's command");
+    d.with(|ed| ed.advance_clock(std::time::Duration::from_secs(60)));
+    d.settle();
+    let reply: Value = serde_json::from_str(&rx.recv().unwrap().unwrap()).unwrap();
+    let said = reply["result"]["content"][0]["text"].as_str().unwrap_or_default().to_string();
+    assert!(!said.contains("were not used"), "{said}");
+    assert_eq!(text(&d), "[]xy", "and run once it has ended");
+}

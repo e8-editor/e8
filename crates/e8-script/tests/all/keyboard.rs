@@ -176,77 +176,141 @@ fn read_event_gives_up_after_its_seconds_and_sit_for_stops_for_a_key() {
     assert_eq!(d.text(), "a|nil|true|false|xslept|");
 }
 
+/// Commands that sleep, for the tests of keys typed meanwhile. The times
+/// are long, as the tests move the clock themselves: none passes by itself.
+const SLEEPERS: &str = r#"
+e8.bindKey("C-c z", e8.defineCommand({ name: "test-sleep-between", run: () => {
+  e8.insert("[");
+  e8.runWithTimer(30, undefined, () => e8.insert(e8.inputPendingP() ? "p" : "-"));
+  e8.sleepFor(60);
+  e8.insert("]");
+} }));
+e8.defineCommand({ name: "test-prompted", params: [{ name: "s", kind: "string", prompt: "S: " }], run: (s) => { e8.insert(`<${s}>`); } });
+e8.bindKey("C-c i", e8.defineCommand({ name: "test-sleep-and-ask", run: () => {
+  e8.insert("(");
+  e8.runWithTimer(30, undefined, () => { e8.callInteractively("test-prompted"); });
+  e8.sleepFor(60);
+  e8.insert(")");
+} }));
+e8.bindKey("C-c d", e8.defineCommand({ name: "test-sleep-and-discard", run: () => { e8.insert("{"); e8.sleepFor(60); e8.discardInput(); e8.insert("}"); } }));
+e8.bindKey("C-c p", e8.defineCommand({ name: "test-sleep-then-look", run: () => {
+  e8.sleepFor(60);
+  e8.insert(e8.inputPendingP() ? "p" : "-");
+  e8.insert(e8.whileNoInput(() => 7) === true ? "w" : "n");
+} }));
+"#;
+
+/// A key as a front end sends it: input of its own, and C-g a quit.
+fn front_end_key(d: &Driven, name: &str) {
+    d.0.key(e8_core::Key::parse(name).unwrap());
+    d.0.settle();
+}
+
+/// Moves the clock on. Not through `with`, which a timer that waits, as
+/// for a prompt's answer, would keep from returning.
+fn advance_seconds(d: &Driven, seconds: u64) {
+    d.0.run(move |ed| ed.advance_clock(std::time::Duration::from_secs(seconds)));
+    d.0.settle();
+}
+
 #[test]
 fn keys_typed_while_a_command_sleeps_wait_for_it_to_end() {
     // As Emacs: sleep-for reads no keys, so they stay in the keyboard
     // buffer, where input-pending-p sees them, until the command ends.
-    use std::time::Duration;
     let d = driven();
-    d.eval(
-        r#"
-        e8.bindKey("C-c z", e8.defineCommand({
-          name: "test-sleep-between",
-          run: () => {
-            e8.insert("[");
-            e8.runWithTimer(0.5, undefined, () => e8.insert(e8.inputPendingP() ? "p" : "-"));
-            e8.sleepFor(1);
-            e8.insert("]");
-          },
-        }));
-        "#,
-    );
-    let advance = |millis: u64| {
-        d.with(move |ed| ed.advance_clock(Duration::from_millis(millis)));
-        d.0.settle();
-    };
+    d.eval(SLEEPERS);
     d.press("C-c z");
     assert_eq!(d.text(), "[");
-    d.press("x");
+    front_end_key(&d, "x");
     d.press("y");
-    assert_eq!(d.text(), "[", "the keys wait");
+    assert_eq!(d.text(), "[", "the keys wait, however they come");
     // A timer runs while the command sleeps, and sees input pending.
-    advance(500);
+    advance_seconds(&d, 30);
     assert_eq!(d.text(), "[p");
-    advance(500);
+    advance_seconds(&d, 30);
     assert_eq!(d.text(), "[p]xy", "and run in order once it has ended");
 
     // With none typed, nothing is pending.
     d.press("C-c z");
-    advance(500);
-    advance(500);
+    advance_seconds(&d, 30);
+    advance_seconds(&d, 30);
     assert_eq!(d.text(), "[p]xy[-]");
+}
 
-    // C-g quits the sleep, and the keys typed before it go with the
-    // command, as Emacs discards input when a command fails.
+#[test]
+fn c_g_quits_a_sleep_and_takes_the_keys_kept_with_it() {
+    // As Emacs discards its input when a command fails.
+    let d = driven();
+    d.eval(SLEEPERS);
     d.press("C-c z");
-    d.press("x");
-    d.press("C-g");
-    assert_eq!(d.text(), "[p]xy[-][");
+    front_end_key(&d, "x");
+    front_end_key(&d, "C-g");
+    assert_eq!(d.text(), "[");
     assert_eq!(d.message().as_deref(), Some("Quit"));
     // The command's timer is not the command's to take with it: it runs,
     // with nothing pending. Neither the rest of the command nor the key does.
-    advance(1000);
-    assert_eq!(d.text(), "[p]xy[-][-");
+    advance_seconds(&d, 60);
+    assert_eq!(d.text(), "[-");
     d.press("z");
-    assert_eq!(d.text(), "[p]xy[-][-z", "and keys run as usual again");
+    assert_eq!(d.text(), "[-z", "and keys run as usual again");
 
-    // From a front end, a key is input of its own, and C-g a quit.
-    let key = |name: &str| {
-        d.0.key(e8_core::Key::parse(name).unwrap());
-        d.0.settle();
-    };
+    // Pressed together, what follows the C-g was typed after the quit.
     d.press("C-c z");
-    key("a");
-    key("b");
-    assert_eq!(d.text(), "[p]xy[-][-z[", "the keys wait");
-    advance(500);
-    advance(500);
-    assert_eq!(d.text(), "[p]xy[-][-z[p]ab");
-    d.press("C-c z");
-    key("a");
-    key("C-g");
-    advance(1000);
-    assert_eq!(d.text(), "[p]xy[-][-z[p]ab[-");
+    d.press("a C-g b");
+    assert_eq!(d.text(), "[-z[b");
+}
+
+#[test]
+fn a_prompt_opened_while_a_command_sleeps_reads_its_keys() {
+    // The prompt is a wait of its own, which reads keys, inside the
+    // sleep's, which does not.
+    let d = driven();
+    d.eval(SLEEPERS);
+    d.press("C-c i");
+    front_end_key(&d, "h");
+    assert_eq!(d.text(), "(", "kept, as nothing reads keys yet");
+    advance_seconds(&d, 30);
+    assert_eq!(d.prompt().as_deref(), Some("S: "));
+    assert_eq!(d.minibuffer_input(), "h", "the key kept is the first the prompt reads");
+    front_end_key(&d, "i");
+    front_end_key(&d, "RET");
+    assert_eq!(d.prompt(), None);
+    assert_eq!(d.text(), "(<hi>");
+    // The sleep goes on, keeping keys again.
+    front_end_key(&d, "j");
+    assert_eq!(d.text(), "(<hi>");
+    advance_seconds(&d, 30);
+    assert_eq!(d.text(), "(<hi>)j");
+}
+
+#[test]
+fn discard_input_forgets_the_keys_kept_while_a_command_slept() {
+    // The Lisp manual's own example for discard-input.
+    let d = driven();
+    d.eval(SLEEPERS);
+    d.press("C-c d");
+    front_end_key(&d, "x");
+    advance_seconds(&d, 60);
+    assert_eq!(d.text(), "{}");
+}
+
+#[test]
+fn a_key_typed_while_a_keyboard_macro_sleeps_runs_after_the_macro() {
+    // It is input, where the macro's own keys are not: pending while the
+    // macro runs, and read once the macro's keys have been.
+    let d = driven();
+    d.eval(SLEEPERS);
+    d.press("C-x (");
+    d.press("C-c p");
+    advance_seconds(&d, 60);
+    d.press("C-x )");
+    assert_eq!(d.text(), "-n");
+    d.press("C-u 2 C-x e");
+    front_end_key(&d, "x");
+    advance_seconds(&d, 60);
+    assert_eq!(d.text(), "-npw", "pending in the first run, and not yet run");
+    advance_seconds(&d, 60);
+    assert_eq!(d.text(), "-npwpwx");
 }
 
 #[test]

@@ -449,6 +449,12 @@ impl<D: FnMut(&mut Editor) -> Vec<FrameDescription>> NestedLoop for CommandLoop<
                 guarded(ed, |ed| ed.handle_key(key));
                 continue;
             }
+            // Then the keys kept while a command slept, which came before
+            // any still on their way.
+            if let Some(key) = ed.next_kept_key() {
+                guarded(ed, |ed| ed.handle_key(key));
+                continue;
+            }
             let input = match self.rx.try_recv() {
                 Ok(input) => {
                     self.idle.set(|s| s.0 += counted(&input));
