@@ -3,7 +3,11 @@
 #   make app                  E8.app, optimised, on V8 (the default engine)
 #   make app ENGINE=quickjs   on QuickJS: a smaller app, about 41 MB against 97
 #   make check                every test and clippy, on V8 and on QuickJS
-#   make tidy                 delete old test programs and caches the build
+#   make check-report         the same, each step run whatever the others
+#                             gave and its exit status printed, to read later
+#   make types                packages/e8.d.ts made again, and the packages
+#                             type-checked against it
+#   make tidy                delete old test programs and caches the build
 #                             leaves, and what killed tests left in $TMPDIR/e8-tests-UID
 #
 # make app builds target/E8.app; open it, or copy it to /Applications.
@@ -36,7 +40,7 @@ endif
 QUICKJS := CARGO_TARGET_DIR=target/quickjs
 QUICKJS_FEATURES := --no-default-features --features quickjs,e8-gui/xwidgets
 
-.PHONY: app clean-app check tidy
+.PHONY: app clean-app check check-report types tidy
 
 app:
 	cargo build --release -p e8-gui -p e8-mcp $(FEATURES)
@@ -53,9 +57,16 @@ app:
 clean-app:
 	rm -rf $(APP)
 
+# The test that packages/e8.d.ts is what the code generates. It is make
+# check's first step: declarations left stale by a new command, variable,
+# hook or a changed doc string were its commonest failure, and found only
+# when the whole V8 run had ended.
+TYPES_TEST := cargo nextest run -p e8-script --test all -E 'test(packages_type_definitions_are_current)'
+
 # Before a push that touches the script engine, the natives or the
 # packages: the tests must pass on both engines (ADR 0054).
 check: tidy
+	$(TYPES_TEST)
 	cargo nextest run --workspace
 	cargo clippy --all-targets
 	$(QUICKJS) cargo nextest run --workspace $(QUICKJS_FEATURES)
@@ -64,6 +75,29 @@ check: tidy
 	# std, which nothing above compiles; checking it here keeps the
 	# website's build from being where that is found out (ADR 0066).
 	cargo check -q -p e8-script --features e8-core/memory-fs
+
+# make check for whoever reads the result later, as a session running it
+# in the background does: make stops at the first step that fails, so one
+# test failing under load leaves the QuickJS half unrun, and the last
+# lines of a run that failed read much like one that passed. Here every
+# step runs whatever the others gave and prints its exit status, and the
+# last line is CHECK EXIT 0 only if all of them passed (docs/working.md).
+check-report: tidy
+	@fail=0; \
+	step() { name=$$1; shift; "$$@"; status=$$?; echo "CHECK $$name: exit $$status"; [ $$status -eq 0 ] || fail=1; }; \
+	step "types" $(TYPES_TEST); \
+	step "V8 tests" cargo nextest run --workspace; \
+	step "V8 clippy" cargo clippy --all-targets; \
+	step "QuickJS tests" env $(QUICKJS) cargo nextest run --workspace $(QUICKJS_FEATURES); \
+	step "QuickJS clippy" env $(QUICKJS) cargo clippy --all-targets $(QUICKJS_FEATURES); \
+	step "web build" cargo check -q -p e8-script --features e8-core/memory-fs; \
+	echo "CHECK EXIT $$fail"; exit $$fail
+
+# After changing anything packages/e8.d.ts is generated from: a command,
+# a native or its documentation, a variable, a hook.
+types:
+	UPDATE_TYPES=1 $(TYPES_TEST)
+	tsc -p packages
 
 # Cargo never deletes what a debug build leaves once a build has moved
 # on: each change to a crate links its test programs again under a new

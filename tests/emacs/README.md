@@ -37,6 +37,17 @@ These tests check that E8 behaves like GNU Emacs by running the same keys on the
 
 The test fails if a case is missing from the golden files, if a case changed since it was recorded, if E8 differs on a case that is not a known gap, or if a known gap starts matching. Each failure names the case and says what to do.
 
+## What has gone wrong recording
+
+Each of these happened more than once:
+
+- **A golden file that only holds on the machine it was recorded on.** Read what was recorded before committing it, and search it for the temporary folder, the home folder and today's date: a message or a link that names the case's directory, a time Emacs took from the real clock rather than `today`, a program's output that differs by its version. CI runs the cases on Linux and on another Mac, and `main` went red each time one got through.
+- **A case that tests nothing.** A recording succeeds whatever the keys did. Look in the golden file for the effect the case is for: keys that never reached the command, an answer taken by an earlier prompt, or point left where the change cannot show all record as a case that passes.
+- **Keys the recorder cannot type as written.** `M-RET` works where `M-<return>` is not translated in batch; text is typed as spaced keys, `h e l l o`; a key a command reads itself, as a dispatcher's letter or `M-x` and a name, goes in `answers`, not `keys`.
+- **Something an earlier case left behind**, so a case records one thing alone and another in a full run: a variable a command toggled, a running clock, a preferred coding system. Reset it in the case's `globals`, or in `e8-oracle--run-1` when any case could leave it.
+- **A recording that never ends**: a prompt with no answer left, or a case that leaves a recursive edit open. Run the recorder under a limit from outside, as `timeout 600 emacs -Q --batch -l tests/emacs/record.el`, since Emacs ignores an alarm signal, and with `E8_ORACLE_ONLY` while trying cases.
+- **A case file written back by a program.** Add cases by editing the file: a JSON library lays the whole file out again, and every case in it then reads as changed since it was recorded.
+
 ## How cases run
 
 Each case starts in a fresh Fundamental mode buffer named `*e8-oracle*`, with no mark and an empty kill ring, and with `transient-mark-mode` and `shift-select-mode` on, as in interactive Emacs. Once the modes are on, the buffer is fontified, as redisplay would fontify it.
