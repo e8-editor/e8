@@ -4,7 +4,7 @@
 #   make app ENGINE=quickjs   on QuickJS: a smaller app, about 41 MB against 97
 #   make check                every test and clippy, on V8 and on QuickJS
 #   make tidy                 delete old test programs and caches the build
-#                             leaves, and what killed tests left in $TMPDIR/e8-tests
+#                             leaves, and what killed tests left in $TMPDIR/e8-tests-UID
 #
 # make app builds target/E8.app; open it, or copy it to /Applications.
 # In a git worktree it builds E8.app in the worktree's own folder
@@ -80,7 +80,7 @@ check: tidy
 # it needs of the workspace.
 #
 # Tests run with TMPDIR set to a folder of their run's own in
-# $TMPDIR/e8-tests (.config/tmpdir.sh); the folders of runs that have
+# $TMPDIR/e8-tests-UID (.config/tmpdir.sh); the folders of runs that have
 # ended hold what tests killed by nextest's timeout or by macOS left, and
 # go, while those of runs still going, in other worktrees, stay.
 tidy:

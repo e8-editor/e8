@@ -6,7 +6,7 @@ nextest-version = { required = "0.9.98" }
 experimental = ["setup-scripts"]
 
 # Every test's TMPDIR is a folder of the run's own, made fresh for each
-# run in $TMPDIR/e8-tests, rather than the machine's (.config/tmpdir.sh).
+# run in $TMPDIR/e8-tests-UID, rather than the machine's (.config/tmpdir.sh).
 [scripts.setup.tmpdir]
 command = "sh .config/tmpdir.sh"
 
