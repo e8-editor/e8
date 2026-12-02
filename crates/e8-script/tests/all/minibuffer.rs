@@ -761,13 +761,14 @@ fn typing_a_file_name_in_a_large_directory_is_quick() {
     }
     assert_eq!(ed.minibuffer_strings().1, " [Matched]");
     // The middle key, once few names match: 14 ms in this build at a load
-    // of 10, and 50 to 70 ms with the directory listed at each key; the 13
-    // keys took 2.1 s in all at a load of 50 before the names were matched
-    // without copying them. The listing's being kept is tested without
-    // timing it, in e8-core.
+    // of 10, and 50 to 70 ms with the directory listed at each key. Time
+    // cannot tell those apart on a busy machine, so whether the listing is
+    // kept is tested without timing it, in e8-core; this guards only
+    // against keys taking most of a second, with room for a load that
+    // slows the machine tenfold.
     let mut sorted = times.clone();
     sorted.sort();
     let median = sorted[sorted.len() / 2];
-    let limit = std::time::Duration::from_millis(if std::env::var_os("CI").is_some() { 150 } else { 50 });
+    let limit = std::time::Duration::from_millis(if std::env::var_os("CI").is_some() { 1500 } else { 500 });
     assert!(median < limit, "{median:?} the middle key of {times:?}");
 }
