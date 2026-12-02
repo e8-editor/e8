@@ -233,6 +233,12 @@ fn the_binary_serves_standard_input_and_output() {
     assert!(text.contains("point 2 at line 1, column 2"), "{text}");
 }
 
+/// Closing the binary's input right after the editor replies is also where
+/// macOS sometimes leaves the editor's read asleep though the end of file
+/// has arrived. That happened in about one run in a hundred under load, and
+/// the binary never ended. The editor's side reads again after
+/// `socket::READ_AGAIN`, so the run ends a second later. If this test fails
+/// with "it never ended", look at that first.
 #[test]
 fn the_binary_passes_messages_to_a_running_editor() {
     let dir = tempfile::tempdir().unwrap();
@@ -273,7 +279,7 @@ fn the_binary_passes_messages_to_a_running_editor() {
             let _ = child.kill();
             let output = child.wait_with_output().unwrap();
             panic!(
-                "it never ended after its input closed: stdout {:?}, stderr {:?}",
+                "it never ended after its input closed (has the editor's side stopped reading again, socket::READ_AGAIN?): stdout {:?}, stderr {:?}",
                 String::from_utf8_lossy(&output.stdout),
                 String::from_utf8_lossy(&output.stderr)
             );
