@@ -125,11 +125,18 @@ impl QuitState {
     /// A `while-no-input` ends: whether a key came, whether its body
     /// stopped for it, caught the throw, or never checked and ran to the
     /// end anyway, as Emacs's `while-no-input` finds `quit-flag` still
-    /// `throw-on-input`'s value.
+    /// `throw-on-input`'s value. Inside another, a key that came ends that
+    /// one too, at its next check: one flag serves them all, and the key
+    /// may have come before the inner one began, as Emacs's outer
+    /// `while-no-input` then ends once the inner has returned.
     pub fn throw_on_input_end(&self) -> bool {
-        let _ = self.throw_on_input.try_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1));
+        let depth = self.throw_on_input.try_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1)).unwrap_or(0);
         let thrown = self.thrown.swap(false, Ordering::SeqCst);
-        self.input_came.swap(false, Ordering::SeqCst) || thrown
+        let came = self.input_came.swap(false, Ordering::SeqCst) || thrown;
+        if came && depth > 1 {
+            self.input_came.store(true, Ordering::SeqCst);
+        }
+        came
     }
 
     /// Ends every `while-no-input`, as when the script running them was
@@ -257,6 +264,14 @@ mod tests {
         assert!(state.check().unwrap_err().is("throw-on-input"));
         assert!(state.check().is_ok(), "thrown once");
         assert!(state.throw_on_input_end(), "input came, though the body caught the throw");
+
+        // Nested, a key the inner one saw ends the outer at its next check.
+        state.throw_on_input_begin();
+        state.throw_on_input_begin();
+        state.key_sent(false);
+        assert!(state.throw_on_input_end(), "the inner saw it");
+        assert!(state.check().unwrap_err().is("throw-on-input"), "and the outer ends too");
+        assert!(state.throw_on_input_end());
 
         // A key as the last ended is forgotten as the next begins.
         state.key_sent(false);

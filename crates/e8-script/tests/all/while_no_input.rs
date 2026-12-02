@@ -206,6 +206,28 @@ fn a_script_stopped_inside_while_no_input_leaves_none_running() {
 }
 
 #[test]
+fn a_key_an_inner_while_no_input_sees_ends_the_outer_too() {
+    // The key comes while the outer runs, before the inner begins: the
+    // inner gives true at once, and the outer ends at its next check.
+    let (mut ed, s) = setup();
+    let typist = key_soon(&ed);
+    let got = s
+        .eval_expression(
+            &mut ed,
+            r#"e8.whileNoInput(() => {
+              e8.sitFor(0.5);
+              const inner = e8.whileNoInput(() => "inner ran");
+              e8.setDefault("inner", inner);
+              return "outer went on";
+            })"#,
+        )
+        .unwrap();
+    typist.join().unwrap();
+    assert_eq!(got, "true");
+    assert_eq!(ed.variable("inner"), None, "the outer ended at the call after the inner");
+}
+
+#[test]
 fn a_body_that_catches_the_end_itself_still_says_input_came() {
     let (mut ed, s) = setup();
     let typist = key_soon(&ed);
