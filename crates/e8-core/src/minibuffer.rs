@@ -963,16 +963,27 @@ pub(crate) const MUST_MATCH_MAP: &str = "minibuffer-local-must-match-map";
 /// slash, and `./` and `../`, in the reverse of the order the system lists
 /// them in, which is how Emacs collects them.
 pub fn file_name_all_completions(dir: &Path) -> Vec<String> {
-    list_file_names(dir).0
+    list_file_names(dir).names
 }
 
-/// A directory's completions, as [`file_name_all_completions`], and where
-/// the links among them are.
-fn list_file_names(dir: &Path) -> (Vec<String>, Vec<usize>) {
-    let Ok(entries) = fs::read_dir(dir) else { return (Vec::new(), Vec::new()) };
+/// A directory's completions, as [`file_name_all_completions`] gives them.
+struct Listed {
+    names: Vec<String>,
+    /// Where the links are among the names.
+    links: Vec<usize>,
+    /// Whether the directory and every entry in it could be read.
+    whole: bool,
+}
+
+fn list_file_names(dir: &Path) -> Listed {
+    let Ok(entries) = fs::read_dir(dir) else { return Listed { names: Vec::new(), links: Vec::new(), whole: false } };
     let mut links = Vec::new();
+    let mut whole = true;
     let mut out: Vec<String> = entries
-        .filter_map(|e| e.ok())
+        .filter_map(|e| {
+            whole &= e.is_ok();
+            e.ok()
+        })
         .enumerate()
         .map(|(i, e)| {
             let name = e.file_name().to_string_lossy().into_owned();
@@ -994,17 +1005,56 @@ fn list_file_names(dir: &Path) -> (Vec<String>, Vec<usize>) {
         *i = n - 1 - *i;
     }
     out.extend(["../".to_string(), "./".to_string()]);
-    (out, links)
+    Listed { names: out, links, whole }
+}
+
+/// What says a directory is the one last listed and unchanged: the file it
+/// is, wherever its name leads now, and when its entries (the modification
+/// time) and anything about it (the change time, which nothing can set
+/// back) last changed, to the nanosecond.
+#[derive(PartialEq, Clone, Copy)]
+struct DirStamp {
+    dev: u64,
+    ino: u64,
+    modified: (i64, i64),
+    changed: (i64, i64),
+}
+
+impl DirStamp {
+    #[cfg(all(unix, not(any(target_arch = "wasm32", feature = "memory-fs"))))]
+    fn of(dir: &Path) -> Option<DirStamp> {
+        use std::os::unix::fs::MetadataExt;
+        let m = fs::metadata(dir).ok()?;
+        Some(DirStamp {
+            dev: m.dev(),
+            ino: m.ino(),
+            modified: (m.mtime(), m.mtime_nsec()),
+            changed: (m.ctime(), m.ctime_nsec()),
+        })
+    }
+
+    /// In memory, as on the web, directories keep no such times, and
+    /// elsewhere than Unix the change time is not there to read.
+    #[cfg(not(all(unix, not(any(target_arch = "wasm32", feature = "memory-fs")))))]
+    fn of(_dir: &Path) -> Option<DirStamp> {
+        None
+    }
+
+    /// Whether both times were further back than [`LISTING_SETTLES`], so
+    /// that a later change must change one of them.
+    fn settled(&self) -> bool {
+        let (secs, nanos) = self.modified.max(self.changed);
+        let (Ok(secs), Ok(nanos)) = (u64::try_from(secs), u32::try_from(nanos)) else { return false };
+        let last = std::time::UNIX_EPOCH + std::time::Duration::new(secs, nanos);
+        crate::clock::system_now().duration_since(last).is_ok_and(|age| age > LISTING_SETTLES)
+    }
 }
 
 /// A directory's completions as last listed, kept while the directory is
 /// unchanged, as icomplete asks for them at every key.
 struct Listing {
     dir: std::path::PathBuf,
-    modified: std::time::SystemTime,
-    /// Whether the directory's modification time was old enough when it was
-    /// listed that a change since must have changed it.
-    settled: bool,
+    stamp: DirStamp,
     names: Arc<Vec<String>>,
     /// Where links are among the names, as whether one names a directory can
     /// change without the directory changing.
@@ -1012,8 +1062,8 @@ struct Listing {
 }
 
 /// How long after a directory changes its listing is not kept: as long as
-/// the coarsest modification times file systems keep, FAT's two seconds,
-/// so a change in the same tick as the listing is never missed.
+/// the coarsest times file systems keep, FAT's two seconds, so a change in
+/// the same tick as the listing is never missed.
 const LISTING_SETTLES: std::time::Duration = std::time::Duration::from_secs(2);
 
 thread_local! {
@@ -1021,23 +1071,21 @@ thread_local! {
 }
 
 /// As [`file_name_all_completions`], but the last directory's names are
-/// used again while its modification time is what it was, as completing a
-/// file name lists its directory after every key, which in a directory of
-/// tens of thousands takes milliseconds. Emacs lists it each time; the
-/// names are the same, as anything that adds, removes or renames an entry
-/// changes the directory's time, and a link's target, which does not, is
-/// looked at again. A directory changed within [`LISTING_SETTLES`] of being
-/// listed is listed again. In memory, as on the web, where directories keep
-/// no such time, it is always listed.
+/// used again while it is the same directory with the same modification
+/// and change times, as completing a file name lists its directory after
+/// every key, which in a directory of tens of thousands takes milliseconds.
+/// Emacs lists it each time; the names are the same, as anything that adds,
+/// removes or renames an entry changes the directory's times, and a link's
+/// target, which does not, is looked at again. A listing is kept only when
+/// the directory and all its entries could be read, and both times were
+/// more than [`LISTING_SETTLES`] old. In memory, as on the web, where
+/// directories keep no such times, it is always listed.
 fn kept_file_name_completions(dir: &Path) -> Arc<Vec<String>> {
-    if cfg!(any(target_arch = "wasm32", feature = "memory-fs")) {
-        return Arc::new(file_name_all_completions(dir));
-    }
-    let Ok(modified) = fs::metadata(dir).and_then(|m| m.modified()) else {
+    let Some(stamp) = DirStamp::of(dir) else {
         return Arc::new(file_name_all_completions(dir));
     };
     let kept = LISTING.with_borrow_mut(|listing| {
-        let l = listing.as_mut().filter(|l| l.settled && l.modified == modified && l.dir == dir)?;
+        let l = listing.as_mut().filter(|l| l.stamp == stamp && l.dir == dir)?;
         for &i in &l.links {
             let name = l.names[i].trim_end_matches('/');
             let now = if fs::path_is_dir(dir.join(name)) { format!("{name}/") } else { name.to_string() };
@@ -1050,10 +1098,10 @@ fn kept_file_name_completions(dir: &Path) -> Arc<Vec<String>> {
     if let Some(names) = kept {
         return names;
     }
-    let settled = crate::clock::system_now().duration_since(modified).is_ok_and(|age| age > LISTING_SETTLES);
-    let (names, links) = list_file_names(dir);
+    let Listed { names, links, whole } = list_file_names(dir);
     let names = Arc::new(names);
-    LISTING.set(Some(Listing { dir: dir.to_path_buf(), modified, settled, names: names.clone(), links }));
+    let keep = whole && stamp.settled();
+    LISTING.set(keep.then(|| Listing { dir: dir.to_path_buf(), stamp, names: names.clone(), links }));
     names
 }
 
@@ -1074,36 +1122,86 @@ mod tests {
         assert_eq!(names, ["../", "./", "dangling", "file.txt", "sub/", "to-file", "to-sub/"]);
     }
 
+    /// Waits until each directory's times are old enough for its listing
+    /// to be kept, as the change time cannot be set back.
+    fn settle(dirs: &[&std::path::Path]) {
+        while !dirs.iter().all(|d| super::DirStamp::of(d).unwrap().settled()) {
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+    }
+
+    fn names(d: &std::path::Path) -> Vec<String> {
+        let mut names = (*super::kept_file_name_completions(d)).clone();
+        names.sort();
+        names
+    }
+
     #[test]
     fn a_kept_listing_follows_the_directory() {
         use std::sync::Arc;
-        use std::time::{Duration, SystemTime};
         let dir = tempfile::tempdir().unwrap();
         let d = dir.path();
         let elsewhere = tempfile::tempdir().unwrap();
         std::fs::write(d.join("a"), "").unwrap();
         std::os::unix::fs::symlink(elsewhere.path().join("t"), d.join("link")).unwrap();
-        let age = || std::fs::File::open(d).unwrap().set_modified(SystemTime::now() - Duration::from_secs(60)).unwrap();
-        let names = || {
-            let mut names = (*super::kept_file_name_completions(d)).clone();
-            names.sort();
-            names
-        };
-        age();
-        assert_eq!(names(), ["../", "./", "a", "link"]);
+        settle(&[d]);
+        assert_eq!(names(d), ["../", "./", "a", "link"]);
         let kept = super::kept_file_name_completions(d);
         assert!(Arc::ptr_eq(&kept, &super::kept_file_name_completions(d)), "kept while the directory is unchanged");
         // A link's target can become a directory without the directory changing.
         std::fs::create_dir(elsewhere.path().join("t")).unwrap();
-        assert_eq!(names(), ["../", "./", "a", "link/"]);
-        // A new entry changes the directory's time, and within two seconds
+        assert_eq!(names(d), ["../", "./", "a", "link/"]);
+        // A new entry changes the directory's times, and within two seconds
         // of that it is listed each time.
         std::fs::write(d.join("b"), "").unwrap();
-        assert_eq!(names(), ["../", "./", "a", "b", "link/"]);
+        assert_eq!(names(d), ["../", "./", "a", "b", "link/"]);
         let fresh = super::kept_file_name_completions(d);
         assert!(!Arc::ptr_eq(&fresh, &super::kept_file_name_completions(d)), "listed again while the change is recent");
-        age();
+        settle(&[d]);
+        assert_eq!(names(d), ["../", "./", "a", "b", "link/"]);
         std::fs::remove_file(d.join("a")).unwrap();
-        assert_eq!(names(), ["../", "./", "b", "link/"]);
+        assert_eq!(names(d), ["../", "./", "b", "link/"]);
+        // A modification time set back after a change, as `touch -r` and
+        // `rsync -t` do, leaves the change time.
+        settle(&[d]);
+        assert_eq!(names(d), ["../", "./", "b", "link/"]);
+        let modified = std::fs::metadata(d).unwrap().modified().unwrap();
+        std::fs::write(d.join("c"), "").unwrap();
+        std::fs::File::open(d).unwrap().set_modified(modified).unwrap();
+        assert_eq!(std::fs::metadata(d).unwrap().modified().unwrap(), modified);
+        assert_eq!(names(d), ["../", "./", "b", "c", "link/"]);
+    }
+
+    #[test]
+    fn a_link_to_a_directory_pointed_elsewhere_is_listed_again() {
+        let top = tempfile::tempdir().unwrap();
+        let (x, y, cur) = (top.path().join("x"), top.path().join("y"), top.path().join("cur"));
+        std::fs::create_dir(&x).unwrap();
+        std::fs::create_dir(&y).unwrap();
+        std::fs::write(x.join("in-x"), "").unwrap();
+        std::fs::write(y.join("in-y"), "").unwrap();
+        std::os::unix::fs::symlink(&x, &cur).unwrap();
+        settle(&[&x, &y]);
+        assert_eq!(names(&cur), ["../", "./", "in-x"]);
+        assert_eq!(names(&cur), ["../", "./", "in-x"]);
+        std::fs::remove_file(&cur).unwrap();
+        std::os::unix::fs::symlink(&y, &cur).unwrap();
+        assert_eq!(names(&cur), ["../", "./", "in-y"]);
+    }
+
+    #[test]
+    fn a_listing_that_failed_is_not_kept() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let d = dir.path();
+        std::fs::write(d.join("a"), "").unwrap();
+        std::fs::set_permissions(d, std::fs::Permissions::from_mode(0o300)).unwrap();
+        settle(&[d]);
+        let unreadable = names(d);
+        std::fs::set_permissions(d, std::fs::Permissions::from_mode(0o700)).unwrap();
+        if unreadable.is_empty() {
+            assert!(super::LISTING.with_borrow(|l| l.is_none()), "an unreadable directory's listing is not kept");
+        }
+        assert_eq!(names(d), ["../", "./", "a"]);
     }
 }

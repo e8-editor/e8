@@ -710,9 +710,25 @@ fn read_buffer_shows_its_default_and_hides_internal_buffers() {
     assert_eq!(d.variable("got").as_deref(), Some("\"*scratch*\""));
 }
 
+/// Waits until a directory's modification and change times are more than
+/// two seconds old.
+fn settle(dir: &std::path::Path) {
+    use std::os::unix::fs::MetadataExt;
+    loop {
+        let m = std::fs::metadata(dir).unwrap();
+        let last = m.mtime().max(m.ctime()) as u64 + 1;
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+        if now >= last + 2 {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+}
+
 /// Typing a file name in a directory of 26,000 entries, with icomplete on
 /// as it is by default: each key matches and sorts its names and shows
-/// them, the listing kept while the directory is unchanged.
+/// them, the listing kept while the directory is unchanged. Timed, so it
+/// can fail when the machine is busy: rerun it alone, or with `CI` set.
 #[test]
 fn typing_a_file_name_in_a_large_directory_is_quick() {
     let tmp = tempfile::tempdir().unwrap();
@@ -721,10 +737,9 @@ fn typing_a_file_name_in_a_large_directory_is_quick() {
     for i in 0..26_000 {
         std::fs::write(dir.join(format!("file{i:05}.txt")), "").unwrap();
     }
-    // Changed a minute ago, as a directory listed within two seconds of a
-    // change is listed again at each key.
-    let ago = std::time::SystemTime::now() - std::time::Duration::from_secs(60);
-    std::fs::File::open(&dir).unwrap().set_modified(ago).unwrap();
+    // A directory listed within two seconds of a change is listed again at
+    // each key, and its change time cannot be set back.
+    settle(&dir);
     let (mut ed, _s) = setup();
     ed.make_local_variable("default-directory");
     ed.set_variable("default-directory", Value::Str(format!("{}/", dir.display())));
@@ -745,9 +760,14 @@ fn typing_a_file_name_in_a_large_directory_is_quick() {
         times.push(started.elapsed());
     }
     assert_eq!(ed.minibuffer_strings().1, " [Matched]");
-    // 2.1 s in this build before the listing was kept and the names were
-    // matched without copying them, 0.7 s after, at a load of 50.
-    let total: std::time::Duration = times.iter().sum();
-    let limit = std::time::Duration::from_millis(if std::env::var_os("CI").is_some() { 4500 } else { 1500 });
-    assert!(total < limit, "{total:?} for the keys {times:?}");
+    // The middle key, once few names match: 14 ms in this build at a load
+    // of 10, and 50 to 70 ms with the directory listed at each key; the 13
+    // keys took 2.1 s in all at a load of 50 before the names were matched
+    // without copying them. The listing's being kept is tested without
+    // timing it, in e8-core.
+    let mut sorted = times.clone();
+    sorted.sort();
+    let median = sorted[sorted.len() / 2];
+    let limit = std::time::Duration::from_millis(if std::env::var_os("CI").is_some() { 150 } else { 50 });
+    assert!(median < limit, "{median:?} the middle key of {times:?}");
 }
