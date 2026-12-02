@@ -211,7 +211,11 @@ impl Driver {
     }
 
     /// Types keys, as `C-x C-f`, and waits until the editor has taken them
-    /// and waits for more: done, or waiting in a prompt they opened.
+    /// and waits for more: done, or waiting in a prompt they opened. They
+    /// are typed as [`Editor::press`] types them, by code run in the
+    /// editor, so while an agent's tool acts they are the agent's keys:
+    /// for the user's keys then, as a front end sends them, use
+    /// [`Driver::key`].
     pub fn press(&self, keys: &str) {
         let keys = keys.to_string();
         self.run(move |ed| {
