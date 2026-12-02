@@ -177,6 +177,79 @@ fn read_event_gives_up_after_its_seconds_and_sit_for_stops_for_a_key() {
 }
 
 #[test]
+fn keys_typed_while_a_command_sleeps_wait_for_it_to_end() {
+    // As Emacs: sleep-for reads no keys, so they stay in the keyboard
+    // buffer, where input-pending-p sees them, until the command ends.
+    use std::time::Duration;
+    let d = driven();
+    d.eval(
+        r#"
+        e8.bindKey("C-c z", e8.defineCommand({
+          name: "test-sleep-between",
+          run: () => {
+            e8.insert("[");
+            e8.runWithTimer(0.5, undefined, () => e8.insert(e8.inputPendingP() ? "p" : "-"));
+            e8.sleepFor(1);
+            e8.insert("]");
+          },
+        }));
+        "#,
+    );
+    let advance = |millis: u64| {
+        d.with(move |ed| ed.advance_clock(Duration::from_millis(millis)));
+        d.0.settle();
+    };
+    d.press("C-c z");
+    assert_eq!(d.text(), "[");
+    d.press("x");
+    d.press("y");
+    assert_eq!(d.text(), "[", "the keys wait");
+    // A timer runs while the command sleeps, and sees input pending.
+    advance(500);
+    assert_eq!(d.text(), "[p");
+    advance(500);
+    assert_eq!(d.text(), "[p]xy", "and run in order once it has ended");
+
+    // With none typed, nothing is pending.
+    d.press("C-c z");
+    advance(500);
+    advance(500);
+    assert_eq!(d.text(), "[p]xy[-]");
+
+    // C-g quits the sleep, and the keys typed before it go with the
+    // command, as Emacs discards input when a command fails.
+    d.press("C-c z");
+    d.press("x");
+    d.press("C-g");
+    assert_eq!(d.text(), "[p]xy[-][");
+    assert_eq!(d.message().as_deref(), Some("Quit"));
+    // The command's timer is not the command's to take with it: it runs,
+    // with nothing pending. Neither the rest of the command nor the key does.
+    advance(1000);
+    assert_eq!(d.text(), "[p]xy[-][-");
+    d.press("z");
+    assert_eq!(d.text(), "[p]xy[-][-z", "and keys run as usual again");
+
+    // From a front end, a key is input of its own, and C-g a quit.
+    let key = |name: &str| {
+        d.0.key(e8_core::Key::parse(name).unwrap());
+        d.0.settle();
+    };
+    d.press("C-c z");
+    key("a");
+    key("b");
+    assert_eq!(d.text(), "[p]xy[-][-z[", "the keys wait");
+    advance(500);
+    advance(500);
+    assert_eq!(d.text(), "[p]xy[-][-z[p]ab");
+    d.press("C-c z");
+    key("a");
+    key("C-g");
+    advance(1000);
+    assert_eq!(d.text(), "[p]xy[-][-z[p]ab[-");
+}
+
+#[test]
 fn c_x_8_types_characters_through_key_translation_map() {
     let (mut ed, s) = setup();
     ed.press("C-x 8").unwrap();

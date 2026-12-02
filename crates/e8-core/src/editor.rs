@@ -1699,6 +1699,9 @@ impl Editor {
     /// The next key typed ahead, unless a command waiting below has its
     /// answer, which it takes first, as Emacs reads typeahead in order.
     pub(crate) fn next_typed_ahead(&mut self) -> Option<Key> {
+        if self.holds_keys() {
+            return None;
+        }
         let waits = self.keyboard.waits.clone();
         if waits.iter().any(|done| done(self)) {
             return None;
@@ -1706,16 +1709,32 @@ impl Editor {
         self.keyboard.typeahead.pop_front()
     }
 
+    /// Whether the command now waiting reads no keys, as one in `sleep-for`:
+    /// keys that come are kept, in order, for the command loop to read once
+    /// that command has ended, as Emacs leaves them in its keyboard buffer.
+    pub(crate) fn holds_keys(&self) -> bool {
+        self.processes.waits_reading_keys.last() == Some(&false)
+    }
+
+    /// Keeps a key that came while [`Editor::holds_keys`], after any typed
+    /// ahead before it.
+    pub(crate) fn hold_key(&mut self, key: Key) {
+        self.keyboard.typeahead.push_back(key);
+    }
+
     fn wait_for_input(&mut self, done: &dyn Fn(&Editor) -> bool) -> Result<()> {
         loop {
             if done(self) {
                 return Ok(());
             }
-            if let Some(key) = self.keyboard.unread_keys.pop_front() {
+            // A wait that reads no keys leaves those put back and those
+            // typed ahead where they are.
+            let reads = !self.holds_keys();
+            if reads && let Some(key) = self.keyboard.unread_keys.pop_front() {
                 self.dispatch_key(key);
                 continue;
             }
-            if let Some(key) = self.keyboard.typeahead.pop_front() {
+            if reads && let Some(key) = self.keyboard.typeahead.pop_front() {
                 self.handle_key(key);
                 continue;
             }
@@ -1736,6 +1755,19 @@ impl Editor {
     /// Reads `keys` as typed ahead: a command they start that waits for
     /// input reads the rest of them first, as Emacs reads typeahead.
     fn type_ahead(&mut self, keys: impl IntoIterator<Item = Key>) {
+        // While a command sleeps, reading no keys, they are kept behind
+        // those that came before, but C-g quits at once, as the keyboard's
+        // does.
+        if self.holds_keys() {
+            for key in keys {
+                if key.ctrl && !key.meta && key.code == crate::key::KeyCode::Char('g') {
+                    self.handle_key(key);
+                } else {
+                    self.hold_key(key);
+                }
+            }
+            return;
+        }
         let before = self.keyboard.typeahead.len();
         let keys: Vec<Key> = keys.into_iter().collect();
         for key in keys.into_iter().rev() {

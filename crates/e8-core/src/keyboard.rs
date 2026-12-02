@@ -211,7 +211,9 @@ impl Editor {
     }
 
     /// Waits `secs` seconds, as Emacs's `sleep-for`. Keys typed meanwhile
-    /// run their commands, and `C-g` quits it. In batch mode, with no
+    /// are kept and run once the command sleeping has ended, in the order
+    /// they came, and count as input pending; `C-g` quits it. Timers and
+    /// process output run while it waits. In batch mode, with no
     /// command loop to read keys, it waits on the clock, running timers and
     /// process output, and reads no input, as batch Emacs's does.
     pub fn sleep_for(&mut self, secs: f64) -> Result<()> {
@@ -231,11 +233,17 @@ impl Editor {
             }),
         );
         self.keyboard.sleeping.push(answer.clone());
-        // Keys run their commands meanwhile, but sleep-for reads none, as
-        // Emacs's waits with read_kbd 0, for waiting-for-user-input-p.
+        // sleep-for reads no keys, as Emacs's waits with read_kbd 0: for
+        // waiting-for-user-input-p, and so that keys are kept meanwhile.
+        let kept_before = self.keyboard.typeahead.len();
         let result = self.wait_for_answer_reading(&asker, &answer, false);
         self.keyboard.sleeping.retain(|s| !std::rc::Rc::ptr_eq(s, &answer));
         self.cancel_timer(timer);
+        // Quit, the keys kept while it slept go with it, as Emacs discards
+        // its input when a command fails.
+        if result.is_err() {
+            self.keyboard.typeahead.truncate(kept_before);
+        }
         result.map(|_| ())
     }
 

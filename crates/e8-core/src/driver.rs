@@ -401,6 +401,9 @@ impl<D: FnMut(&mut Editor) -> Vec<FrameDescription>> CommandLoop<D> {
             ed.quit_state().key_taken();
         }
         match input {
+            // While a command sleeps, reading no keys, a key waits for the
+            // command to end, as Emacs keeps it in the keyboard buffer.
+            Input::Key(key) if ed.holds_keys() => ed.hold_key(key),
             Input::Key(key) => guarded(ed, |ed| ed.handle_key(key)),
             // Taken by a command it stopped, or still waiting to be read.
             // Unless a quit stopped code since this C-g was pressed, which
