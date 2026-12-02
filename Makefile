@@ -7,7 +7,7 @@
 #                             gave and its exit status printed, to read later
 #   make types                packages/e8.d.ts made again, and the packages
 #                             type-checked against it
-#   make tidy                delete old test programs and caches the build
+#   make tidy                 delete old test programs and caches the build
 #                             leaves, and what killed tests left in $TMPDIR/e8-tests-UID
 #
 # make app builds target/E8.app; open it, or copy it to /Applications.
@@ -80,12 +80,19 @@ check: tidy
 # in the background does: make stops at the first step that fails, so one
 # test failing under load leaves the QuickJS half unrun, and the last
 # lines of a run that failed read much like one that passed. Here every
-# step runs whatever the others gave and prints its exit status, and the
-# last line is CHECK EXIT 0 only if all of them passed (docs/working.md).
-check-report: tidy
+# step runs whatever the others gave and prints its exit status, and a
+# line CHECK EXIT 0 is printed only if all of them passed; a run that
+# ends without a CHECK EXIT line was killed, and failed (docs/working.md).
+# Only stale declarations end it early, as every step after would fail
+# on them. Its steps are make check's: one added there is added here.
+# tidy is run as plain make, not $(MAKE), which would have make -n run
+# this whole recipe rather than print it.
+check-report:
 	@fail=0; \
 	step() { name=$$1; shift; "$$@"; status=$$?; echo "CHECK $$name: exit $$status"; [ $$status -eq 0 ] || fail=1; }; \
+	step "tidy" make --no-print-directory tidy; \
 	step "types" $(TYPES_TEST); \
+	if [ $$fail -ne 0 ]; then echo "CHECK EXIT 1"; exit 1; fi; \
 	step "V8 tests" cargo nextest run --workspace; \
 	step "V8 clippy" cargo clippy --all-targets; \
 	step "QuickJS tests" env $(QUICKJS) cargo nextest run --workspace $(QUICKJS_FEATURES); \

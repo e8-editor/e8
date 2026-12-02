@@ -22,7 +22,7 @@ Fixes and smaller features are patch versions, 0.5.1 then 0.5.2. A minor version
 ## When it does not go through
 
 - **A job that never ran**, as when GitHub has no macOS runner to give, is rerun: `gh run rerun RUN --failed`. When the release run waited on a test run that failed that way, rerun the test run first and then the release.
-- **The release run failed making the GitHub Release**, as it once did with an HTTP 500 from GitHub: `gh run rerun --failed` finishes it.
+- **The release run failed making the GitHub Release**, as it once did with an HTTP 500 from GitHub: `gh run rerun RUN --failed` finishes it.
 - **A test failed on `main`**: the release waits. Fix `main` first; the tag is made when its tests pass.
 
 ## The website
