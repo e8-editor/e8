@@ -190,3 +190,28 @@ fn icomplete_works_out_completions_only_once_no_key_waits() {
     assert!(seen.contains("\"alpha:shown\""), "{seen}");
     assert_eq!(d.with(|ed| ed.minibuffer_strings().1), "[-]{one | two}");
 }
+
+#[test]
+fn a_script_stopped_inside_while_no_input_leaves_none_running() {
+    // Stopped without unwinding, no finally ends its while-no-input: the
+    // editor ends it, or every key after would end scripts' commands.
+    let (mut ed, s) = setup();
+    s.set_time_limit(Duration::from_millis(300));
+    let err = s.eval_expression(&mut ed, "e8.whileNoInput(() => eval('while (true) {}'))").unwrap_err();
+    assert!(err.to_string().contains("stopped"), "{err}");
+    s.set_time_limit(Duration::from_secs(60));
+    ed.quit_handle().state().key_sent(false);
+    let after = s.eval_expression(&mut ed, "e8.point()");
+    assert!(after.is_ok(), "a key outside while-no-input ends nothing: {after:?}");
+}
+
+#[test]
+fn a_body_that_catches_the_end_itself_still_says_input_came() {
+    let (mut ed, s) = setup();
+    let typist = key_soon(&ed);
+    let got = s
+        .eval_expression(&mut ed, r#"e8.whileNoInput(() => { try { while (true) {} } catch { } return "went on"; })"#)
+        .unwrap();
+    typist.join().unwrap();
+    assert_eq!(got, "true");
+}

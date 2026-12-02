@@ -39,6 +39,10 @@ pub struct QuitState {
     /// Whether a key came while a `while-no-input` ran, as Emacs sets
     /// `quit-flag` to `throw-on-input`'s value: the next check throws.
     input_came: AtomicBool,
+    /// Whether a check threw `throw-on-input`, so the `while-no-input`
+    /// says input came even if its body caught the throw, as a JavaScript
+    /// `catch` can where Emacs's `condition-case` cannot catch a throw.
+    thrown: AtomicBool,
 }
 
 impl QuitState {
@@ -61,8 +65,11 @@ impl QuitState {
             self.taken.fetch_add(1, Ordering::Relaxed);
             return Err(quit_error());
         }
-        if self.input_came.load(Ordering::Relaxed) && self.throw_on_input.load(Ordering::Relaxed) > 0 {
-            self.input_came.store(false, Ordering::Relaxed);
+        if self.input_came.load(Ordering::SeqCst) && self.throw_on_input.load(Ordering::SeqCst) > 0 {
+            // Cleared as Emacs clears quit-flag before it throws, so the
+            // body's cleanup can call into the editor.
+            self.input_came.store(false, Ordering::SeqCst);
+            self.thrown.store(true, Ordering::SeqCst);
             return Err(throw_on_input_error());
         }
         Ok(())
@@ -103,17 +110,34 @@ impl QuitState {
         self.keys_waiting.load(Ordering::SeqCst) > 0
     }
 
-    /// A `while-no-input` starts, as Emacs binds `throw-on-input`.
+    /// A `while-no-input` starts, as Emacs binds `throw-on-input`. The
+    /// outermost forgets a key that came as the last one ended. It is
+    /// begun before looking for input waiting, as Emacs binds
+    /// `throw-on-input` before it calls `input-pending-p`: a key sent
+    /// meanwhile is then either counted as waiting or ends the body.
     pub fn throw_on_input_begin(&self) {
-        self.throw_on_input.fetch_add(1, Ordering::SeqCst);
+        if self.throw_on_input.fetch_add(1, Ordering::SeqCst) == 0 {
+            self.input_came.store(false, Ordering::SeqCst);
+            self.thrown.store(false, Ordering::SeqCst);
+        }
     }
 
-    /// A `while-no-input` ends: whether a key came that its body never
-    /// checked for, so it ran to the end anyway, as Emacs's
-    /// `while-no-input` finds `quit-flag` still `throw-on-input`'s value.
+    /// A `while-no-input` ends: whether a key came, whether its body
+    /// stopped for it, caught the throw, or never checked and ran to the
+    /// end anyway, as Emacs's `while-no-input` finds `quit-flag` still
+    /// `throw-on-input`'s value.
     pub fn throw_on_input_end(&self) -> bool {
         let _ = self.throw_on_input.try_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1));
-        self.input_came.swap(false, Ordering::SeqCst)
+        let thrown = self.thrown.swap(false, Ordering::SeqCst);
+        self.input_came.swap(false, Ordering::SeqCst) || thrown
+    }
+
+    /// Ends every `while-no-input`, as when the script running them was
+    /// stopped without unwinding, so none of them ended themselves.
+    pub fn throw_on_input_reset(&self) {
+        self.throw_on_input.store(0, Ordering::SeqCst);
+        self.input_came.store(false, Ordering::SeqCst);
+        self.thrown.store(false, Ordering::SeqCst);
     }
 
     /// Answers the flag without quitting, as code setting `quit-flag` to
@@ -232,7 +256,13 @@ mod tests {
         assert!(state.check_input().is_err(), "check_input leaves the flag for the next check");
         assert!(state.check().unwrap_err().is("throw-on-input"));
         assert!(state.check().is_ok(), "thrown once");
-        assert!(!state.throw_on_input_end(), "the body was stopped");
+        assert!(state.throw_on_input_end(), "input came, though the body caught the throw");
+
+        // A key as the last ended is forgotten as the next begins.
+        state.key_sent(false);
+        state.throw_on_input_begin();
+        assert!(state.check().is_ok());
+        assert!(!state.throw_on_input_end());
 
         // A key the body never checked for still counts.
         state.throw_on_input_begin();

@@ -275,9 +275,12 @@ function renderVertical(comps: string[], name: string): FacedText[] {
   if (scroll && scrolledCompletions !== undefined && scrolledPast.length === 0) {
     const i = comps.indexOf(scrolledCompletions[0]);
     if (i >= 0) {
+      // Kept first, as a key ending this inside while-no-input stops it
+      // at that call: what was scrolled past changes only once it is kept.
+      const rest = comps.slice(i);
+      e8.cacheAllSortedCompletions(rest);
       scrolledPast = comps.slice(0, i).reverse();
-      comps = comps.slice(i);
-      e8.cacheAllSortedCompletions(comps);
+      comps = rest;
     } else {
       scrolledCompletions = undefined;
     }

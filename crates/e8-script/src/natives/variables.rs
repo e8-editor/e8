@@ -254,6 +254,8 @@ natives! {
         Ok(ed.lossage_size())
     }
 
+    /// Never a place to quit, as while-no-input asks it with throw-on-input bound.
+    #[safe_point = false]
     fn inputPendingP(ed) -> bool {
         Ok(ed.input_pending_p())
     }

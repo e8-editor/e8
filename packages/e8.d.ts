@@ -24206,7 +24206,10 @@ declare global {
      * capital letter.
      */
     function foldCaseFor(pattern: string, interactive?: boolean): boolean;
-    /** Read these keys next, after the running command, as if typed again (Emacs's unread-command-events). */
+    /**
+     * Read these keys next, after the running command, as if typed again (Emacs's unread-command-events).
+     * Never a place to quit, so a key read and put back, as sit-for does, is never lost.
+     */
     function unreadKeys(keys: string): void;
     /** The longest match of a regexp starting at a position, point by default, as posix-looking-at; sets the match data. */
     function posixLookingAt(regexp: string, position?: number | null, caseFold?: boolean | null): boolean;
@@ -25721,8 +25724,10 @@ declare global {
      * Run `fn` only while no input comes, as while-no-input: true at once if
      * input is waiting, true if a key comes while `fn` runs, which ends it at
      * its next check (in a loop, or a call into the editor), and `fn`'s value
-     * otherwise. `fn` runs with quitting allowed, as with-local-quit: C-g
-     * gives undefined where inhibit-quit is set, and quits as usual elsewhere.
+     * otherwise, true too if `fn` caught that end itself. `fn` runs with
+     * quitting allowed, as with-local-quit: C-g gives undefined where
+     * inhibit-quit is set, and quits as usual elsewhere. `fn` is synchronous:
+     * a promise it gives is not waited for, as nothing of it runs inside.
      */
     function whileNoInput<T>(fn: () => T): T | true | undefined;
 

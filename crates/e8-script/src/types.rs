@@ -608,8 +608,10 @@ const API: &str = r##"
    * Run `fn` only while no input comes, as while-no-input: true at once if
    * input is waiting, true if a key comes while `fn` runs, which ends it at
    * its next check (in a loop, or a call into the editor), and `fn`'s value
-   * otherwise. `fn` runs with quitting allowed, as with-local-quit: C-g
-   * gives undefined where inhibit-quit is set, and quits as usual elsewhere.
+   * otherwise, true too if `fn` caught that end itself. `fn` runs with
+   * quitting allowed, as with-local-quit: C-g gives undefined where
+   * inhibit-quit is set, and quits as usual elsewhere. `fn` is synchronous:
+   * a promise it gives is not waited for, as nothing of it runs inside.
    */
   function whileNoInput<T>(fn: () => T): T | true | undefined;
 
