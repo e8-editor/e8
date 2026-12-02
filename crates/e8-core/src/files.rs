@@ -49,21 +49,20 @@ pub fn expand_file_name_in(input: &str, dir: &Path) -> PathBuf {
     if name.starts_with("//") && !name.starts_with("///") {
         parts.push("");
     }
-    let mut dots = false;
     for part in name.split('/') {
         match part {
-            "" => {}
-            "." => dots = true,
+            "" | "." => {}
             ".." => {
-                dots = true;
                 parts.pop();
             }
             part => parts.push(part),
         }
     }
-    // The two slashes alone stay two, unless a `.` or `..` was worked out.
+    // With nothing left after them, the two slashes stay two where the
+    // name ended in a slash, as `//` and `//a/../` do, and are one where
+    // it did not, as `//a/..`.
     if parts == [""] {
-        return PathBuf::from(if dots { "/" } else { "//" });
+        return PathBuf::from(if name.ends_with('/') { "//" } else { "/" });
     }
     PathBuf::from(format!("/{}", parts.join("/")))
 }
@@ -98,12 +97,13 @@ pub(crate) fn user_known(user: &str) -> bool {
 /// A file name prompt's answer, as the command asking is given it:
 /// started over as [`start_over`] says, as Emacs's `read-file-name` gives
 /// what `substitute-in-file-name` makes of its answer. An answer that is a
-/// URL is left whole, for `find-file-at-point`, whose Emacs prompt binds a
-/// file name handler that does the same; elsewhere Emacs would make
-/// `https://host/x` into `/host/x`, which no command wants.
+/// URL, lower-case letters and `://` as ffap.ts takes one, is left whole,
+/// for `find-file-at-point`, whose Emacs prompt binds a file name handler
+/// that does the same; elsewhere Emacs would make `https://host/x` into
+/// `/host/x`, which no command wants.
 pub fn typed_file_name(input: &str) -> &str {
-    let scheme = input.bytes().take_while(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'.' | b'-')).count();
-    if scheme > 0 && input.as_bytes()[0].is_ascii_alphabetic() && input[scheme..].starts_with("://") {
+    let scheme = input.bytes().take_while(u8::is_ascii_lowercase).count();
+    if scheme > 0 && input[scheme..].starts_with("://") {
         return input;
     }
     start_over(input)
@@ -200,11 +200,14 @@ mod tests {
     #[test]
     fn a_url_answered_to_a_file_prompt_is_left_whole() {
         assert_eq!(typed_file_name("https://example.com/a//b"), "https://example.com/a//b");
-        assert_eq!(typed_file_name("file+x.y-z://host/p"), "file+x.y-z://host/p");
-        // Not a scheme: the name starts over as any other.
-        assert_eq!(typed_file_name("~/d/https://example.com/x"), "/example.com/x");
+        // Not what ffap.ts takes for a URL: the name starts over as any other.
+        assert_eq!(typed_file_name("svn+ssh://host/p"), "/host/p");
+        assert_eq!(typed_file_name("HTTP://host/p"), "/host/p");
         assert_eq!(typed_file_name("://x"), "/x");
-        assert_eq!(typed_file_name("1a://x"), "/x");
+        // Typed after the directory the prompt starts with, it is not at
+        // the start, and is still lost: differences.md, "A file name
+        // prompt's answer".
+        assert_eq!(typed_file_name("~/d/https://example.com/x"), "/example.com/x");
         assert_eq!(typed_file_name("~/proj//tmp/x"), "/tmp/x");
     }
 
@@ -250,6 +253,11 @@ mod tests {
             ("//.", "/", "/".to_string()),
             ("//../a", "/", "/a".to_string()),
             ("..", "//d/", "/".to_string()),
+            // Ending in a slash, what is left of them stays two.
+            ("//./", "/", "//".to_string()),
+            ("//a/../", "/", "//".to_string()),
+            ("../", "//d/", "//".to_string()),
+            ("./", "//", "//".to_string()),
         ] {
             assert_eq!(expand_file_name_string(name, Path::new(dir)), expanded, "{name:?} in {dir:?}");
         }
