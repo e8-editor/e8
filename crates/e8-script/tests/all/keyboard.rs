@@ -198,6 +198,12 @@ e8.bindKey("C-c p", e8.defineCommand({ name: "test-sleep-then-look", run: () => 
   e8.insert(e8.inputPendingP() ? "p" : "-");
   e8.insert(e8.whileNoInput(() => 7) === true ? "w" : "n");
 } }));
+e8.bindKey("C-c m", e8.defineCommand({ name: "test-sleep-and-macro", run: () => {
+  e8.insert("[");
+  e8.runWithTimer(30, undefined, () => { e8.executeKbdMacro("x"); e8.insert("|"); });
+  e8.sleepFor(60);
+  e8.insert("]");
+} }));
 "#;
 
 /// A key as a front end sends it: input of its own, and C-g a quit.
@@ -311,6 +317,41 @@ fn a_key_typed_while_a_keyboard_macro_sleeps_runs_after_the_macro() {
     assert_eq!(d.text(), "-npw", "pending in the first run, and not yet run");
     advance_seconds(&d, 60);
     assert_eq!(d.text(), "-npwpwx");
+}
+
+#[test]
+fn a_keyboard_macro_run_while_a_command_sleeps_runs_then() {
+    // The macro reads its own keys, which are not the keyboard's to keep.
+    let d = driven();
+    d.eval(SLEEPERS);
+    d.press("C-c m");
+    advance_seconds(&d, 30);
+    assert_eq!(d.text(), "[x|", "as the timer called it, not when the sleep ended");
+    advance_seconds(&d, 30);
+    assert_eq!(d.text(), "[x|]");
+}
+
+#[test]
+fn with_no_command_loop_a_kept_key_runs_before_the_keys_after_it() {
+    // An editor without a driver: an input source types while a command
+    // code called sleeps, and the sleep ends for want of more input.
+    let (mut ed, s) = setup();
+    s.eval_typescript(&mut ed, "test.ts", SLEEPERS.to_string()).unwrap();
+    let mut typed = false;
+    ed.set_input_source(move |ed| {
+        if typed {
+            return false;
+        }
+        typed = true;
+        ed.press("k").unwrap();
+        true
+    });
+    let _ = ed.call("test-sleep-between", Vec::new());
+    let text = |ed: &Editor| ed.window_buffer().slice(0..ed.window_buffer().len());
+    assert_eq!(text(&ed), "[", "kept, not run");
+    assert!(ed.input_pending_p());
+    ed.press("a").unwrap();
+    assert_eq!(text(&ed), "[ka", "the key kept came before a");
 }
 
 #[test]

@@ -1198,8 +1198,8 @@ impl Editor {
     }
 
     /// As [`Editor::wait_for_answer`], saying whether the wait reads keys,
-    /// as a prompt does, or only lets them run while it waits, as
-    /// sleep-for, for waiting-for-user-input-p.
+    /// as a prompt does, or keeps those that come for later, as
+    /// sleep-for: for waiting-for-user-input-p, and for the keys.
     pub(crate) fn wait_for_answer_reading(&mut self, asker: &Resume, slot: &AnswerSlot, reads_keys: bool) -> Result<Value> {
         self.processes.waits_reading_keys.push(reads_keys);
         let depth = self.processes.waits_reading_keys.len();
@@ -1565,7 +1565,9 @@ impl Editor {
                 self.keyboard.typeahead.push_front(key);
             }
             while self.keyboard.typeahead.len() > before {
-                let Some(key) = self.next_typed_ahead() else { break };
+                // The macro's own keys, which a sleep around it does not
+                // keep: a macro a timer runs while a command sleeps runs.
+                let Some(key) = self.next_typed_ahead_for_a_macro() else { break };
                 self.handle_key(key);
                 if let Some(e) = self.take_error() {
                     // Leaving a minibuffer goes on with the macro, as
@@ -1702,9 +1704,9 @@ impl Editor {
         // no keys would keep every key from then on.
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.wait_for_input(&*done)));
         self.keyboard.wait_reads.truncate(depth - 1);
+        self.keyboard.wait_serials.truncate(depth - 1);
+        self.keyboard.waits.truncate(depth - 1);
         let result = result.unwrap_or_else(|panic| std::panic::resume_unwind(panic));
-        self.keyboard.wait_serials.pop();
-        self.keyboard.waits.pop();
         self.resume(asker);
         result
     }
@@ -1715,6 +1717,12 @@ impl Editor {
         if self.holds_keys() {
             return None;
         }
+        self.next_typed_ahead_for_a_macro()
+    }
+
+    /// As [`Editor::next_typed_ahead`] for a keyboard macro reading its own
+    /// keys, which it does whether or not a wait around it reads keys.
+    fn next_typed_ahead_for_a_macro(&mut self) -> Option<Key> {
         let waits = self.keyboard.waits.clone();
         if waits.iter().any(|done| done(self)) {
             return None;
@@ -1787,8 +1795,11 @@ impl Editor {
         // While a command sleeps, reading no keys, they are kept behind
         // those that came before. C-g quits at once, as the keyboard's
         // does, and what was typed after it is read once the sleep has
-        // ended, so is not among the keys the quit takes with it.
-        if self.holds_keys() {
+        // ended, so is not among the keys the quit takes with it. An
+        // agent's keys are not kept: they stay typed ahead, where what
+        // nothing reads is discarded when its tool is done, or they would
+        // run later as the user's, past the permission check.
+        if self.holds_keys() && !self.agent_acting() {
             while let Some(key) = keys.pop_front() {
                 if key.ctrl && !key.meta && key.code == crate::key::KeyCode::Char('g') {
                     self.handle_key(key);
@@ -1799,6 +1810,12 @@ impl Editor {
             }
             return;
         }
+        // With no command loop to read them, the keys kept while a command
+        // slept run here, before these, which came after them.
+        while self.command_loop.is_none() {
+            let Some(key) = self.next_kept_key() else { break };
+            self.handle_key(key);
+        }
         let before = self.keyboard.typeahead.len();
         for key in keys.into_iter().rev() {
             self.keyboard.typeahead.push_front(key);
@@ -1808,8 +1825,7 @@ impl Editor {
             let Some(key) = self.next_typed_ahead() else { break };
             self.handle_key(key);
         }
-        // With no command loop to read them, the keys kept while a command
-        // slept run here, once those typed ahead have.
+        // And those kept while one of these keys' commands slept.
         while self.command_loop.is_none() && self.keyboard.typeahead.len() <= before {
             let Some(key) = self.next_kept_key() else { break };
             self.handle_key(key);
