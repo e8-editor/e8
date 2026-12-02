@@ -8,6 +8,26 @@ A package that is a repository of its own keeps its news in a NEWS file
 of the same form, which 'C-h P' shows under its description.
 
 
+* Changes in E8 0.5.29
+
+** Completing a file name in a large directory is quick.
+Typing a file name with icomplete or fido in a directory of tens of
+thousands of files took over a second a key, more the more files there
+were.  It now takes about 10 ms a key while every name still matches,
+and about a millisecond once few do.  The listing is kept while the
+directory is unchanged, and directories are told from files without
+looking at each one.
+
+** icomplete waits before completing a short input over many names.
+As in Emacs, icomplete now waits 'icomplete-compute-delay' (0.15 s)
+before working out the completions for an input of at most
+'icomplete-max-delay-chars' (2) characters, when there are many to look
+through, as in 'M-x' or 'C-h f'.  A key typed meanwhile skips that work,
+so typing quickly no longer stops to complete the first characters.
+'icomplete-delay-completions-threshold' (400) is how many names a list
+must hold before it waits.  'C-g' during the wait quits the minibuffer.
+
+
 * Changes in E8 0.5.28
 
 ** e8-mcp no longer hangs after a client closes its input.
