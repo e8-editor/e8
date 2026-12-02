@@ -3037,7 +3037,7 @@ impl Editor {
             ParamKind::Buffer => self.buffer_list().into_iter().map(|i| self.buffers[i].name.clone()).collect(),
             ParamKind::File => {
                 let (base, name) = input.rfind('/').map_or(("", input), |i| (&input[..=i], &input[i + 1..]));
-                let dir = if base.is_empty() { self.default_directory() } else { expand_file_name(base) };
+                let dir = if base.is_empty() { self.default_directory() } else { crate::files::expand_typed_file_name(base) };
                 let names = crate::minibuffer::file_name_all_completions(&dir);
                 let mut found = crate::completion::complete(&self.completion_styles(), name, &names);
                 found.retain(|c| c != "./" && c != "../" || name.starts_with('.'));

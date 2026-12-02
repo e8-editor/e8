@@ -1596,15 +1596,29 @@ fn minibuffer_complete(ed: &mut Editor) -> Result<bool> {
 }
 
 /// The answer the minibuffer's input gives: the default for empty input,
-/// or for a file name left as it started.
+/// or for a file name left as it started. A file name that was typed
+/// starts over after `//` and at `/~`, as Emacs's `read-file-name` gives
+/// what `substitute-in-file-name` makes of its answer; `expand-file-name`
+/// does not start over. Its environment variables are left as they are:
+/// completion does not double the `$` of a file's name as Emacs's does, so
+/// a completed `a$b.txt` would be taken for a variable.
 fn minibuffer_value(ed: &Editor) -> Result<String> {
     let prompt = ed.prompt.as_ref().ok_or_else(|| Error::new("Not in the minibuffer"))?;
     let input = ed.minibuffer_input();
     let unchanged = input.is_empty() || (prompt.kind == ParamKind::File && input == prompt.initial);
     Ok(match &prompt.default {
         Some(default) if unchanged => default.clone(),
-        _ => input,
+        _ => typed_answer(ed, input),
     })
+}
+
+/// The minibuffer's text as the open prompt's answer: a file name started
+/// over, anything else as it is.
+fn typed_answer(ed: &Editor, input: String) -> String {
+    match &ed.prompt {
+        Some(prompt) if prompt.kind == ParamKind::File && prompt.collection.is_none() => crate::files::typed_file_name(&input).to_string(),
+        _ => input,
+    }
 }
 
 fn region(b: &Buffer) -> Result<std::ops::Range<usize>> {
@@ -1814,7 +1828,7 @@ fn minibuffer(ed: &mut Editor) {
                     // Completing as far as it goes may give a match, as
                     // find-f gives find-file, which finishes.
                     if minibuffer_complete(ed)? {
-                        let value = ed.minibuffer_input();
+                        let value = typed_answer(ed, ed.minibuffer_input());
                         if ed.is_completion_match(&value) {
                             return ed.finish_prompt(value);
                         }
