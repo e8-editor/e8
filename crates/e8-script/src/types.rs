@@ -706,10 +706,12 @@ const API: &str = r##"
    * before them, such as a file name's directory. They are kept until the
    * input changes, and `fresh` says they were sorted now rather than kept.
    * With `atEnd`, they are worked out as if point were at the end of the
-   * input, as icomplete shows them.
+   * input, as icomplete shows them. With `withoutIgnored`, fresh ones leave
+   * out a file name's ../ and the names ending in one of
+   * completion-ignored-extensions, as icomplete's predicate does.
    */
   function completionAllSortedCompletions(
-    options?: { atEnd?: boolean },
+    options?: { atEnd?: boolean; withoutIgnored?: boolean },
   ): { base: string; completions: string[]; fresh: boolean } | undefined;
   /**
    * What completing `input` as far as it goes gives, with point at its end,

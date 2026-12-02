@@ -1040,7 +1040,7 @@
         default: options.default,
         history: options.history,
       }),
-    completionAllSortedCompletions: (options = {}) => native.completionAllSortedCompletions(Boolean(options.atEnd)) ?? undefined,
+    completionAllSortedCompletions: (options = {}) => native.completionAllSortedCompletions(Boolean(options.atEnd), Boolean(options.withoutIgnored)) ?? undefined,
     completionTryCompletion: (input, names) =>
       native.completionTryCompletion(String(input), names === undefined ? undefined : [...names].map(String)) ?? undefined,
     cacheAllSortedCompletions: (completions) => native.cacheAllSortedCompletions(completions.map(String)),

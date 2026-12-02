@@ -1127,10 +1127,10 @@ natives! {
         }))
     }
 
-    fn completionAllSortedCompletions(ed, at_end: Opt<bool>) -> Option<Record> {
+    fn completionAllSortedCompletions(ed, at_end: Opt<bool>, without_ignored: Opt<bool>) -> Option<Record> {
         let point = if at_end.0 == Some(true) { ed.minibuffer_input().chars().count() } else { ed.minibuffer_input_point() };
         Ok(ed
-            .completion_all_sorted_completions_at(point)
+            .completion_all_sorted_completions_at(point, without_ignored.0 == Some(true))
             .map(|(base, comps, fresh)| Record::new().with("base", base).with("completions", comps).with("fresh", fresh)))
     }
 

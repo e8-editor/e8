@@ -139,28 +139,32 @@ fn chars_equal(a: char, b: char, fold: bool) -> bool {
 fn pattern_match(pattern: &[Pat], name: &[char], fold: bool) -> Option<Vec<usize>> {
     fn go(p: &[Pat], name: &[char], at: usize, fold: bool, ends: &mut Vec<usize>, failed: &mut std::collections::HashSet<(usize, usize)>) -> bool {
         let Some((first, rest)) = p.split_first() else { return true };
+        let wild = match first {
+            Pat::Str(s) => {
+                let mut i = at;
+                return s.chars().all(|a| {
+                    let same = name.get(i).is_some_and(|&b| chars_equal(a, b, fold));
+                    i += 1;
+                    same
+                }) && go(rest, name, i, fold, ends, failed);
+            }
+            wild => wild,
+        };
+        // Only a wildcard's failures are kept: text fails as quickly again.
         if failed.contains(&(p.len(), at)) {
             return false;
         }
-        let found = match first {
-            Pat::Str(s) => {
-                let s: Vec<char> = s.chars().collect();
-                at + s.len() <= name.len()
-                    && s.iter().zip(&name[at..]).all(|(&a, &b)| chars_equal(a, b, fold))
-                    && go(rest, name, at + s.len(), fold, ends, failed)
+        let found = (at..=name.len()).any(|end| {
+            if *wild == Pat::AnyDelim && end > at && !is_delimiter(name[end - 1]) {
+                return false;
             }
-            wild => (at..=name.len()).any(|end| {
-                if *wild == Pat::AnyDelim && end > at && !is_delimiter(name[end - 1]) {
-                    return false;
-                }
-                ends.push(end);
-                let found = go(rest, name, end, fold, ends, failed);
-                if !found {
-                    ends.pop();
-                }
-                found
-            }),
-        };
+            ends.push(end);
+            let found = go(rest, name, end, fold, ends, failed);
+            if !found {
+                ends.pop();
+            }
+            found
+        });
         if !found {
             failed.insert((p.len(), at));
         }
@@ -170,11 +174,22 @@ fn pattern_match(pattern: &[Pat], name: &[char], fold: bool) -> Option<Vec<usize
     go(pattern, name, 0, fold, &mut ends, &mut std::collections::HashSet::new()).then_some(ends)
 }
 
+/// Whether the pattern matches the name, as [`pattern_match`] finds, but
+/// for a pattern of text alone, as the basic style's with point at the end
+/// of the input, without taking the name apart.
+fn matches(pattern: &[Pat], name: &str, fold: bool) -> bool {
+    match pattern {
+        [] => true,
+        [Pat::Str(s)] => starts_with(name, s, fold),
+        _ => pattern_match(pattern, &name.chars().collect::<Vec<_>>(), fold).is_some(),
+    }
+}
+
 /// The names the input matches in a style, or `None` for a style E8 does
 /// not know. Case is ignored if `fold` is set, as `completion-ignore-case` asks.
 pub fn all_in_style(style: &str, before: &str, after: &str, names: &[String], fold: bool) -> Option<Vec<String>> {
     let pattern = style_pattern(style, before, after)?;
-    Some(names.iter().filter(|n| pattern_match(&pattern, &n.chars().collect::<Vec<_>>(), fold).is_some()).cloned().collect())
+    Some(names.iter().filter(|n| matches(&pattern, n, fold)).cloned().collect())
 }
 
 /// The names the input matches and the style that found them: the first of
@@ -207,31 +222,41 @@ pub enum Try {
     Completed { text: String, point: usize },
 }
 
+/// Whether `name` starts with `s`, ignoring case if `fold` is set.
+fn starts_with(name: &str, s: &str, fold: bool) -> bool {
+    if !fold {
+        return name.starts_with(s);
+    }
+    let mut chars = name.chars();
+    s.chars().all(|a| chars.next().is_some_and(|b| chars_equal(a, b, fold)))
+}
+
 /// As Emacs's `try-completion` of a plain string: `Exact` for the only
-/// match, else the longest prefix all names starting with it share.
-fn try_prefix(s: &str, names: &[String], fold: bool) -> Option<Result<String, ()>> {
-    let s_chars: Vec<char> = s.chars().collect();
-    // Each name once, in order: a set, as a directory's thousands of names
-    // all match an empty prefix.
-    let mut matches: Vec<&String> = Vec::new();
-    let mut seen: std::collections::HashSet<&str> = std::collections::HashSet::new();
-    for n in names {
-        let c: Vec<char> = n.chars().collect();
-        if c.len() >= s_chars.len() && s_chars.iter().zip(&c).all(|(&a, &b)| chars_equal(a, b, fold)) && seen.insert(n) {
-            matches.push(n);
+/// match, else the longest prefix all names starting with it share. It
+/// looks at each name once, keeping nothing of it, as a directory's
+/// thousands of names all match an empty prefix at each key.
+fn try_prefix<S: AsRef<str>>(s: &str, names: &[S], fold: bool) -> Option<Result<String, ()>> {
+    let mut first: Option<&str> = None;
+    // How many characters every match shares with the first, and whether
+    // every match is the input itself.
+    let mut len = 0;
+    let mut only_s = true;
+    for n in names.iter().map(AsRef::as_ref).filter(|n| starts_with(n, s, fold)) {
+        only_s &= n == s;
+        match first {
+            None => {
+                first = Some(n);
+                len = n.chars().count();
+            }
+            Some(f) => len = len.min(f.chars().zip(n.chars()).take_while(|&(a, b)| chars_equal(a, b, fold)).count()),
         }
     }
-    let first: Vec<char> = matches.first()?.chars().collect();
-    if matches.len() == 1 && *matches[0] == s {
+    let first = first?;
+    if only_s {
         return Some(Err(()));
     }
-    let mut len = first.len();
-    for m in &matches[1..] {
-        let c: Vec<char> = m.chars().collect();
-        len = len.min(first.iter().zip(&c).take_while(|&(&a, &b)| chars_equal(a, b, fold)).count());
-    }
     // Typed as the input is, where the names differ only in case.
-    let text: String = if len == s_chars.len() { s.to_string() } else { first[..len].iter().collect() };
+    let text: String = if len == s.chars().count() { s.to_string() } else { first.chars().take(len).collect() };
     Some(Ok(text))
 }
 
@@ -339,13 +364,21 @@ fn merge_try(pattern: &[Pat], all: &[String], suffix: &str, fold: bool) -> Try {
 
 /// As Emacs's `completion-pcm--filename-try-filter`: completing a file name
 /// leaves out ./, ../ and ignored extensions if anything else matches.
-fn filename_try_filter(all: Vec<String>, ignored: &[String]) -> Vec<String> {
-    let kept: Vec<String> = all
-        .iter()
-        .filter(|f| !(*f == "./" || *f == "../" || ignored.iter().any(|ext| f.ends_with(ext.as_str()))))
-        .cloned()
-        .collect();
-    if kept.is_empty() { all } else { kept }
+fn filename_try_filter<S: AsRef<str>>(mut all: Vec<S>, ignored: &[String]) -> Vec<S> {
+    let passed: Vec<bool> = all.iter().map(|f| f.as_ref() == "./" || f.as_ref() == "../" || ends_with_any(f.as_ref(), ignored)).collect();
+    if passed.contains(&false) {
+        let mut passed = passed.into_iter();
+        all.retain(|_| !passed.next().unwrap_or(false));
+    }
+    all
+}
+
+/// Whether `name` ends with any of `endings`, looking at its last byte
+/// first, as a directory's thousands of names are each checked against
+/// the dozens of `completion-ignored-extensions`.
+pub(crate) fn ends_with_any(name: &str, endings: &[String]) -> bool {
+    let Some(&last) = name.as_bytes().last() else { return endings.iter().any(String::is_empty) };
+    endings.iter().any(|e| e.as_bytes().last().is_none_or(|&l| l == last) && name.ends_with(e.as_str()))
 }
 
 /// What completing in one style gives, or `None` for a style E8 does not know.
@@ -365,19 +398,17 @@ pub fn try_in_style(style: &str, before: &str, after: &str, suffix: &str, names:
     };
     // As Emacs's file-name-completion, ignored extensions are passed over
     // when anything else matches.
-    let filtered;
-    let plain_names = match ignored {
+    let plain_try = || match ignored {
         Some(ignored) => {
-            let prefixed: Vec<String> = names.iter().filter(|n| try_prefix(before, std::slice::from_ref(n), fold).is_some()).cloned().collect();
-            filtered = filename_try_filter(prefixed, ignored);
-            &filtered[..]
+            let prefixed: Vec<&str> = names.iter().map(String::as_str).filter(|n| starts_with(n, before, fold)).collect();
+            try_prefix(before, &filename_try_filter(prefixed, ignored), fold)
         }
-        None => names,
+        None => try_prefix(before, names, fold),
     };
     match style {
-        "emacs22" => return Some(plain(try_prefix(before, plain_names, fold), &format!("{after}{suffix}"))),
+        "emacs22" => return Some(plain(plain_try(), &format!("{after}{suffix}"))),
         "basic" if after.is_empty() => {
-            return Some(match try_prefix(before, plain_names, fold) {
+            return Some(match plain_try() {
                 None => Try::None,
                 Some(Err(())) => Try::Exact,
                 Some(Ok(c)) => {
@@ -389,7 +420,7 @@ pub fn try_in_style(style: &str, before: &str, after: &str, suffix: &str, names:
         _ => {}
     }
     let pattern = style_pattern(style, before, after)?;
-    let mut all: Vec<String> = names.iter().filter(|n| pattern_match(&pattern, &n.chars().collect::<Vec<_>>(), fold).is_some()).cloned().collect();
+    let mut all: Vec<String> = names.iter().filter(|n| matches(&pattern, n, fold)).cloned().collect();
     all.dedup();
     if let Some(ignored) = ignored {
         all = filename_try_filter(all, ignored);
@@ -451,11 +482,21 @@ pub fn flex_score(input: &str, candidate: &str, fold: bool) -> f64 {
 
 /// Sorts names as Emacs's `completion-all-sorted-completions` does when the
 /// table gives no order: by length, then alphabetically, and then those in
-/// `history` first, most recent first.
-pub fn sort_completions(items: &mut [String], history: &[String]) {
-    items.sort_by(|a, b| a.chars().count().cmp(&b.chars().count()).then_with(|| a.cmp(b)));
-    let position = |c: &String| history.iter().position(|h| h == c).unwrap_or(usize::MAX);
-    items.sort_by_key(position);
+/// `history` first, most recent first; each once, as sorting puts a name
+/// next to its copies.
+pub fn sort_completions(items: &mut Vec<String>, history: &[String]) {
+    items.sort_unstable();
+    items.dedup();
+    items.sort_by_cached_key(|c| c.chars().count());
+    if history.is_empty() {
+        return;
+    }
+    // Each name's place in the history, its first, looked up once.
+    let mut position = std::collections::HashMap::with_capacity(history.len());
+    for (i, h) in history.iter().enumerate() {
+        position.entry(h.as_str()).or_insert(i);
+    }
+    items.sort_by_cached_key(|c| position.get(c.as_str()).copied().unwrap_or(usize::MAX));
 }
 
 /// The longest prefix all the strings share.

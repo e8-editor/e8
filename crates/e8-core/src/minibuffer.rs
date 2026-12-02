@@ -9,6 +9,7 @@
 
 use crate::vfs as fs;
 use std::path::Path;
+use std::sync::Arc;
 
 use crate::command::{Arg, ParamKind};
 use crate::completion;
@@ -452,7 +453,7 @@ impl Editor {
     fn completion_table_plain(&self, prompt: &Prompt, input: &str, point: usize) -> Field {
         let at = input.char_indices().nth(point).map_or(input.len(), |(i, _)| i);
         let (before, after) = input.split_at(at);
-        let names = match (prompt.collection.as_ref(), prompt.kind) {
+        let names: Vec<String> = match (prompt.collection.as_ref(), prompt.kind) {
             (Some(collection), _) => collection.clone(),
             (None, ParamKind::File) => {
                 let (base, before) = before.rfind('/').map_or(("", before), |i| before.split_at(i + 1));
@@ -463,7 +464,7 @@ impl Editor {
                     before: before.to_string(),
                     after: after.to_string(),
                     suffix: suffix.to_string(),
-                    names: file_name_all_completions(&dir),
+                    names: kept_file_name_completions(&dir),
                 };
             }
             (None, ParamKind::Command) => self.command_names().map(str::to_string).collect(),
@@ -479,7 +480,7 @@ impl Editor {
             (None, ParamKind::Face) => self.faces.keys().cloned().collect(),
             (None, _) => Vec::new(),
         };
-        Field { base: String::new(), before: before.to_string(), after: after.to_string(), suffix: String::new(), names }
+        Field { base: String::new(), before: before.to_string(), after: after.to_string(), suffix: String::new(), names: Arc::new(names) }
     }
 
     /// Where the answer at char `point` starts and ends among several
@@ -546,7 +547,7 @@ impl Editor {
     pub fn minibuffer_completion_field(&self, point: usize) -> Option<(String, String, String, String, Vec<String>)> {
         let prompt = self.prompt.as_ref().filter(|p| p.completing())?;
         let f = self.completion_table(prompt, &self.minibuffer_input(), point);
-        Some((f.base, f.before, f.after, f.suffix, f.names))
+        Some((f.base, f.before, f.after, f.suffix, Arc::unwrap_or_clone(f.names)))
     }
 
     /// Whether `input` is an answer the open prompt takes, as Emacs's
@@ -594,7 +595,7 @@ impl Editor {
         let mut field = self.completion_table(prompt, input, point);
         if let Some(names) = names {
             let at = input.char_indices().nth(point).map_or(input.len(), |(i, _)| i);
-            field = Field { base: String::new(), before: input[..at].into(), after: input[at..].into(), suffix: String::new(), names };
+            field = Field { base: String::new(), before: input[..at].into(), after: input[at..].into(), suffix: String::new(), names: Arc::new(names) };
         }
         let ignored = (prompt.kind == ParamKind::File && prompt.collection.is_none()).then(|| self.string_list("completion-ignored-extensions"));
         let result = completion::try_completion(
@@ -663,13 +664,16 @@ impl Editor {
     /// in the table's order: a collection's, or a directory's as the system
     /// lists it.
     pub fn completion_all_sorted_completions(&mut self) -> Option<(String, Vec<String>)> {
-        self.completion_all_sorted_completions_at(self.minibuffer_input_point()).map(|(base, comps, _)| (base, comps))
+        self.completion_all_sorted_completions_at(self.minibuffer_input_point(), false).map(|(base, comps, _)| (base, comps))
     }
 
     /// As [`Editor::completion_all_sorted_completions`], as if point were
     /// at `point`, as icomplete puts it at the end of the input to show them,
-    /// and whether they were sorted now rather than kept.
-    pub fn completion_all_sorted_completions_at(&mut self, point: usize) -> Option<(String, Vec<String>, bool)> {
+    /// and whether they were sorted now rather than kept. With
+    /// `without_ignored`, fresh ones leave out `../` and names ending in one
+    /// of `completion-ignored-extensions`, as icomplete's predicate does for
+    /// a file name, before they are sorted.
+    pub fn completion_all_sorted_completions_at(&mut self, point: usize, without_ignored: bool) -> Option<(String, Vec<String>, bool)> {
         let input = self.minibuffer_input();
         let prompt = self.prompt.as_ref()?;
         if !prompt.completing() {
@@ -685,16 +689,12 @@ impl Editor {
         let field = self.completion_table(prompt, &input, point);
         let (base, name) = (field.base.clone(), format!("{}{}", field.before, field.after));
         let fold = self.completion_ignore_case();
-        let (style, found) = completion::all_completions(&self.completion_styles(), &field.before, &field.after, &field.names, fold);
-        // In the table's order, which flex matches keep among equals.
-        let mut comps: Vec<String> = Vec::new();
-        let mut seen = std::collections::HashSet::new();
-        for c in found {
-            if seen.insert(c.clone()) {
-                comps.push(c);
-            }
+        let (style, mut found) = completion::all_completions(&self.completion_styles(), &field.before, &field.after, &field.names, fold);
+        if without_ignored {
+            let ignored = self.string_list("completion-ignored-extensions");
+            found.retain(|c| c != "../" && !completion::ends_with_any(c, &ignored));
         }
-        let table_order = comps.clone();
+        let mut comps = found;
         let history: Vec<String> = prompt
             .default
             .iter()
@@ -703,8 +703,13 @@ impl Editor {
             .filter_map(|h| h.strip_prefix(base.as_str()).map(str::to_string))
             .collect();
         if style.as_deref() == Some("flex") && !name.is_empty() {
+            // Each once, in the table's order, which flex matches keep among equals.
+            let mut seen = std::collections::HashSet::with_capacity(comps.len());
+            let firsts: Vec<bool> = comps.iter().map(|c| seen.insert(c.as_str())).collect();
+            drop(seen);
+            let mut firsts = firsts.into_iter();
+            comps.retain(|_| firsts.next().unwrap_or(false));
             let score = |c: &String| completion::flex_score(&name, c, fold);
-            comps = table_order;
             comps.sort_by(|a, b| score(b).total_cmp(&score(a)));
         } else {
             completion::sort_completions(&mut comps, &history);
@@ -955,7 +960,8 @@ struct Field {
     before: String,
     after: String,
     suffix: String,
-    names: Vec<String>,
+    /// Shared, as a directory's are kept from one key to the next.
+    names: Arc<Vec<String>>,
 }
 
 /// The keymap of prompts that must be answered by one of their completions,
@@ -967,23 +973,146 @@ pub(crate) const MUST_MATCH_MAP: &str = "minibuffer-local-must-match-map";
 /// slash, and `./` and `../`, in the reverse of the order the system lists
 /// them in, which is how Emacs collects them.
 pub fn file_name_all_completions(dir: &Path) -> Vec<String> {
-    let Ok(entries) = fs::read_dir(dir) else { return Vec::new() };
+    list_file_names(dir).names
+}
+
+/// A directory's completions, as [`file_name_all_completions`] gives them.
+struct Listed {
+    names: Vec<String>,
+    /// Where the links are among the names.
+    links: Vec<usize>,
+    /// Whether the directory and every entry in it could be read.
+    whole: bool,
+}
+
+fn list_file_names(dir: &Path) -> Listed {
+    let Ok(entries) = fs::read_dir(dir) else { return Listed { names: Vec::new(), links: Vec::new(), whole: false } };
+    let mut links = Vec::new();
+    let mut whole = true;
     let mut out: Vec<String> = entries
-        .filter_map(|e| e.ok())
-        .map(|e| {
+        .filter_map(|e| {
+            whole &= e.is_ok();
+            e.ok()
+        })
+        .enumerate()
+        .map(|(i, e)| {
             let name = e.file_name().to_string_lossy().into_owned();
             // The type the listing gives, as dired.c's DIRENTRY_NONDIRECTORY_P:
             // only a link, or a type the system does not say, takes a stat.
             let dir = match e.file_type() {
                 Ok(t) if !t.is_symlink() => t.is_dir(),
-                _ => fs::path_is_dir(e.path()),
+                _ => {
+                    links.push(i);
+                    fs::path_is_dir(e.path())
+                }
             };
             if dir { format!("{name}/") } else { name }
         })
         .collect();
     out.reverse();
+    let n = out.len();
+    for i in &mut links {
+        *i = n - 1 - *i;
+    }
     out.extend(["../".to_string(), "./".to_string()]);
-    out
+    Listed { names: out, links, whole }
+}
+
+/// What says a directory is the one last listed and unchanged: the file it
+/// is, wherever its name leads now, and when its entries (the modification
+/// time) and anything about it (the change time, which nothing can set
+/// back) last changed, to the nanosecond.
+#[derive(PartialEq, Clone, Copy)]
+struct DirStamp {
+    dev: u64,
+    ino: u64,
+    modified: (i64, i64),
+    changed: (i64, i64),
+}
+
+impl DirStamp {
+    #[cfg(all(unix, not(any(target_arch = "wasm32", feature = "memory-fs"))))]
+    fn of(dir: &Path) -> Option<DirStamp> {
+        use std::os::unix::fs::MetadataExt;
+        let m = fs::metadata(dir).ok()?;
+        Some(DirStamp {
+            dev: m.dev(),
+            ino: m.ino(),
+            modified: (m.mtime(), m.mtime_nsec()),
+            changed: (m.ctime(), m.ctime_nsec()),
+        })
+    }
+
+    /// In memory, as on the web, directories keep no such times, and
+    /// elsewhere than Unix the change time is not there to read.
+    #[cfg(not(all(unix, not(any(target_arch = "wasm32", feature = "memory-fs")))))]
+    fn of(_dir: &Path) -> Option<DirStamp> {
+        None
+    }
+
+    /// Whether both times were further back than [`LISTING_SETTLES`], so
+    /// that a later change must change one of them.
+    fn settled(&self) -> bool {
+        let (secs, nanos) = self.modified.max(self.changed);
+        let (Ok(secs), Ok(nanos)) = (u64::try_from(secs), u32::try_from(nanos)) else { return false };
+        let last = std::time::UNIX_EPOCH + std::time::Duration::new(secs, nanos);
+        crate::clock::system_now().duration_since(last).is_ok_and(|age| age > LISTING_SETTLES)
+    }
+}
+
+/// A directory's completions as last listed, kept while the directory is
+/// unchanged, as icomplete asks for them at every key.
+struct Listing {
+    dir: std::path::PathBuf,
+    stamp: DirStamp,
+    names: Arc<Vec<String>>,
+    /// Where links are among the names, as whether one names a directory can
+    /// change without the directory changing.
+    links: Vec<usize>,
+}
+
+/// How long after a directory changes its listing is not kept: as long as
+/// the coarsest times file systems keep, FAT's two seconds, so a change in
+/// the same tick as the listing is never missed.
+const LISTING_SETTLES: std::time::Duration = std::time::Duration::from_secs(2);
+
+thread_local! {
+    static LISTING: std::cell::RefCell<Option<Listing>> = const { std::cell::RefCell::new(None) };
+}
+
+/// As [`file_name_all_completions`], but the last directory's names are
+/// used again while it is the same directory with the same modification
+/// and change times, as completing a file name lists its directory after
+/// every key, which in a directory of tens of thousands takes milliseconds.
+/// Emacs lists it each time; the names are the same, as anything that adds,
+/// removes or renames an entry changes the directory's times, and a link's
+/// target, which does not, is looked at again. A listing is kept only when
+/// the directory and all its entries could be read, and both times were
+/// more than [`LISTING_SETTLES`] old. In memory, as on the web, where
+/// directories keep no such times, it is always listed.
+fn kept_file_name_completions(dir: &Path) -> Arc<Vec<String>> {
+    let Some(stamp) = DirStamp::of(dir) else {
+        return Arc::new(file_name_all_completions(dir));
+    };
+    let kept = LISTING.with_borrow_mut(|listing| {
+        let l = listing.as_mut().filter(|l| l.stamp == stamp && l.dir == dir)?;
+        for &i in &l.links {
+            let name = l.names[i].trim_end_matches('/');
+            let now = if fs::path_is_dir(dir.join(name)) { format!("{name}/") } else { name.to_string() };
+            if now != l.names[i] {
+                Arc::make_mut(&mut l.names)[i] = now;
+            }
+        }
+        Some(l.names.clone())
+    });
+    if let Some(names) = kept {
+        return names;
+    }
+    let Listed { names, links, whole } = list_file_names(dir);
+    let names = Arc::new(names);
+    let keep = whole && stamp.settled();
+    LISTING.set(keep.then(|| Listing { dir: dir.to_path_buf(), stamp, names: names.clone(), links }));
+    names
 }
 
 #[cfg(test)]
@@ -1001,5 +1130,88 @@ mod tests {
         let mut names = super::file_name_all_completions(d);
         names.sort();
         assert_eq!(names, ["../", "./", "dangling", "file.txt", "sub/", "to-file", "to-sub/"]);
+    }
+
+    /// Waits until each directory's times are old enough for its listing
+    /// to be kept, as the change time cannot be set back.
+    fn settle(dirs: &[&std::path::Path]) {
+        while !dirs.iter().all(|d| super::DirStamp::of(d).unwrap().settled()) {
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+    }
+
+    fn names(d: &std::path::Path) -> Vec<String> {
+        let mut names = (*super::kept_file_name_completions(d)).clone();
+        names.sort();
+        names
+    }
+
+    #[test]
+    fn a_kept_listing_follows_the_directory() {
+        use std::sync::Arc;
+        let dir = tempfile::tempdir().unwrap();
+        let d = dir.path();
+        let elsewhere = tempfile::tempdir().unwrap();
+        std::fs::write(d.join("a"), "").unwrap();
+        std::os::unix::fs::symlink(elsewhere.path().join("t"), d.join("link")).unwrap();
+        settle(&[d]);
+        assert_eq!(names(d), ["../", "./", "a", "link"]);
+        let kept = super::kept_file_name_completions(d);
+        assert!(Arc::ptr_eq(&kept, &super::kept_file_name_completions(d)), "kept while the directory is unchanged");
+        // A link's target can become a directory without the directory changing.
+        std::fs::create_dir(elsewhere.path().join("t")).unwrap();
+        assert_eq!(names(d), ["../", "./", "a", "link/"]);
+        // A new entry changes the directory's times, and within two seconds
+        // of that it is listed each time.
+        std::fs::write(d.join("b"), "").unwrap();
+        assert_eq!(names(d), ["../", "./", "a", "b", "link/"]);
+        let fresh = super::kept_file_name_completions(d);
+        assert!(!Arc::ptr_eq(&fresh, &super::kept_file_name_completions(d)), "listed again while the change is recent");
+        settle(&[d]);
+        assert_eq!(names(d), ["../", "./", "a", "b", "link/"]);
+        std::fs::remove_file(d.join("a")).unwrap();
+        assert_eq!(names(d), ["../", "./", "b", "link/"]);
+        // A modification time set back after a change, as `touch -r` and
+        // `rsync -t` do, leaves the change time.
+        settle(&[d]);
+        assert_eq!(names(d), ["../", "./", "b", "link/"]);
+        let modified = std::fs::metadata(d).unwrap().modified().unwrap();
+        std::fs::write(d.join("c"), "").unwrap();
+        std::fs::File::open(d).unwrap().set_modified(modified).unwrap();
+        assert_eq!(std::fs::metadata(d).unwrap().modified().unwrap(), modified);
+        assert_eq!(names(d), ["../", "./", "b", "c", "link/"]);
+    }
+
+    #[test]
+    fn a_link_to_a_directory_pointed_elsewhere_is_listed_again() {
+        let top = tempfile::tempdir().unwrap();
+        let (x, y, cur) = (top.path().join("x"), top.path().join("y"), top.path().join("cur"));
+        std::fs::create_dir(&x).unwrap();
+        std::fs::create_dir(&y).unwrap();
+        std::fs::write(x.join("in-x"), "").unwrap();
+        std::fs::write(y.join("in-y"), "").unwrap();
+        std::os::unix::fs::symlink(&x, &cur).unwrap();
+        settle(&[&x, &y]);
+        assert_eq!(names(&cur), ["../", "./", "in-x"]);
+        assert_eq!(names(&cur), ["../", "./", "in-x"]);
+        std::fs::remove_file(&cur).unwrap();
+        std::os::unix::fs::symlink(&y, &cur).unwrap();
+        assert_eq!(names(&cur), ["../", "./", "in-y"]);
+    }
+
+    #[test]
+    fn a_listing_that_failed_is_not_kept() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let d = dir.path();
+        std::fs::write(d.join("a"), "").unwrap();
+        std::fs::set_permissions(d, std::fs::Permissions::from_mode(0o300)).unwrap();
+        settle(&[d]);
+        let unreadable = names(d);
+        std::fs::set_permissions(d, std::fs::Permissions::from_mode(0o700)).unwrap();
+        if unreadable.is_empty() {
+            assert!(super::LISTING.with_borrow(|l| l.is_none()), "an unreadable directory's listing is not kept");
+        }
+        assert_eq!(names(d), ["../", "./", "a"]);
     }
 }
