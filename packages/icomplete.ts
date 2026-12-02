@@ -400,7 +400,17 @@ function exhibit(): void {
     info.kept > 0 ||
     (info.tableLength !== null && info.tableLength < Number(e8.variable("icomplete-delay-completions-threshold") ?? 400))
   );
-  if (delay && !e8.sitFor(Number(e8.variable("icomplete-compute-delay") ?? 0.15))) return;
+  // A C-g typed meanwhile is read as a key, as in Emacs, where the hooks
+  // run with inhibit-quit and read_char hands the C-g back as an event:
+  // it quits the minibuffer rather than this hook.
+  const waited = () =>
+    e8.conditionCase(() => e8.sitFor(Number(e8.variable("icomplete-compute-delay") ?? 0.15)), {
+      quit: () => {
+        e8.unreadKeys("C-g");
+        return false;
+      },
+    });
+  if (delay && !waited()) return;
   const after = completionsDisplay(field, info.requireMatch);
   let before = "";
   const format = e8.variable("icomplete-matches-format");

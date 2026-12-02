@@ -239,9 +239,6 @@ impl Editor {
         result.map(|_| ())
     }
 
-    /// Waits `secs` seconds of real time, running timers as they come due
-    /// and output as processes write it, as Emacs's wait_reading_process_output
-    /// does when it is not reading the keyboard.
     /// Waits `secs` seconds on the clock, running timers and process
     /// output and reading no input, as batch Emacs's `sleep-for` does.
     pub fn sleep_without_input(&mut self, secs: f64) {
