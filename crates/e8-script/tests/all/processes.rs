@@ -368,3 +368,80 @@ fn accept_process_output_returns_as_soon_as_a_reply_comes() {
     let limit = if std::env::var_os("CI").is_some() { 900.0 } else { 300.0 };
     assert!(took < limit, "200 replies took {took} ms");
 }
+
+#[test]
+fn filters_and_sentinels_run_with_inhibit_quit() {
+    // As process.c runs them, binding inhibit-quit to t, so neither C-g
+    // nor a key ending a while-no-input stops one partway: batch Emacs
+    // 30.2 gives t inside both.
+    let (mut ed, s) = setup();
+    eval(
+        &mut ed,
+        &s,
+        r#"globalThis.seen = [];
+        const p = e8.makeProcess({ name: "cat", command: ["cat"], connectionType: "pipe",
+          filter: () => { seen.push(["filter", e8.variable("inhibit-quit")]); },
+          sentinel: () => { seen.push(["sentinel", e8.variable("inhibit-quit")]); } });
+        e8.processSendString(p, "hi\\n");
+        while (seen.length === 0) e8.acceptProcessOutput(p, 1);
+        e8.processSendEof(p);
+        while (seen.length < 2) e8.acceptProcessOutput(p, 1);
+        e8.setDefault("seen-quit", JSON.stringify([...seen, ["after", e8.variable("inhibit-quit") ?? false]]));"#,
+    );
+    assert_eq!(
+        ed.variable("seen-quit").and_then(|v| v.as_str().map(str::to_string)).as_deref(),
+        Some(r#"[["filter",true],["sentinel",true],["after",false]]"#)
+    );
+}
+
+#[test]
+fn a_servers_sentinel_and_a_stderr_buffers_change_hooks_run_with_inhibit_quit() {
+    // A server's sentinel told of a connection, and the change hooks of a
+    // :stderr buffer, which Emacs fills through a pipe process's default
+    // filter: batch Emacs 30.2 gives t in both.
+    let (mut ed, s) = setup();
+    eval(
+        &mut ed,
+        &s,
+        r#"globalThis.seen = [];
+        e8.makeNetworkProcess({ name: "srv", service: true, server: true,
+          sentinel: (_p, e) => { seen.push([e.trim().replace(/ .*/, ""), e8.variable("inhibit-quit") ?? false]); } });
+        e8.makeNetworkProcess({ name: "cli", service: Number(e8.processContact("srv", "service")) });
+        while (seen.length === 0) e8.acceptProcessOutput(undefined, 1);
+        e8.getBufferCreate("*errs*");
+        e8.withCurrentBuffer("*errs*", () => e8.addHook("after-change-functions", () => { seen.push(["stderr", e8.variable("inhibit-quit") ?? false]); }, { local: true }));
+        const p = e8.makeProcess({ name: "sh", connectionType: "pipe", stderr: "*errs*", command: ["sh", "-c", "echo oops >&2"], sentinel: () => {} });
+        while (seen.length < 2) e8.acceptProcessOutput(undefined, 1);
+        e8.setDefault("seen-quit", JSON.stringify(seen.slice(0, 2)));"#,
+    );
+    assert_eq!(
+        ed.variable("seen-quit").and_then(|v| v.as_str().map(str::to_string)).as_deref(),
+        Some(r#"[["open",true],["stderr",true]]"#)
+    );
+}
+
+#[test]
+fn a_quit_asked_for_in_a_filter_or_sentinel_comes_after_it_has_run() {
+    // A quit asked for while a filter or sentinel runs does not stop it
+    // partway: it runs to its end, and the code that waited for the
+    // process quits after, as batch Emacs 30.2 does.
+    let (mut ed, s) = setup();
+    eval(
+        &mut ed,
+        &s,
+        r#"globalThis.ran = [];
+        const quitting = (what: string) => () => { ran.push(what); e8.setQuitFlag(true); e8.maybeQuit(); ran.push(what + " end"); };
+        const p = e8.makeProcess({ name: "cat", command: ["cat"], connectionType: "pipe", filter: quitting("filter"), sentinel: quitting("sentinel") });
+        const waitFor = (n: number) => e8.conditionCase(() => { while (ran.length < n) e8.acceptProcessOutput(p, 1); e8.maybeQuit(); return "no quit"; }, { quit: () => "quit" });
+        e8.processSendString(p, "hi\\n");
+        const first = waitFor(2);
+        e8.processSendEof(p);
+        const second = waitFor(4);
+        e8.setDefault("ran-quit", JSON.stringify([first, second, ran]));"#,
+    );
+    assert_eq!(
+        ed.variable("ran-quit").and_then(|v| v.as_str().map(str::to_string)).as_deref(),
+        Some(r#"["quit","quit",["filter","filter end","sentinel","sentinel end"]]"#)
+    );
+    assert!(!ed.echo().unwrap_or_default().contains("error in process"), "{:?}", ed.echo());
+}

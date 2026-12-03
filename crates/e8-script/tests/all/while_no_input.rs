@@ -199,6 +199,33 @@ fn accept_process_output_inside_ends_when_a_timer_runs_after_a_key() {
 }
 
 #[test]
+fn a_filter_whose_own_code_sees_the_key_ends_the_while_no_input_around_its_wait() {
+    // A filter that turns quitting on again, as with-local-quit does, is
+    // left by the key, and the throw goes on through the wait to the
+    // while-no-input, as batch Emacs 30.2 gives: nothing after the wait
+    // runs, and no error is shown for the filter.
+    let d = waiting(
+        r#"globalThis.log = ["start"];
+        const p = e8.makeProcess({ name: "late", command: ["sh", "-c", "sleep 0.4; echo hi"], connectionType: "pipe",
+          filter: () => { e8.withLocalQuit(() => { for (let i = 0; i < 5000; i++) e8.setDefault("lq", i); }); log.push("filter end"); } });
+        e8.acceptProcessOutput(p, 8);
+        log.push("after the first wait");
+        e8.acceptProcessOutput(undefined, 8);
+        log.push("after the second wait")"#,
+    );
+    d.eval(r#"e8.callWithPrefix(-1, "show-paren-mode");"#);
+    let start = std::time::Instant::now();
+    d.0.key(key("<f5>"));
+    std::thread::sleep(Duration::from_millis(100));
+    d.0.key(key("x"));
+    d.until(|text| text == "x");
+    assert_eq!(d.variable("result").as_deref(), Some("true"));
+    assert_eq!(d.eval_expression("JSON.stringify(log)"), r#""[\"start\"]""#);
+    assert!(start.elapsed() < Duration::from_secs(6), "ended at the filter, not the waits' timeouts");
+    assert!(!d.message().unwrap_or_default().contains("error in process filter"), "{:?}", d.message());
+}
+
+#[test]
 fn a_body_that_never_checks_still_says_input_came() {
     // As Emacs's while-no-input finds quit-flag still throw-on-input's value.
     let (mut ed, s) = setup();
