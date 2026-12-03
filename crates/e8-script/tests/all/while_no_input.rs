@@ -103,6 +103,47 @@ fn while_no_input_ends_when_a_key_comes_and_the_key_runs() {
 }
 
 #[test]
+fn a_sleep_for_inside_sleeps_to_its_end_though_a_key_comes() {
+    // As a terminal Emacs 30.2 does, tried live: sleep-for reads no
+    // keys, so one typed during it waits, and while-no-input gives t once
+    // the sleep is over; the key then runs. Only a key typed before the
+    // body begins ends it at once (the test above).
+    let d = Driven::new(
+        r#"e8.defineCommand({ name: "sleepy", run: () => {
+          e8.setDefault("sleepy-result", e8.whileNoInput(() => { e8.sleepFor(60); return 7; }));
+        } });
+        e8.defineKey("global-map", "<f5>", "sleepy");"#,
+    );
+    d.press("<f5>");
+    d.0.key(key("x"));
+    d.0.settle();
+    assert_eq!(d.variable("sleepy-result"), None, "still asleep, the key waiting");
+    assert_eq!(d.text(), "");
+    // The clock moved on, as the tests of sleep-for do, so none waits on real time.
+    d.0.run(|ed| ed.advance_clock(Duration::from_secs(60)));
+    d.0.settle();
+    assert_eq!(d.variable("sleepy-result").as_deref(), Some("true"));
+    assert_eq!(d.text(), "x", "the key ran once the command had ended");
+}
+
+#[test]
+fn accept_process_output_inside_ends_when_a_key_comes() {
+    // As a terminal Emacs 30.2 does, tried live: where sleep-for waits, it
+    // ends soon after the key, and while-no-input gives t.
+    let d = Driven::new(
+        r#"e8.defineCommand({ name: "accepting", run: () => {
+          const start = Date.now();
+          e8.setDefault("accepting-result", e8.whileNoInput(() => { e8.acceptProcessOutput(undefined, 60); return 7; }));
+          e8.setDefault("accepting-ms", Date.now() - start);
+        } });"#,
+    );
+    run_and_type_meanwhile(&d, "accepting");
+    assert_eq!(d.variable("accepting-result").as_deref(), Some("true"));
+    let ms: f64 = d.variable("accepting-ms").unwrap().parse().unwrap();
+    assert!(ms < 30_000.0, "ended at the key, not the timeout: {ms} ms");
+}
+
+#[test]
 fn a_body_that_never_checks_still_says_input_came() {
     // As Emacs's while-no-input finds quit-flag still throw-on-input's value.
     let (mut ed, s) = setup();
