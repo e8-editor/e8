@@ -494,25 +494,23 @@ impl Agent {
                         let (target, allowed) = self.with_session(name, |s| (s.target, s.allowed.clone()));
                         // In the user's window, never this or another agent's conversation.
                         let avoid = |ed: &Editor, b: &str| b == name || e8_mcp::is_agent_buffer(ed, b);
+                        let mut requested = None;
                         let (text, failed, target) = e8_mcp::in_window(ed, &avoid, target, |ed| {
-                            for effect in &allowed {
-                                ed.allow_effect(effect);
-                            }
-                            ed.set_agent_acting(true);
-                            let (mut text, failed) = e8_mcp::run_tool(ed, None, &tool, &call["input"]);
+                            let action = ed.begin_agent_action(&allowed);
+                            let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| e8_mcp::run_tool(ed, None, &tool, &call["input"])));
                             // Keys nothing read yet would run later, as the
-                            // user's and past the permission check.
-                            let unused = ed.discard_typeahead();
-                            ed.set_agent_acting(false);
-                            if unused > 0 {
-                                text.push_str(&format!("\n{unused} of the keys were not used: nothing was reading them."));
+                            // user's and past the permission check. Ended
+                            // even if the tool panicked.
+                            let end = ed.end_agent_action(action);
+                            let (mut text, failed) = ran.unwrap_or_else(|panic| std::panic::resume_unwind(panic));
+                            requested = end.requested;
+                            if end.unused > 0 {
+                                text.push_str(&format!("\n{} of the keys were not used: nothing was reading them.", end.unused));
                             }
                             (text, failed)
                         });
                         self.left_open.set(ed.waiting_for_input());
                         self.with_session(name, |s| s.target = target);
-                        let requested = ed.take_permission_request();
-                        ed.clear_permissions();
                         if let Some(effect) = requested {
                             self.ask_approval(ed, name, effect, text);
                             continue;
@@ -549,7 +547,8 @@ impl Agent {
         // What the user typed before the question was there is no answer
         // to it: keys kept while a tool's command slept would be read first.
         ed.discard_input();
-        let yes = ed.y_or_n_p(&format!("Let the agent {effect}? ")).unwrap_or(false);
+        let question = format!("Let the agent {effect}? ");
+        let yes = ed.without_macro_recording(|ed| ed.y_or_n_p(&question)).unwrap_or(false);
         self.with_session(name, |s| {
             if let State::Tools(run) = &mut s.state {
                 run.approval = Some((effect, Some(yes), text));

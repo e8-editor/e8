@@ -585,3 +585,47 @@ fn keys_typed_before_the_agents_question_do_not_answer_it() {
     d.settle();
     assert!(!file.exists());
 }
+
+#[test]
+fn a_key_sent_before_the_agents_question_was_asked_does_not_answer_it() {
+    // The user types y while the agent's tool is busy, not sleeping, so the
+    // key is still on its way when the tool asks to write: it is no answer.
+    use e8_core::driver::Driver;
+    let (started, tool_started) = channel::<()>();
+    let (go, gate) = channel::<()>();
+    let d = Driver::spawn(
+        move |ed| {
+            let scripting = Scripting::new(ed).unwrap();
+            let replies = vec![reply(&[call("t1", "test-busy-write", &[])], "tool_use"), reply(&[text("Done.")], "end_turn")];
+            let model = Rc::new(Scripted { replies: RefCell::new(replies.into()), ..Default::default() });
+            install_with(ed, &scripting, model).unwrap();
+            ed.define_command(e8_core::Command::new("test-busy-write", "Works until the test says, then writes.", move |ed, _| {
+                let _ = started.send(());
+                let _ = gate.recv();
+                ed.check_permission("write busy.txt")
+            }));
+            Box::new(scripting) as Box<dyn std::any::Any>
+        },
+        |_| Vec::new(),
+        || {},
+    );
+    d.run(|ed| {
+        ed.call("agent", vec![]).unwrap();
+        ed.press("M->").unwrap();
+        ed.type_text("write it");
+        ed.press("C-c RET").unwrap();
+    });
+    tool_started.recv_timeout(Duration::from_secs(60)).expect("the tool started");
+    d.key(e8_core::Key::parse("y").unwrap());
+    go.send(()).unwrap();
+    d.settle();
+    let prompt = d.with(|ed| ed.prompt().map(str::to_string));
+    assert!(prompt.as_deref().is_some_and(|p| p.contains("Let the agent write busy.txt")), "the question waits: {prompt:?}");
+    d.key(e8_core::Key::parse("n").unwrap());
+    d.settle();
+    let agent = d.with(|ed| {
+        let b = &ed.buffers()[ed.find_buffer("*agent*").unwrap()];
+        b.slice(0..b.len())
+    });
+    assert!(agent.contains("declined"), "{agent}");
+}
