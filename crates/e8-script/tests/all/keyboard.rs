@@ -505,3 +505,91 @@ fn an_error_the_command_loop_did_not_handle_is_reported_as_emacs_reports_it() {
     assert!(s.eval_expression(&mut ed, r#"e8.internalHandleFocusIn(["focus-in"])"#).is_err());
     s.eval_expression(&mut ed, r#"e8.internalHandleFocusIn(["focus-in", e8.selectedFrame()])"#).unwrap();
 }
+
+/// What a command on <f5> reading a key sequence records: what it read, the
+/// keys this-command-keys then gives, and the raw keys.
+const SEQUENCE_PROBE: &str = r#"globalThis.seen = [];
+e8.bindKey("<f5>", e8.defineCommand({ name: "probe-rks", run: async () => { seen.push([await e8.readKeySequence("? "), e8.thisCommandKeysVector(), e8.thisSingleCommandRawKeys()]); } }));"#;
+
+fn sequence_probe() -> (Editor, Scripting) {
+    let (mut ed, s) = setup();
+    s.eval_typescript(&mut ed, "probe.ts", SEQUENCE_PROBE.into()).unwrap();
+    (ed, s)
+}
+
+#[test]
+fn read_key_sequence_gives_esc_and_a_key_as_two_keys() {
+    // As Emacs 30.2 gives them (asked in batch with keyboard macros):
+    // ESC x is [27 120], M-x itself [M-x], ESC a [27 97], C-x ESC ESC [24 27 27].
+    let (mut ed, s) = sequence_probe();
+    for keys in ["<f5> ESC x", "<f5> M-x", "<f5> ESC a", "<f5> C-x ESC ESC"] {
+        ed.press(keys).unwrap();
+    }
+    assert_eq!(
+        value(&mut ed, &s, "JSON.stringify(seen)"),
+        r#"[["ESC x",["ESC","x"],["ESC","x"]],["M-x",["M-x"],["M-x"]],["ESC a",["ESC","a"],["ESC","a"]],["C-x ESC ESC",["C-x","ESC","ESC"],["C-x","ESC","ESC"]]]"#
+    );
+    // The keys it read are what M-x is to the keymaps, as code looks them up.
+    assert_eq!(value(&mut ed, &s, r#"e8.lookupKey("global-map", "ESC x")"#), "execute-extended-command");
+    s.eval_typescript(&mut ed, "t.ts", r#"e8.defineKey("global-map", "ESC €", "forward-char");"#.into()).unwrap();
+    assert_eq!(value(&mut ed, &s, r#"e8.lookupKey("global-map", "M-€")"#), "forward-char", "ESC k binds M-k");
+    s.eval_typescript(&mut ed, "t.ts", r#"e8.keymapUnset("global-map", "ESC €", true);"#.into()).unwrap();
+    assert_eq!(value(&mut ed, &s, r#"String(e8.lookupKey("global-map", "M-€") ?? "unbound")"#), "unbound", "and unsetting it unbinds M-k");
+}
+
+#[test]
+fn read_key_sequence_translates_keys_as_the_command_loop_does() {
+    // As Emacs 30.2: key-translation-map and input-decode-map apply, the raw
+    // keys being the untranslated ones; function-key-map, through
+    // local-function-key-map, only where nothing binds the keys.
+    let (mut ed, s) = sequence_probe();
+    s.eval_typescript(
+        &mut ed,
+        "t.ts",
+        r#"e8.defineKey("key-translation-map", "<f9>", ["a"]);
+        e8.defineKey("input-decode-map", "<f10>", ["b"]);
+        e8.defineKey("function-key-map", "<f13>", ["c"]);
+        e8.defineKey("local-function-key-map", "<f12>", ["d"]);"#
+            .into(),
+    )
+    .unwrap();
+    ed.press("<f5> <f9> <f5> <f10> <f5> <f13>").unwrap();
+    s.eval_typescript(&mut ed, "t.ts", r#"e8.bindKey("<f13>", "ignore");"#.into()).unwrap();
+    ed.press("<f5> <f13> <f5> <f12>").unwrap();
+    assert_eq!(
+        value(&mut ed, &s, "JSON.stringify(seen)"),
+        r#"[["a",["a"],["<f9>"]],["b",["b"],["<f10>"]],["c",["c"],["<f13>"]],["<f13>",["<f13>"],["<f13>"]],["d",["d"],["<f12>"]]]"#
+    );
+    assert_eq!(value(&mut ed, &s, r#"String(e8.keymapParent("local-function-key-map") === e8.variable("function-key-map"))"#), "true");
+    // Under a prefix the keymaps bind, as Emacs's own C-x @ translations are:
+    // Emacs 30.2 reads C-x @ z as c, and the command loop inserts c.
+    s.eval_typescript(&mut ed, "t.ts", r#"globalThis.seen = []; e8.defineKey("function-key-map", "C-x @ z", ["c"]);"#.into()).unwrap();
+    ed.press("<f5> C-x @ z C-x @ z").unwrap();
+    assert_eq!(value(&mut ed, &s, "JSON.stringify(seen)"), r#"[["c",["c"],["C-x","@","z"]]]"#);
+    assert!(ed.buffer().slice(0..ed.buffer().len()).ends_with('c'), "the command loop translates it too");
+}
+
+#[test]
+fn keys_read_partway_through_a_command_go_into_this_command_keys() {
+    // As Emacs 30.2: read-event and read-char add their key after the
+    // command's keys, not to the raw keys; read-key, which reads a key
+    // sequence of one, has its key alone; read-key-sequence its sequence.
+    let (mut ed, s) = setup();
+    s.eval_typescript(
+        &mut ed,
+        "t.ts",
+        r#"globalThis.seen = [];
+        const probe = (name: string, read: () => Promise<string | undefined> | string | undefined) => e8.defineCommand({ name, run: async () => { const got = await read(); seen.push([got, e8.thisCommandKeysVector(), e8.thisSingleCommandKeys(), e8.thisSingleCommandRawKeys()]); } });
+        e8.bindKey("<f6>", probe("probe-event", () => e8.readEvent()));
+        e8.bindKey("<f7>", probe("probe-char", () => e8.readChar()));
+        e8.bindKey("<f8>", probe("probe-key", () => e8.readKey()));
+        e8.bindKey("C-c e", probe("probe-event-2", () => e8.readEvent()));"#
+            .into(),
+    )
+    .unwrap();
+    ed.press("<f6> x <f7> y <f8> z C-c e w C-u 2 <f6> v").unwrap();
+    assert_eq!(
+        value(&mut ed, &s, "JSON.stringify(seen)"),
+        r#"[["x",["<f6>","x"],"<f6> x",["<f6>"]],["y",["<f7>","y"],"<f7> y",["<f7>"]],["z",["z"],"z",["z"]],["w",["C-c","e","w"],"C-c e w",["C-c","e"]],["v",["<f6>","v"],"<f6> v",["<f6>"]]]"#
+    );
+}
