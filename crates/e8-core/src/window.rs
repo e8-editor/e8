@@ -1977,11 +1977,14 @@ impl Editor {
         // On a window's header line, the key comes after <header-line>, as
         // Emacs's events over a part of the window come after its name, and
         // the command reads the column it was at.
+        // Not a drag, which goes on from where it started, as one up past
+        // the text onto the header line; and code reading a single key
+        // gets the click alone, as Emacs's read-key takes the part off.
         self.header_line_column = match (event.position, key.code) {
-            (None, crate::key::KeyCode::Mouse(..)) => self.header_line_column_at_pointer(event.window),
+            (None, crate::key::KeyCode::Mouse(kind, _)) if kind != crate::key::MouseKind::Drag => self.header_line_column_at_pointer(event.window),
             _ => None,
         };
-        if self.header_line_column.is_some() {
+        if self.header_line_column.is_some() && !self.reading_single_key() {
             self.handle_key(crate::key::Key::parse("<header-line>").expect("a symbol key"));
         }
         self.handle_key(key);
@@ -2003,6 +2006,7 @@ impl Editor {
         }
         self.last_mouse = Some(MouseEvent { window: self.selected_window, position: None, start: None });
         self.tab_bar_column = Some(column);
+        self.header_line_column = None;
         self.handle_key(crate::key::Key::new(crate::key::KeyCode::TabBar));
         self.handle_key(key);
     }

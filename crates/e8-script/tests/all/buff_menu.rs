@@ -132,3 +132,123 @@ fn clicking_a_column_title_on_the_header_line_sorts_by_it() {
     let keys = s.eval_expression(&mut ed, "JSON.stringify(e8.thisCommandKeysVector())").unwrap();
     assert_eq!(keys, r#""[\"<header-line>\",\"<mouse-1>\"]""#);
 }
+
+/// A graphical front end's chrome: cells of 1, but fringes of 4, as the
+/// GUI's, whose header line's text starts half of them in.
+struct WithFringes;
+
+impl e8_core::layout::TextMetrics for WithFringes {
+    fn advance(&self, _font: &e8_core::layout::FontSpec, _c: char) -> f32 {
+        1.0
+    }
+    fn line_height(&self, _font: &e8_core::layout::FontSpec) -> f32 {
+        1.0
+    }
+    fn char_width(&self) -> f32 {
+        1.0
+    }
+    fn char_height(&self) -> f32 {
+        1.0
+    }
+    fn uniform(&self) -> bool {
+        true
+    }
+    fn fringes(&self) -> bool {
+        true
+    }
+    fn window_chrome(&self) -> e8_core::layout::WindowChrome {
+        e8_core::layout::WindowChrome { mode_line: 1.0, header_line: 1.0, text_top: 0.0, fringes: 4.0, divider: 0.0 }
+    }
+}
+
+/// The header line a buffer shows, as text.
+fn header_of(ed: &mut Editor, s: &Scripting, buffer: &str) -> String {
+    let got = s.eval_expression(ed, &format!("e8.withCurrentBuffer({buffer:?}, () => String(e8.formatModeLine(e8.variable('header-line-format'))))")).unwrap();
+    serde_json::from_str(&got).unwrap()
+}
+
+/// The sort key of a list buffer, as JSON.
+fn sort_key_of(ed: &mut Editor, s: &Scripting, buffer: &str) -> String {
+    let got = s.eval_expression(ed, &format!("e8.withCurrentBuffer({buffer:?}, () => JSON.stringify(e8.variable('tabulated-list-sort-key')))")).unwrap();
+    serde_json::from_str(&got).unwrap()
+}
+
+/// Sends `key` as a front end does with the pointer `x` units into the
+/// window showing `buffer`, on its header line.
+fn header_click(ed: &mut Editor, buffer: &str, x: f32, key: &str, start: Option<(e8_core::WindowId, Option<usize>)>) {
+    let window = ed.windows().into_iter().find(|w| w.buffer.name == buffer).map(|w| w.id).unwrap();
+    let rect = ed.window_pixel_rect(window).unwrap();
+    let frame = ed.selected_frame();
+    ed.set_pointer(Some(e8_core::mouse::Pointer { frame, x: rect.x + x, y: rect.y + 0.5, screen: None }));
+    ed.mouse(e8_core::Key::parse(key).unwrap(), e8_core::MouseEvent { window, position: None, start });
+}
+
+#[test]
+fn a_header_line_click_counts_from_where_its_text_starts() {
+    // In a window with fringes, as the GUI's, the header line's text starts
+    // a fringe in: a click on a title's last character is on the title.
+    let (mut ed, s) = setup();
+    ed.set_text_metrics(std::sync::Arc::new(WithFringes));
+    ed.press("C-x C-b").unwrap();
+    let header = header_of(&mut ed, &s, "*Buffer List*");
+    let size = header.find("Size").unwrap();
+    header_click(&mut ed, "*Buffer List*", 2.0 + (size + 3) as f32 + 0.5, "<mouse-1>", None);
+    assert_eq!(sort_key_of(&mut ed, &s, "*Buffer List*"), r#"["Size",false]"#);
+}
+
+#[test]
+fn a_drag_onto_the_header_line_is_no_click_on_it() {
+    // A drag goes on from where it started, as one up from the text past
+    // the header line: no <header-line> before it, and nothing sorted.
+    let (mut ed, s) = setup();
+    ed.press("C-x C-b").unwrap();
+    let header = header_of(&mut ed, &s, "*Buffer List*");
+    let size = header.find("Size").unwrap();
+    let list = ed.windows().into_iter().find(|w| w.buffer.name == "*Buffer List*").map(|w| w.id).unwrap();
+    header_click(&mut ed, "*Buffer List*", size as f32 + 1.5, "<drag-mouse-1>", Some((list, Some(0))));
+    assert_eq!(sort_key_of(&mut ed, &s, "*Buffer List*"), "null");
+}
+
+#[test]
+fn a_title_after_one_that_overflows_its_column_is_found_where_it_is_drawn() {
+    // As org-lint's list: Trust, 5 wide, sorted, overflows with its mark,
+    // and pushes Warning right; a click on Warning's last letter sorts by it.
+    let (mut ed, s) = setup();
+    s.eval_typescript(
+        &mut ed,
+        "t.ts",
+        r#"import("tabulated-list").then((t: any) => {
+          e8.withCurrentBuffer(e8.getBufferCreate("wide"), () => {
+            e8.call("tabulated-list-mode");
+            e8.setVariable("tabulated-list-format", [["Trust", 5, true], ["Warning", 0, true]] as any);
+            e8.setVariable("tabulated-list-entries", [[Symbol.for("a") as any, ["high", "one"]], [Symbol.for("b") as any, ["low", "two"]]] as any);
+            e8.setVariable("tabulated-list-sort-key", ["Trust", false] as any);
+            t.tabulatedListInitHeader();
+            t.tabulatedListPrint();
+          });
+          e8.call("switch-to-buffer", "wide");
+        });"#
+            .into(),
+    )
+    .unwrap();
+    let header = header_of(&mut ed, &s, "wide");
+    let last = header[..header.find("Warning").unwrap()].chars().count() + "Warning".len() - 1;
+    header_click(&mut ed, "wide", last as f32 + 0.5, "<mouse-1>", None);
+    assert_eq!(sort_key_of(&mut ed, &s, "wide"), r#"["Warning",false]"#, "{header}");
+}
+
+#[test]
+fn read_key_gets_a_header_line_click_alone() {
+    // As Emacs's read-key takes the part of the window off the click.
+    let d = Driven::new(r#"e8.setVariable("header-line-format", "Header"); e8.bindKey("<f5>", e8.defineCommand({ name: "probe-read-key", run: () => { e8.insert(`[${e8.readKey()}]`); } }));"#);
+    d.press("<f5>");
+    d.with(|ed| {
+        let window = ed.selected_window();
+        let rect = ed.window_pixel_rect(window).unwrap();
+        let frame = ed.selected_frame();
+        ed.set_pointer(Some(e8_core::mouse::Pointer { frame, x: rect.x + 1.5, y: rect.y + 0.5, screen: None }));
+        ed.mouse(e8_core::Key::parse("<mouse-1>").unwrap(), e8_core::MouseEvent { window, position: None, start: None });
+    });
+    d.0.settle();
+    assert_eq!(d.text(), "[<mouse-1>]");
+}

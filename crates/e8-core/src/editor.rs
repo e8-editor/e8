@@ -2378,6 +2378,8 @@ impl Editor {
             return;
         }
         self.last_mouse = window.map(|window| crate::window::MouseEvent { window, position: None, start: None });
+        self.tab_bar_column = None;
+        self.header_line_column = None;
         self.wheel_lines = lines.unsigned_abs();
         let code = if lines > 0 { KeyCode::WheelDown } else { KeyCode::WheelUp };
         self.handle_key(Key::new(code));

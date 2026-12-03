@@ -347,6 +347,10 @@ export function tabulatedListInitHeader(): void {
   const parts: (string | e8.PropertizedString)[] = [e8.propertize(" ", { display: alignTo([sym("+"), sym("header-line-indent-width"), x]) })];
   const spans: TitleSpan[] = [];
   headerSpans.set(e8.bufferName(), spans);
+  // Where the next title is drawn: an :align-to space moves to its column
+  // only if text has not passed it, so a title that overflows its column
+  // pushes the next one right.
+  let drawn = x;
   try {
     fmt.forEach((col, n) => {
       const notLast = n < fmt.length - 1;
@@ -373,10 +377,15 @@ export function tabulatedListInitHeader(): void {
         if (shift > 0) {
           parts.splice(parts.length - 1, 0, e8.propertize(" ".repeat(shift), { display: alignTo([sym("+"), sym("header-line-indent-width"), x + shift]) }));
           x += shift;
+          drawn = Math.max(drawn, x);
         }
       }
-      spans.push({ name, start: x, end: x + width(shown), sortable: truthy(col[2]) });
-      if (padRight >= 0) parts.push(e8.propertize(" ", { display: alignTo([sym("+"), sym("header-line-indent-width"), nextX]), face: "fixed-pitch" }));
+      spans.push({ name, start: drawn, end: drawn + width(shown), sortable: truthy(col[2]) });
+      drawn += width(shown);
+      if (padRight >= 0) {
+        parts.push(e8.propertize(" ", { display: alignTo([sym("+"), sym("header-line-indent-width"), nextX]), face: "fixed-pitch" }));
+        drawn = Math.max(drawn, nextX);
+      }
       x = nextX;
     });
   } finally {

@@ -268,7 +268,10 @@ impl Editor {
         }
         let rect = self.window_pixel_rect(window)?;
         let (cw, _) = self.cell();
-        Some(((p.x - rect.x) / cw).max(0.0).floor() as usize)
+        // A graphical front end starts the header line's text a fringe in,
+        // as the GUI draws it, half the fringes it reports; a terminal at once.
+        let inset = self.text_metrics().window_chrome().fringes / 2.0;
+        Some(((p.x - rect.x - inset) / cw).max(0.0).floor() as usize)
     }
 
     /// The part of a window at a place in its frame's units, as window.c's
