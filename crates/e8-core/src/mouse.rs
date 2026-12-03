@@ -259,6 +259,18 @@ impl Editor {
         ((x * cw as f64).trunc() as f32, (y * lh as f64).trunc() as f32)
     }
 
+    /// The column of `window`'s header line the pointer is over, counted
+    /// from the header line's start, if it is over that header line.
+    pub(crate) fn header_line_column_at_pointer(&self, window: WindowId) -> Option<usize> {
+        let p = self.pointer()?;
+        if self.window_frame(window) != Some(p.frame) || self.part_at(window, p.x, p.y) != Some(WindowPart::HeaderLine) {
+            return None;
+        }
+        let rect = self.window_pixel_rect(window)?;
+        let (cw, _) = self.cell();
+        Some(((p.x - rect.x) / cw).max(0.0).floor() as usize)
+    }
+
     /// The part of a window at a place in its frame's units, as window.c's
     /// coordinates_in_window: E8 has no window dividers or scroll bars, its
     /// fringes are outside its margins, and on a terminal a window with one

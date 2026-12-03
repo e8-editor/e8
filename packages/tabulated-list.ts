@@ -322,6 +322,21 @@ function printEntries(list: Entry[], less: ((a: Entry, b: Entry) => boolean) | u
   return savedPt;
 }
 
+/** Where a column's title is on the header line, after header-line-indent, and whether a click there sorts by it. */
+interface TitleSpan {
+  name: string;
+  start: number;
+  end: number;
+  sortable: boolean;
+}
+
+/**
+ * Each buffer's titles on its header line, for a click there: Emacs finds
+ * the column by the `tabulated-list-column-name` of the header-line text
+ * clicked, which E8's mode line does not keep (see docs/differences.md).
+ */
+const headerSpans = new PerBuffer<TitleSpan[]>();
+
 /** Sets the header line to the columns' titles, the sorted one marked, as tabulated-list-init-header. */
 export function tabulatedListInitHeader(): void {
   let x = padding();
@@ -330,6 +345,8 @@ export function tabulatedListInitHeader(): void {
   const titles = fmt.map((c) => [c[0]] as Column[]);
   nearRows = [titles.map((t) => t[0]), titles.map((t) => t[0])];
   const parts: (string | e8.PropertizedString)[] = [e8.propertize(" ", { display: alignTo([sym("+"), sym("header-line-indent-width"), x]) })];
+  const spans: TitleSpan[] = [];
+  headerSpans.set(e8.bufferName(), spans);
   try {
     fmt.forEach((col, n) => {
       const notLast = n < fmt.length - 1;
@@ -358,6 +375,7 @@ export function tabulatedListInitHeader(): void {
           x += shift;
         }
       }
+      spans.push({ name, start: x, end: x + width(shown), sortable: truthy(col[2]) });
       if (padRight >= 0) parts.push(e8.propertize(" ", { display: alignTo([sym("+"), sym("header-line-indent-width"), nextX]), face: "fixed-pitch" }));
       x = nextX;
     });
@@ -479,6 +497,24 @@ e8.addHook("kill-buffer-hook", () => {
   originalOrder.delete(e8.bufferName());
   headerStrings.delete(e8.bufferName());
   headerOverlays.delete(e8.bufferName());
+  headerSpans.delete(e8.bufferName());
+});
+
+e8.defineCommand({
+  name: "tabulated-list-col-sort",
+  doc: "Sort the list by the column whose title the mouse clicked on the header line; again to reverse it.",
+  run: () => {
+    const event = e8.lastMouseEvent();
+    const buffer = event === undefined ? undefined : e8.windowBuffer(event.window);
+    if (event?.headerLine === undefined || buffer === undefined) return;
+    const span = e8.withCurrentBuffer(buffer, () => {
+      const at = event.headerLine! - Number(e8.variable("header-line-indent-width") ?? 0);
+      return headerSpans.get(buffer)?.find((s) => s.start <= at && at < s.end && s.sortable);
+    });
+    // Elsewhere on the header line, the window is selected, as Emacs's global map has a click there.
+    if (span === undefined) return void e8.selectWindow(event.window);
+    e8.withCurrentBuffer(buffer, () => sortByColumnName(span.name));
+  },
 });
 
 e8.defineCommand({
@@ -596,6 +632,8 @@ e8.defineMajorMode({
     "M-<left>": "tabulated-list-previous-column",
     "M-<right>": "tabulated-list-next-column",
     S: "tabulated-list-sort",
+    "<header-line> <mouse-1>": "tabulated-list-col-sort",
+    "<header-line> <mouse-2>": "tabulated-list-col-sort",
     "}": "tabulated-list-widen-current-column",
     "{": "tabulated-list-narrow-current-column",
   } as Record<string, e8.CommandName>,

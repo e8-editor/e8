@@ -480,6 +480,9 @@ pub struct Editor {
     pub(crate) frame_titles: std::collections::HashMap<crate::window::FrameId, String>,
     /// The column of the tab bar the last mouse event was on, if it was on the tab bar.
     pub(crate) tab_bar_column: Option<usize>,
+    /// The column of a window's header line the last mouse event was on,
+    /// if it was on one, counted from the header line's start.
+    pub(crate) header_line_column: Option<usize>,
     /// Window configurations kept for code to put back, by id.
     pub(crate) window_configurations: std::collections::HashMap<u64, crate::window::WindowConfiguration>,
     pub(crate) next_window_configuration: u64,
@@ -694,6 +697,7 @@ impl Editor {
             old_selected_frame: None,
             frame_state_changes: Vec::new(),
             tab_bar_column: None,
+            header_line_column: None,
             window_configurations: Default::default(),
             next_window_configuration: 0,
         };
@@ -2161,7 +2165,7 @@ impl Editor {
         self.keyboard.pending_keys.push(key);
         let translating = self.translate_pending_keys();
         let key = *self.keyboard.pending_keys.last().unwrap_or(&key);
-        let found = self.lookup(&self.keyboard.pending_keys);
+        let found = self.lookup_where_clicked(&self.keyboard.pending_keys.clone());
         // A translation map's prefix keeps reading only keys the keymaps
         // do not bind, as read_key_sequence's loop has it, so C-x C-x runs
         // although C-x starts C-x 8 in key-translation-map.
@@ -2211,15 +2215,19 @@ impl Editor {
             }
             // As in Emacs, an unbound button press is dropped, and an unbound
             // drag or repeated click acts as a plain click.
-            Lookup::Unbound if self.keyboard.pending_keys.len() == 1 && matches!(key.code, KeyCode::Mouse(..)) => {
-                self.keyboard.pending_keys.clear();
+            // So too after the part of the window it was on, as <header-line>.
+            Lookup::Unbound if matches!(key.code, KeyCode::Mouse(..)) && self.mouse_key_alone_or_after_its_part() => {
+                let keys = std::mem::take(&mut self.keyboard.pending_keys);
                 match key.code {
                     KeyCode::Mouse(MouseKind::Down | MouseKind::Click, _) => {
                         if matches!(key.code, KeyCode::Mouse(MouseKind::Click, _)) {
-                            self.message(format!("{key} is undefined"));
+                            self.message(format!("{} is undefined", format_keys(&keys)));
                         }
                     }
-                    KeyCode::Mouse(_, n) => self.dispatch_key(Key { code: KeyCode::Mouse(MouseKind::Click, n), ..key }),
+                    KeyCode::Mouse(_, n) => {
+                        self.keyboard.pending_keys = keys[..keys.len() - 1].to_vec();
+                        self.dispatch_key(Key { code: KeyCode::Mouse(MouseKind::Click, n), ..key });
+                    }
                     _ => unreachable!(),
                 }
             }
@@ -2250,6 +2258,41 @@ impl Editor {
                     self.record_lossage_command("undefined");
                 }
             }
+        }
+    }
+
+    /// Looks keys up as [`Editor::lookup`] does, but a click on a header
+    /// line in the keymaps of the buffer the clicked window shows, as
+    /// Emacs's read_key_sequence looks a mouse event up there: a mode's
+    /// binding of a click on its header line works in a window not
+    /// selected. Other clicks are looked up as before, in the selected
+    /// window's buffer, as some of E8's modes bind <mouse-1> where Emacs's
+    /// follow a link from <mouse-1> to <mouse-2>.
+    fn lookup_where_clicked(&mut self, keys: &[Key]) -> Lookup {
+        let header_line = Key::parse("<header-line>").expect("a symbol key");
+        let clicked = (keys.first() == Some(&header_line))
+            .then(|| self.last_mouse.map(|e| e.window))
+            .flatten()
+            .and_then(|w| self.window(w).map(|w| w.buffer))
+            .and_then(|id| self.buffers.iter().position(|b| b.id == id));
+        match clicked {
+            Some(index) if index != self.current && self.running == 0 => {
+                let current = std::mem::replace(&mut self.current, index);
+                let found = self.lookup(keys);
+                self.current = current;
+                found
+            }
+            _ => self.lookup(keys),
+        }
+    }
+
+    /// Whether the keys being read are a mouse key alone, or after the
+    /// part of the window it was on, as `<header-line> <mouse-1>`.
+    fn mouse_key_alone_or_after_its_part(&self) -> bool {
+        match self.keyboard.pending_keys.as_slice() {
+            [_] => true,
+            [part, _] => *part == Key::parse("<header-line>").expect("a symbol key"),
+            _ => false,
         }
     }
 

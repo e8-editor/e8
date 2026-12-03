@@ -1974,7 +1974,23 @@ impl Editor {
     pub fn mouse(&mut self, key: crate::key::Key, event: MouseEvent) {
         self.last_mouse = Some(event);
         self.tab_bar_column = None;
+        // On a window's header line, the key comes after <header-line>, as
+        // Emacs's events over a part of the window come after its name, and
+        // the command reads the column it was at.
+        self.header_line_column = match (event.position, key.code) {
+            (None, crate::key::KeyCode::Mouse(..)) => self.header_line_column_at_pointer(event.window),
+            _ => None,
+        };
+        if self.header_line_column.is_some() {
+            self.handle_key(crate::key::Key::parse("<header-line>").expect("a symbol key"));
+        }
         self.handle_key(key);
+    }
+
+    /// The column of a window's header line the last mouse event was on,
+    /// if it was on one.
+    pub fn last_mouse_header_line_column(&self) -> Option<usize> {
+        self.header_line_column
     }
 
     /// Feeds a click of a mouse button, such as `<mouse-1>`, on a frame's

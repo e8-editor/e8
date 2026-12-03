@@ -95,3 +95,40 @@ fn kill_matching_buffers_asks_about_each_buffer_that_matches() {
     let live = d.eval_expression("JSON.stringify(['foo1', 'foo2', 'bar'].map((b) => e8.getBuffer(b) !== undefined))");
     assert_eq!(live, r#""[true,false,true]""#);
 }
+
+#[test]
+fn clicking_a_column_title_on_the_header_line_sorts_by_it() {
+    // As Emacs's tabulated-list-col-sort, bound under <header-line> <mouse-1>
+    // on each title: a click sorts by the column, again reverses it, and a
+    // click between titles only selects the window.
+    let (mut ed, s) = setup();
+    ed.call("switch-to-buffer", vec![Arg::Str("notes".into())]).unwrap();
+    ed.type_text("hello");
+    ed.press("C-x C-b").unwrap();
+    let list = ed.windows().into_iter().find(|w| w.buffer.name == "*Buffer List*").map(|w| w.id).unwrap();
+    let rect = ed.window_pixel_rect(list).unwrap();
+    let header: String =
+        serde_json::from_str(&s.eval_expression(&mut ed, "e8.withCurrentBuffer('*Buffer List*', () => String(e8.formatModeLine(e8.variable('header-line-format'))))").unwrap()).unwrap();
+    let click = |ed: &mut Editor, column: usize| {
+        let frame = ed.selected_frame();
+        ed.set_pointer(Some(e8_core::mouse::Pointer { frame, x: rect.x + column as f32 + 0.5, y: rect.y + 0.5, screen: None }));
+        ed.mouse(e8_core::Key::parse("<mouse-1>").unwrap(), e8_core::MouseEvent { window: list, position: None, start: None });
+    };
+    let sort_key = |ed: &mut Editor| s.eval_expression(ed, "e8.withCurrentBuffer('*Buffer List*', () => JSON.stringify(e8.variable('tabulated-list-sort-key')))").unwrap();
+    let size = header.find("Size").unwrap();
+    click(&mut ed, size + 1);
+    assert_eq!(sort_key(&mut ed), r#""[\"Size\",false]""#);
+    assert_eq!(s.eval_expression(&mut ed, "String(e8.lastMouseEvent()?.headerLine)").unwrap(), format!("\"{}\"", size + 1));
+    // Marked as sorted, the right-aligned title has moved: clicked where it is now.
+    let header: String =
+        serde_json::from_str(&s.eval_expression(&mut ed, "e8.withCurrentBuffer('*Buffer List*', () => String(e8.formatModeLine(e8.variable('header-line-format'))))").unwrap()).unwrap();
+    let size = header.find("Size").unwrap();
+    click(&mut ed, size + 1);
+    assert_eq!(sort_key(&mut ed), r#""[\"Size\",true]""#, "again reverses it");
+    // Between the titles: no sort.
+    click(&mut ed, size - 2);
+    assert_eq!(sort_key(&mut ed), r#""[\"Size\",true]""#);
+    // The keys were the header line's, as Emacs gives them.
+    let keys = s.eval_expression(&mut ed, "JSON.stringify(e8.thisCommandKeysVector())").unwrap();
+    assert_eq!(keys, r#""[\"<header-line>\",\"<mouse-1>\"]""#);
+}
