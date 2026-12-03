@@ -721,6 +721,44 @@
       "kill_ring": [],
       "modified": true,
       "error": null
+    },
+    {
+      "name": "a-count-of-none-ends-edits-with-no-boundary",
+      "input": {
+        "text": "xyz",
+        "point": 0,
+        "keys": "a C-f C-d C-d C-d C-u 0 C-/ C-/",
+        "modes": [],
+        "call": [],
+        "platform": null
+      },
+      "text": "axyz",
+      "visible": "axyz",
+      "point": 2,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": "End of buffer"
+    },
+    {
+      "name": "a-count-of-none-then-an-undo-after-a-motion",
+      "input": {
+        "text": "xyz",
+        "point": 0,
+        "keys": "a C-f C-d C-d C-d C-u 0 C-/ C-a C-/",
+        "modes": [],
+        "call": [],
+        "platform": null
+      },
+      "text": "axyz",
+      "visible": "axyz",
+      "point": 2,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": "End of buffer"
     }
   ]
 }

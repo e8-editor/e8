@@ -31,5 +31,7 @@
   { "name": "a-counted-undo-only-is-passed-over-whole", "text": "xy", "keys": "a C-/ C-a C-u 2 M-x C-a M-x", "answers": ["undo-only", "undo-only"] },
   { "name": "a-counted-undo-takes-in-edits-with-no-boundary", "text": "xyz", "keys": "a C-f b C-f c C-a C-d C-d C-u 2 C-/ C-a C-/" },
   { "name": "a-counted-undo-in-a-run-is-redone-whole", "text": "xyz", "keys": "a C-f b C-f c C-f d C-/ C-u 2 C-/ C-a C-/" },
-  { "name": "a-counted-undo-then-another-undo", "text": "xyz", "keys": "a C-f b C-f c C-f d C-u 2 C-/ C-/ C-a C-/ C-/" }
+  { "name": "a-counted-undo-then-another-undo", "text": "xyz", "keys": "a C-f b C-f c C-f d C-u 2 C-/ C-/ C-a C-/ C-/" },
+  { "name": "a-count-of-none-ends-edits-with-no-boundary", "text": "xyz", "keys": "a C-f C-d C-d C-d C-u 0 C-/ C-/" },
+  { "name": "a-count-of-none-then-an-undo-after-a-motion", "text": "xyz", "keys": "a C-f C-d C-d C-d C-u 0 C-/ C-a C-/" }
 ]
