@@ -1749,10 +1749,9 @@ impl Editor {
             socket,
         });
         if let Some(f) = sentinel
-            && let Err(e) = self.funcall(&f, &[Value::Process(id), Value::Str(format!("open from {host}\n"))])
-            && e.symbol() != "kill-emacs"
+            && !f.is_nil()
         {
-            self.message(format!("error in process sentinel: {e}"));
+            self.run_sentinel(id, Some(f), format!("open from {host}\n"));
         }
     }
 
@@ -2441,6 +2440,10 @@ impl Editor {
             self.processes.watching = id;
             self.run_timers();
             self.processes.watching = None;
+            // A filter, sentinel or timer that turned quitting on again and
+            // was ended there by a key inside while-no-input ends the wait
+            // too, as Emacs's throw goes on through it.
+            self.quitting.check_thrown()?;
             if self.processes.outputs_seen != before {
                 return Ok(true);
             }
@@ -2475,7 +2478,12 @@ impl Editor {
         let text = p.coding.0.decode(&chunk).0;
         let (buffer, mark) = (err.buffer, err.mark);
         if !text.is_empty() {
+            // With inhibit-quit bound, as Emacs reads standard error through
+            // a pipe process whose default filter inserts it: the buffer's
+            // change hooks see it so.
+            let binding = self.specbind("inhibit-quit", Value::Bool(true));
             self.insert_process_text(Some(buffer), Some(mark), &text, true);
+            self.unbind(binding);
         }
     }
 

@@ -102,6 +102,17 @@ impl QuitState {
         Ok(())
     }
 
+    /// Signals `throw-on-input` again if a check already threw it inside
+    /// the `while-no-input` running: for a wait whose filter, sentinel or
+    /// timer, turning quitting on again, was ended by the throw, which in
+    /// Emacs goes on through the wait to the `while-no-input`.
+    pub fn check_thrown(&self) -> Result<()> {
+        if !self.inhibit.load(Ordering::Relaxed) && self.thrown.load(Ordering::SeqCst) && self.throw_on_input.load(Ordering::SeqCst) > 0 {
+            return Err(throw_on_input_error());
+        }
+        Ok(())
+    }
+
     /// Signals `throw-on-input` if a key came inside a `while-no-input`,
     /// leaving the flag for the next [`QuitState::check`] in case a caller
     /// drops the error, and leaving a quit for the next check too: for work
