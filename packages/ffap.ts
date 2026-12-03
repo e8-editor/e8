@@ -57,6 +57,9 @@ const urlFileHandler = e8.defun("ffap--url-file-handler", (operation: e8.Value, 
   if (name === "substitute-in-file-name" || name === "expand-file-name") return args[0];
   return e8.letBind({ "inhibit-file-name-handlers": [urlFileHandler], "inhibit-file-name-operation": name }, () => e8.funcall(name, ...args));
 });
+// Offered only these, so other operations on a name holding a URL, many of
+// which E8 has no function by name for, are done as without it.
+e8.put("ffap--url-file-handler", "operations", ["substitute-in-file-name", "expand-file-name"]);
 
 /**
  * Reads a file name or URL, starting from `guess`, with a handler for
@@ -67,7 +70,11 @@ const urlFileHandler = e8.defun("ffap--url-file-handler", (operation: e8.Value, 
 async function readFileOrUrl(prompt: string, guess: string | undefined): Promise<string> {
   const regexp = e8.variable("ffap-url-regexp");
   const elem = typeof regexp === "string" && regexp !== "" ? [regexp, urlFileHandler] : undefined;
-  const handlers = () => (Array.isArray(e8.variable("file-name-handler-alist")) ? (e8.variable("file-name-handler-alist") as e8.Value[]) : []);
+  // The global value, read as it is written, though a buffer has its own.
+  const handlers = () => {
+    const alist = e8.defaultValue("file-name-handler-alist");
+    return Array.isArray(alist) ? (alist as e8.Value[]) : [];
+  };
   if (elem) e8.setDefault("file-name-handler-alist", [elem, ...handlers()]);
   try {
     if (guess !== undefined && ffapUrlP(guess) !== undefined) return await e8.readFileName(prompt, { initial: guess, default: guess });
@@ -92,11 +99,15 @@ const findFileAtPoint = e8.defineCommand({
   doc:
     "Visit a file, starting from the name of the file at point, if there is one, or a URL.\n\n" +
     "The name may be relative to the buffer's directory, and a line number after a colon is left off. " +
-    "A URL, wherever it starts in the answer, opens in a browser.",
-  run: async () => {
-    const at = fileAtPoint();
-    const guess = at === undefined ? undefined : e8.fileDirectoryP(at) ? e8.fileNameAsDirectory(at) : at;
-    const file = await readFileOrUrl("Find file or URL: ", guess);
+    "A URL, wherever it starts in the answer, opens in a browser. Called from code, it visits FILENAME, if given, without asking.",
+  params: [{ name: "filename", value: () => "" }],
+  run: async (filename: string) => {
+    const read = async () => {
+      const at = fileAtPoint();
+      const guess = at === undefined ? undefined : e8.fileDirectoryP(at) ? e8.fileNameAsDirectory(at) : at;
+      return await readFileOrUrl("Find file or URL: ", guess);
+    };
+    const file = typeof filename === "string" && filename !== "" ? filename : await read();
     // A URL opens in a browser, as ffap-url-fetcher's browse-url.
     const url = ffapUrlP(file);
     if (url !== undefined) {

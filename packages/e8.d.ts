@@ -3027,11 +3027,13 @@ declare global {
       /**
        * Visit a file, starting from the name of the file at point, if there is one, or a URL.
        *
-       * The name may be relative to the buffer's directory, and a line number after a colon is left off. A URL, wherever it starts in the answer, opens in a browser.
+       * The name may be relative to the buffer's directory, and a line number after a colon is left off. A URL, wherever it starts in the answer, opens in a browser. Called from code, it visits FILENAME, if given, without asking.
+       *
+       * @param filename text
        *
        * Defined in packages/ffap.ts.
        */
-      "find-file-at-point": [];
+      "find-file-at-point": [filename: string];
       /**
        * Visit a file in another frame and select it.
        *

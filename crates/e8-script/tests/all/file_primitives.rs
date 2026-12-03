@@ -265,6 +265,8 @@ fn a_url_typed_to_find_file_at_point_reaches_the_browser() {
         e8.setVariable("browse-url-browser-function", e8.defun("test-browser", (url) => { globalThis.opened.push(String(url)); return null; }));"#,
     );
     d.mx("find-file-at-point");
+    assert_eq!(d.prompt().as_deref(), Some("Find file or URL: "));
+    assert!(d.minibuffer_input().ends_with('/'), "it starts in the directory: {:?}", d.minibuffer_input());
     d.press("C-a C-k");
     d.type_text("https://example.com/a//b");
     d.press("RET");
@@ -280,6 +282,33 @@ fn a_url_typed_to_find_file_at_point_reaches_the_browser() {
     // starts over at its //, as in Emacs.
     assert_eq!(d.eval_expression(r#"JSON.stringify(e8.variable("file-name-handler-alist"))"#), r#""[]""#);
     assert_eq!(answer_typing(&d, "{}", true, "https://example.com/y"), "/example.com/y");
+}
+
+#[test]
+fn ffaps_handler_touches_nothing_but_its_own_operations() {
+    let (d, keep, dir) = driven_in_a_directory();
+    let odd = keep.path().join("my-file:1.txt");
+    std::fs::write(&odd, "x").unwrap();
+    // While its prompt is open, a name its handler's regexp matches is
+    // still a file to the other operations, as Emacs's handler hands them
+    // on; and substitute-in-file-name is a function by name, for handlers
+    // that hand it on.
+    d.mx("find-file-at-point");
+    assert_eq!(
+        d.eval_expression(&format!("JSON.stringify([e8.fileExistsP({odd:?}), e8.fileReadableP({odd:?}), e8.funcall(\"substitute-in-file-name\", \"/a//b\")])", odd = odd.display().to_string())),
+        r#""[true,true,\"/b\"]""#
+    );
+    d.press("C-g");
+    // A buffer with an alist of its own: the handler goes in the global
+    // value and comes out of it again.
+    d.eval(r#"e8.makeLocalVariable("file-name-handler-alist"); e8.setVariable("file-name-handler-alist", []);"#);
+    d.mx("find-file-at-point");
+    d.press("C-g");
+    assert_eq!(d.eval_expression(r#"JSON.stringify(e8.defaultValue("file-name-handler-alist"))"#), r#""[]""#);
+    // Called from code with a file, it visits it without asking.
+    let a = format!("{dir}/a.txt");
+    d.eval(&format!("e8.call(\"find-file-at-point\", {a:?});"));
+    assert_eq!(d.buffer_name(), "a.txt");
 }
 
 #[test]
