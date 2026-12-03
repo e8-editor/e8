@@ -48,7 +48,7 @@ A session's commands are checked before they run, and one that cannot be checked
 
 ## Issues are the work to do
 
-Tried from 2026-12-02, with ten issues taken from "Keys and the command loop" in [differences.md](differences.md); the first, `expand-file-name`, went from issue to `main` in one session.
+Tried from 2026-12-02, with ten issues taken from "Keys and the command loop" in [differences.md](differences.md); the first three, `expand-file-name`, `undo-only` and `sleep-for`, went from issue to pull request in one session, two to four hours each.
 
 - **What E8 is stays in the repository; what is to be done about it is a GitHub issue.** [differences.md](differences.md), `known-gaps.txt` and [optimisation.md](optimisation.md) say how E8 differs, and change in the pull request that changes E8. An issue adds what they have no place for: someone to report it, a session that has taken it, and a pull request that closes it. The lists are not copied into issues: an issue is opened when an entry is picked for work, or when something is found, and names its entry.
 - **An issue is a session's brief**, laid out as `.github/ISSUE_TEMPLATE/work-item.md`: what is wrong or differs, where the code is, and what done looks like. Check the file names and functions it gives before posting it; it is public, and the session that takes it will believe it.
@@ -56,6 +56,9 @@ Tried from 2026-12-02, with ten issues taken from "Keys and the command loop" in
 - **Taking an issue is assigning it** (`gh issue edit N --add-assignee @me`), before the branch is made, so two sessions do not take the same one. Its pull request says `Fixes #N`, which closes it on the merge, and removes or narrows the entry it came from.
 - **What a change finds and does not fix becomes an issue**, named in the pull request: a port that relied on the old behaviour, a neighbouring difference older than the change. The first issue's two reviews found two, and smaller differences that went straight into differences.md.
 - **Pick the narrow ones first.** An issue whose answer Emacs can give, as a table of names or an oracle case, is one an agent can finish and a review can check. One that needs a design, as how a prompt's handler is bound, says so in its notes or is `needs-decision`.
+- **An issue's own explanation may be wrong; find the rule before writing the fix.** The `undo-only` issue, the docs and a known gap all said Emacs redoes after a command that failed. Printing Emacs's undo list at each step showed that a failed command had nothing to do with it, and the rule found fixed a second known gap as well.
+- **Narrow to read is not narrow to change.** Keeping the keys typed during `sleep-for` read as one line in differences.md and took three reviews: where keys go while a command waits is also where an agent's keys and the approval questions are, and the first two versions each opened a hole there. A change to the command loop, the minibuffer or the agent's permissions gets a review of those paths by name, and waits for Mark to merge.
+- **One fix files several issues, and that is the list growing as it should.** Three fixes closed three issues and opened ten, four of them weaknesses in the agent's permissions that were already on `main`. Reviews find most of them, by trying the change against what is around it.
 
 ## Personal setups
 
