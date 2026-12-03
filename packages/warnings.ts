@@ -164,7 +164,8 @@ export function displayWarning(type: e8.Value, message: string, level: e8.Value 
     e8.gotoChar(e8.pointMax());
     // A series starts here: t, or a function, which is called first, becomes a marker.
     const series = e8.variable("warning-series");
-    if (series !== null && series !== undefined && series !== false && !(series instanceof e8.Marker) && typeof series !== "object") {
+    // Only a symbol, as warnings.el's symbolp: t, or a function's name.
+    if (series === true || typeof series === "string" || typeof series === "symbol") {
       const start = e8.makeMarker(e8.point());
       if (series !== true) e8.funcall(series as string);
       e8.setVariable("warning-series", start);

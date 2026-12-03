@@ -91,13 +91,19 @@ fn warnings_while_starting_wait_until_startup_has_ended() {
 e8.funcall("warn", "early %d", 1);
 e8.funcall("display-warning", e8.intern("x"), "second", e8.intern(":error"));
 e8.setDefault("warnings-while-starting", e8.getBuffer("*Warnings*") !== undefined);
+e8.addHook("after-init-hook", () => e8.funcall("warn", "in after-init-hook"));
+e8.addHook("emacs-startup-hook", () => e8.funcall("warn", "in emacs-startup-hook"));
 "#,
     )
     .unwrap();
     let mut ed = Editor::new();
     let s = e8_script::config::setup_in(&mut ed, config.path(), true, |_, _| Ok(())).unwrap();
     assert_eq!(ed.variable("warnings-while-starting"), Some(e8_core::Value::Bool(false)), "none shown while starting");
-    assert_eq!(warnings(&ed), "\u{26d4} Warning (emacs): early 1 [2 times]\n\u{26d4} Error (x): second\n");
+    // In the order Emacs 30.2 gave: after-init-hook's at once, then those kept, then emacs-startup-hook's.
+    assert_eq!(
+        warnings(&ed),
+        "\u{26d4} Warning (emacs): in after-init-hook\n\u{26d4} Warning (emacs): early 1 [2 times]\n\u{26d4} Error (x): second\n\u{26d4} Warning (emacs): in emacs-startup-hook\n"
+    );
     assert!(ed.windows().iter().any(|w| w.buffer.name == "*Warnings*"));
     assert_eq!(s.eval_expression(&mut ed, "e8.variable(\"delayed-warnings-list\") ?? null").unwrap(), "null");
     s.eval_typescript(&mut ed, "t.ts", r#"e8.funcall("warn", "later");"#.to_string()).unwrap();
@@ -137,4 +143,13 @@ fn warning_series_keeps_point_at_its_start() {
         .unwrap();
     let start = "\u{26d4} Warning (emacs): before\n".chars().count();
     assert_eq!(got, format!("\"[{start},{start},true]\""));
+}
+
+/// A warning-series that is no symbol, as 5, is no series and no function,
+/// as warnings.el's symbolp has it: the warning is logged as any other.
+#[test]
+fn a_warning_series_that_is_no_symbol_is_ignored() {
+    let (mut ed, s) = editor();
+    s.eval_typescript(&mut ed, "t.ts", r#"e8.letBind({ "warning-series": 5 }, () => e8.funcall("warn", "plain"));"#.to_string()).unwrap();
+    assert_eq!(warnings(&ed), "\u{26d4} Warning (emacs): plain\n");
 }
