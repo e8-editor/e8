@@ -136,6 +136,19 @@ fn change_functions_see_each_change_on_either_side() {
 }
 
 #[test]
+fn undo_only_tells_the_change_functions_where_the_change_it_undoes_starts() {
+    // Not where the undo it passes over starts, as Emacs's primitive-undo
+    // changes only the text undo-only undoes.
+    let (mut ed, s) = setup();
+    ed.type_text("xy");
+    ed.press("C-a a C-f b C-/").unwrap();
+    eval(&mut ed, &s, r#"(() => { globalThis.starts = []; e8.addHook("before-change-functions", (b: number) => globalThis.starts.push(b), { local: true }); })()"#);
+    ed.press("C-a M-x u n d o - o n l y RET").unwrap();
+    assert_eq!(ed.buffer().slice(0..ed.buffer().len()), "xy");
+    assert_eq!(eval(&mut ed, &s, "globalThis.starts[0]"), "0");
+}
+
+#[test]
 fn replacing_a_match_is_one_change() {
     let (mut ed, s) = setup();
     let result = eval(

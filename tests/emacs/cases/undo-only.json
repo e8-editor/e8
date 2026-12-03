@@ -31,5 +31,15 @@
   { "name": "a-counted-undo-only-is-passed-over-whole", "text": "xy", "keys": "a C-/ C-a C-u 2 M-x C-a M-x", "answers": ["undo-only", "undo-only"] },
   { "name": "a-counted-undo-takes-in-edits-with-no-boundary", "text": "xyz", "keys": "a C-f b C-f c C-a C-d C-d C-u 2 C-/ C-a C-/" },
   { "name": "a-counted-undo-in-a-run-is-redone-whole", "text": "xyz", "keys": "a C-f b C-f c C-f d C-/ C-u 2 C-/ C-a C-/" },
-  { "name": "a-counted-undo-then-another-undo", "text": "xyz", "keys": "a C-f b C-f c C-f d C-u 2 C-/ C-/ C-a C-/ C-/" }
+  { "name": "a-counted-undo-then-another-undo", "text": "xyz", "keys": "a C-f b C-f c C-f d C-u 2 C-/ C-/ C-a C-/ C-/" },
+  { "name": "in-the-region-passes-over-an-undo", "text": "xy", "keys": "a C-f b C-/ C-x h M-x", "answers": ["undo-only"] },
+  { "name": "in-the-region-passes-over-an-undo-and-says-so", "text": "xy", "keys": "a C-f b C-/ C-x h M-x", "answers": ["undo-only"], "message": true },
+  { "name": "in-a-region-without-the-undo-has-nothing-left", "text": "xyz", "keys": "a C-e b C-/ C-a C-f C-SPC C-e M-x", "answers": ["undo-only"] },
+  { "name": "in-a-region-beside-an-undo-outside-it", "text": "xyz", "keys": "C-e b C-a a C-/ C-e C-SPC C-b C-b M-x", "answers": ["undo-only"] },
+  { "name": "in-the-region-redoes-an-undo-of-everything", "text": "xy", "keys": "a C-/ C-x h M-x", "answers": ["undo-only"] },
+  { "name": "in-the-region-twice", "text": "xy", "keys": "a C-f b C-f c C-/ C-x h M-x M-x", "answers": ["undo-only", "undo-only"] },
+  { "name": "in-the-region-past-a-run-of-undos-and-a-redo", "text": "xy", "keys": "a C-f b C-f c C-/ C-/ C-a C-/ C-x h M-x", "answers": ["undo-only"] },
+  { "name": "in-the-region-past-a-counted-undo", "text": "xyz", "keys": "a C-f b C-f c C-f d C-u 2 C-/ C-x h M-x", "answers": ["undo-only"] },
+  { "name": "in-the-region-past-a-chain-ending-at-nothing", "text": "xy", "keys": "a C-/ b C-/ C-x h M-x", "answers": ["undo-only"] },
+  { "name": "in-the-region-past-an-undo-in-a-region", "text": "xy", "keys": "a C-f b C-x h C-/ c C-/ C-x h M-x", "answers": ["undo-only"] }
 ]

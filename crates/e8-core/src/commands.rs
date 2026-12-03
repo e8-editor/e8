@@ -1195,7 +1195,7 @@ fn editing(ed: &mut Editor) {
                 let b = ed.buffer_mut();
                 b.stop_undo_in_region();
                 if in_region && let Some(region) = b.region().filter(|r| !r.is_empty()) {
-                    b.start_undo_in_region(region);
+                    b.start_undo_in_region(region, no_redo);
                 }
                 b.set_undo_in_region_message(in_region);
                 in_region

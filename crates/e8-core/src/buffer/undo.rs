@@ -469,35 +469,14 @@ impl Buffer {
             self.undo_groups.len().checked_sub(1)
         };
         let mut index = index.ok_or_else(|| Error::new("No further undo information"))?;
-        // As Emacs's undo-equiv-table has it. An undo is found there with
-        // where it left off, the change before the one it undid, and
-        // undo-only goes on from there, passing over the undo and what it
-        // undid, and over any undo it finds there in turn. An undo that
-        // undid the oldest change left off at nothing, which the table
-        // holds as t and `undo` passes over only a list: so that undo is
-        // itself undone, a redo, whatever came between. An undo in a
-        // region is not passed over either.
-        if std::mem::take(&mut self.undo_no_redo)
-            && let GroupKind::Undo { undid } = self.undo_groups[index].kind
-            && let Some(mut left_off) = undid.checked_sub(1)
-        {
-            loop {
-                // The last undo found left off at nothing, or was one in a
-                // region, which the table holds as a word: none is left,
-                // for this undo or for one that follows it, as Emacs sets
-                // pending-undo-list to t before it fails.
-                let next = match self.undo_groups[left_off].kind {
-                    GroupKind::Change => break,
-                    GroupKind::Undo { undid } => undid.checked_sub(1),
-                    GroupKind::RegionUndo => None,
-                };
-                let Some(next) = next else {
-                    self.pending_undo = None;
-                    return Err(Error::new("No further undo information"));
-                };
-                left_off = next;
-            }
-            index = left_off;
+        if std::mem::take(&mut self.undo_no_redo) {
+            // None is left, for this undo or for one that follows it, as
+            // Emacs sets pending-undo-list to t before it fails.
+            let Some(past) = self.past_undos(index) else {
+                self.pending_undo = None;
+                return Err(Error::new("No further undo information"));
+            };
+            index = past;
         }
         if let Err(e) = self.check_writable() {
             // Emacs's primitive-undo goes to the change before it makes it,
@@ -517,11 +496,38 @@ impl Buffer {
         Ok(redo)
     }
 
+    /// The step undo-only undoes in place of the one at `index`, as Emacs's
+    /// undo-equiv-table has it. An undo is found there with where it left
+    /// off, the change before the one it undid, and undo-only goes on from
+    /// there, passing over the undo and what it undid, and over any undo it
+    /// finds there in turn. An undo that undid the oldest change left off
+    /// at nothing, which the table holds as t and `undo` passes over only a
+    /// list: so that undo is itself undone, a redo, whatever came between.
+    /// An undo in a region is not passed over either. None if the last
+    /// undo found on the way left off at nothing, or was one in a region,
+    /// which the table holds as a word: nothing is left to undo.
+    fn past_undos(&self, index: usize) -> Option<usize> {
+        let GroupKind::Undo { undid } = self.undo_groups[index].kind else { return Some(index) };
+        let Some(mut left_off) = undid.checked_sub(1) else { return Some(index) };
+        loop {
+            let next = match self.undo_groups[left_off].kind {
+                GroupKind::Change => return Some(left_off),
+                GroupKind::Undo { undid } => undid.checked_sub(1),
+                GroupKind::RegionUndo => None,
+            };
+            left_off = next?;
+        }
+    }
+
     /// Starts a run of undos in a region, as Emacs's `undo-start` does with
     /// `undo-make-selective-list`: the history keeps only the changes inside
     /// the range, their positions moved for the changes left out, and the
-    /// range grows or shrinks with each change it keeps.
-    pub fn start_undo_in_region(&mut self, range: Range<usize>) {
+    /// range grows or shrinks with each change it keeps. For undo-only
+    /// (`no_redo`), an undo and the changes it undid are passed over, as
+    /// undo-equiv-table has them: where an undo left off at a change, the
+    /// history goes on from there, but an undo that left off at nothing, or
+    /// one in a region, is kept, to be undone.
+    pub fn start_undo_in_region(&mut self, range: Range<usize>, no_redo: bool) {
         self.undo_boundary();
         let (start, mut end) = (range.start as isize, range.end as isize);
         // The changes left out, oldest last; a position is moved through
@@ -537,7 +543,16 @@ impl Buffer {
         };
         let mut steps: Vec<Vec<Selective>> = Vec::new();
         let mut step: Vec<Selective> = Vec::new();
-        for group in self.undo_groups.iter().rev() {
+        let mut index = self.undo_groups.len();
+        while index > 0 {
+            index -= 1;
+            while no_redo
+                && let GroupKind::Undo { undid } = self.undo_groups[index].kind
+                && let Some(left_off) = undid.checked_sub(1)
+            {
+                index = left_off;
+            }
+            let group = &self.undo_groups[index];
             // The group's elements as Emacs's list has them, newest first.
             let mut elements = Vec::new();
             for e in group.edits.iter().rev() {
@@ -762,7 +777,9 @@ impl Buffer {
                 .then(|| self.undo_groups.len() - 1)?
         } else {
             let top_is_undo = matches!(self.undo_groups.last(), Some(g) if g.kind != GroupKind::Change);
-            if continuing && top_is_undo { self.pending_undo? } else { self.undo_groups.len().checked_sub(1)? }
+            let index = if continuing && top_is_undo { self.pending_undo? } else { self.undo_groups.len().checked_sub(1)? };
+            // Where undo-only goes on from, past the undos it passes over.
+            if self.undo_no_redo { self.past_undos(index)? } else { index }
         };
         self.undo_groups.get(index)?.edits.iter().map(|e| e.pos).min()
     }
