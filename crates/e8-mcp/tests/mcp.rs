@@ -849,3 +849,46 @@ fn a_clients_keys_are_not_recorded_in_the_users_macro() {
     assert!(!file.exists(), "W did not run when the macro did");
     assert_eq!(driven_text(&d), "aa", "the macro is the user's a alone");
 }
+
+#[test]
+fn a_client_ending_the_users_macro_keeps_the_users_keys() {
+    let dir = tempfile::tempdir().unwrap();
+    let d = sleeping_editor(&dir.path().join("out.txt"));
+    let client = Default::default();
+    for key in ["C-x", "(", "a", "b"] {
+        user_key(&d, key);
+    }
+    send_tool(&d, &client, "press_keys", json!({ "keys": "C-x )" }));
+    user_key(&d, "C-x");
+    user_key(&d, "e");
+    assert_eq!(driven_text(&d), "abab", "the macro holds a and b");
+}
+
+#[test]
+fn c_x_z_does_not_repeat_a_clients_command() {
+    // The user declined the client's write; repeating it would write as theirs.
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("out.txt");
+    let d = sleeping_editor(&file);
+    let client = Default::default();
+    user_key(&d, "x");
+    let reply = send_tool(&d, &client, "press_keys", json!({ "keys": "W" }));
+    user_key(&d, "n");
+    assert!(tool_said(&reply).is_some_and(|s| s.contains("declined")));
+    user_key(&d, "C-x");
+    user_key(&d, "z");
+    assert!(!file.exists(), "W was not repeated");
+    assert_eq!(driven_text(&d), "xx", "the user's x was");
+}
+
+#[test]
+fn the_users_prefix_argument_still_shows_after_a_clients_call() {
+    let dir = tempfile::tempdir().unwrap();
+    let d = sleeping_editor(&dir.path().join("out.txt"));
+    let client = Default::default();
+    user_key(&d, "C-u");
+    let echo = d.with(|ed| ed.echo().map(str::to_string));
+    assert!(echo.as_deref().is_some_and(|e| e.contains("C-u")), "{echo:?}");
+    send_tool(&d, &client, "type_text", json!({ "text": "a" }));
+    assert_eq!(d.with(|ed| ed.echo().map(str::to_string)), echo, "C-u- shows again");
+}

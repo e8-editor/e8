@@ -46,6 +46,10 @@ pub struct AgentAction {
     esc_prefix: bool,
     prefix_arg: Option<PrefixArg>,
     transient_map: Option<KeymapId>,
+    /// What the echo area said, given back with a prefix of the user's.
+    echo: Option<String>,
+    /// The command `C-x z` repeats.
+    repeatable: Option<crate::editor::Repeatable>,
 }
 
 /// How an agent's action ended, from [`Editor::end_agent_action`].
@@ -76,6 +80,8 @@ impl Editor {
             esc_prefix: std::mem::take(&mut self.keyboard.esc_prefix),
             prefix_arg: self.prefix_arg.take(),
             transient_map: self.transient_map.take(),
+            echo: self.message.clone(),
+            repeatable: self.last_repeatable.clone(),
         }
     }
 
@@ -85,7 +91,8 @@ impl Editor {
     /// or a prefix still open, are thrown away and counted, as is a prefix
     /// argument it left for the next command, with the keymap that would
     /// have read its next key: read later, they would run as the user's,
-    /// past the permission check, as `C-u C-x s` saves without asking.
+    /// past the permission check, as `C-u C-x s` saves without asking. The
+    /// command `C-x z` repeats is the user's again.
     pub fn end_agent_action(&mut self, before: AgentAction) -> AgentActionEnd {
         let requested = self.permissions.requested.take();
         let left = std::mem::take(&mut self.keyboard.pending_keys);
@@ -100,10 +107,13 @@ impl Editor {
         {
             self.message = None;
         }
-        // And the user's comes back.
-        if !before.prefix.is_empty() {
-            self.message = Some(format!("{}-", format_keys(&before.prefix)));
+        // And the user's comes back, as `C-u C-x-` said.
+        if !before.prefix.is_empty() || before.prefix_arg.is_some() || before.esc_prefix {
+            self.message = before.echo;
         }
+        // The agent's commands are not the user's to repeat with C-x z,
+        // which would run one the user declined, with its arguments, as theirs.
+        self.last_repeatable = before.repeatable;
         self.keyboard.typeahead = before.typeahead;
         self.keyboard.unread_keys = before.unread;
         self.keyboard.pending_keys = before.prefix;
