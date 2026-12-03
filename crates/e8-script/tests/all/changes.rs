@@ -136,6 +136,19 @@ fn change_functions_see_each_change_on_either_side() {
 }
 
 #[test]
+fn undo_only_tells_the_change_functions_where_the_change_it_undoes_starts() {
+    // Not where the undo it passes over starts, as Emacs's primitive-undo
+    // changes only the text undo-only undoes.
+    let (mut ed, s) = setup();
+    ed.type_text("xy");
+    ed.press("C-a a C-f b C-/").unwrap();
+    eval(&mut ed, &s, r#"(() => { globalThis.starts = []; e8.addHook("before-change-functions", (b: number) => globalThis.starts.push(b), { local: true }); })()"#);
+    ed.press("C-a M-x u n d o - o n l y RET").unwrap();
+    assert_eq!(ed.buffer().slice(0..ed.buffer().len()), "xy");
+    assert_eq!(eval(&mut ed, &s, "globalThis.starts[0]"), "0");
+}
+
+#[test]
 fn replacing_a_match_is_one_change() {
     let (mut ed, s) = setup();
     let result = eval(
@@ -709,4 +722,17 @@ fn a_keymap_property_at_the_end_of_the_buffer_follows_stickiness() {
     eval(&mut ed, &s, r#"e8.putTextProperty(1, 2, "rear-nonsticky", true)"#);
     let _ = ed.press("C-c k");
     assert_eq!(eval(&mut ed, &s, "n"), "1");
+}
+
+#[test]
+fn a_counted_undo_a_change_hook_stops_is_still_one_step() {
+    // As Emacs's undo records the changes it made before the hook failed with no boundary between them.
+    let (mut ed, s) = setup();
+    ed.press("a C-a b C-a c C-a").unwrap();
+    let before = eval(&mut ed, &s, "e8.undoHistory().length");
+    eval(&mut ed, &s, r#"(() => { let calls = 0; e8.addHook("before-change-functions", () => { if (++calls === 3) throw new Error("stop"); }, { local: true }); })()"#);
+    assert!(ed.call_with_prefix("undo", Vec::new(), Some(e8_core::PrefixArg::Number(3))).is_err());
+    assert_eq!(ed.buffer().slice(0..ed.buffer().len()), "a");
+    let after = eval(&mut ed, &s, "e8.undoHistory().length");
+    assert_eq!(after.parse::<usize>().unwrap(), before.parse::<usize>().unwrap() + 1, "the two undone are one step");
 }

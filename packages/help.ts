@@ -135,11 +135,74 @@ export function keyBinding(keys: string): string | undefined {
   return undefined;
 }
 
+/**
+ * The active keymap that binds a key sequence, as help--key-binding-keymap:
+ * for a key whose command is remapped, the keymap that remaps it.
+ */
+function keyBindingKeymap(keys: string): e8.Keymap | undefined {
+  const maps = e8.currentActiveMaps();
+  const map = maps.find((m) => {
+    const binding = e8.lookupKey(m, keys);
+    return typeof binding === "string" || Array.isArray(binding);
+  });
+  const binding = map === undefined ? undefined : e8.lookupKey(map, keys);
+  return typeof binding === "string" ? remappingKeymap(binding, maps) ?? map : map;
+}
+
+/** The first of `maps` that remaps `command`, if one does, as help--key-binding-keymap looks for [remap COMMAND]. */
+function remappingKeymap(command: string, maps = e8.currentActiveMaps()): e8.Keymap | undefined {
+  if (e8.commandRemapping(command) === undefined) return undefined;
+  return maps.find((m) => e8.commandRemapping(command, null, [m]) !== undefined);
+}
+
+/**
+ * The name of the variable holding the keymap that binds a key sequence,
+ * as help--binding-locus: first the overriding maps, the minor modes'
+ * that are on, the global map and the major mode's, then any variable.
+ */
+function bindingLocus(keys: string): string | undefined {
+  const map = keyBindingKeymap(keys);
+  return map === undefined ? undefined : keymapLocus(map);
+}
+
+/** The name of the variable that holds a keymap, as help--binding-locus finds it. */
+function keymapLocus(map: e8.Keymap): string | undefined {
+  const advertised = [
+    "overriding-terminal-local-map",
+    "overriding-local-map",
+    ...e8.enabledMinorModes().map((mode) => `${mode}-map`),
+    "global-map",
+    `${String(e8.variable("major-mode"))}-map`,
+  ];
+  return advertised.find((name) => e8.variable(name) === map) ?? e8.variableNames().find((name) => e8.variable(name) === map);
+}
+
 /** The command a typed key sequence runs: its binding, the unshifted keys' when it has none, or self-insert-command for a character. */
 function commandForKeys(keys: string): string | undefined {
   const found = keyBinding(keys) ?? (unshifted(keys) !== keys ? keyBinding(unshifted(keys)) : undefined);
   if (found !== undefined) return found;
-  return !keys.includes(" ") && isPrintable(keys) ? "self-insert-command" : undefined;
+  // As Emacs's global map binds the characters, and key-binding remaps them.
+  return isUnboundCharacter(keys) ? e8.commandRemapping("self-insert-command") ?? "self-insert-command" : undefined;
+}
+
+/** Whether a key is a character typing inserts that no keymap binds, which E8 runs as self-insert-command where Emacs's global map binds it so. */
+function isUnboundCharacter(keys: string): boolean {
+  const found = keyBinding(keys) ?? (unshifted(keys) !== keys ? keyBinding(unshifted(keys)) : undefined);
+  return found === undefined && !keys.includes(" ") && isPrintable(keys);
+}
+
+/**
+ * Where describe-key says a key sequence is bound: its keymap, the
+ * unshifted keys' when it runs theirs, and for a character no keymap
+ * binds, the keymap that remaps self-insert-command, else the global map,
+ * which binds them all in Emacs.
+ */
+function keysLocus(keys: string): string | undefined {
+  if (isUnboundCharacter(keys)) {
+    const remapping = remappingKeymap("self-insert-command");
+    return remapping === undefined ? "global-map" : keymapLocus(remapping);
+  }
+  return bindingLocus(keys) ?? (unshifted(keys) !== keys ? bindingLocus(unshifted(keys)) : undefined);
 }
 
 const describeCommand = e8.defineCommand({
@@ -174,9 +237,11 @@ const describeKey = e8.defineCommand({
   run: (keys) => {
     const name = commandForKeys(keys);
     if (name === undefined) e8.signal("error", `${keys} is undefined`);
+    const locus = keysLocus(keys);
     withHelpWindow(() => {
       e8.insert(`${keys} runs the command `);
       e8.insert(e8.commandExists(name) ? commandButton(name) : name);
+      if (locus !== undefined) e8.insert(` (found in ${locus})`);
       e8.insert(".\n\n");
       if (e8.commandExists(name)) insertCommand(name);
     });

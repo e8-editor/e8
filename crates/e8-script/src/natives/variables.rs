@@ -310,9 +310,25 @@ natives! {
     }
 
     /// The command the active keymaps remap a command to, as Emacs's
-    /// command-remapping, or undefined if none does.
-    pub fn commandRemapping(ed, command: String) -> Option<String> {
-        Ok(ed.command_remapping(&command))
+    /// command-remapping, or undefined if none does. With `keymaps`, a
+    /// keymap or a list of them, the first of those that remaps it says, in
+    /// place of the active ones; an empty list is none, as nil is.
+    /// `position` is taken for Emacs's order of arguments and not used.
+    #[ts = "(command: string, position?: number | null, keymaps?: Keymap | string | (Keymap | string)[] | null): string | undefined"]
+    pub fn commandRemapping(ed, command: String, _position: Opt<EditorValue>, keymaps: Opt<EditorValue>) -> Option<String> {
+        let keymaps = match keymaps.0 {
+            None | Some(EditorValue::Null) => return Ok(ed.command_remapping(&command)),
+            Some(EditorValue::List(list)) if list.is_empty() => return Ok(ed.command_remapping(&command)),
+            Some(EditorValue::List(list)) => list,
+            Some(one) => vec![one],
+        };
+        for keymap in &keymaps {
+            let map = ed.keymap_of(keymap)?;
+            if let Some(to) = ed.keymaps().remapped(map, &command) {
+                return Ok(Some(to.to_string()));
+            }
+        }
+        Ok(None)
     }
 
     /// Every key sequence that runs a command in the selected window's

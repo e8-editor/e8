@@ -87,6 +87,7 @@ make app
 - Decisions go in `docs/adr/NNNN-short-title.md` (template in `docs/adr/0000-template.md`), naming any new dependency and its purpose.
 - Rust is formatted by hand to match the code around it. Never run `cargo fmt` or `rustfmt`: the repository is not formatted with it, and one run rewrites nearly every file.
 - What a session learns that the next would need goes in the repository, in the pull request that taught it: a rule in this file or [docs/working.md](docs/working.md), a decision in an ADR. A session's own memory is for what is personal to the user.
+- Work to do is a GitHub issue, laid out as `.github/ISSUE_TEMPLATE/work-item.md` and labelled by kind (`bug`, `compat`, `performance`, `port`, `maintenance`) and with `agent-ready` or `needs-decision` ([docs/working.md](docs/working.md), "Issues are the work to do"). Take one by assigning it before branching, say `Fixes #N` in its pull request, and open an issue for what a change finds and does not fix. What E8 is and how it differs from Emacs stays in the docs, not in issues.
 - Never commit API keys or real personal org files.
 
 ## Ask the human before
