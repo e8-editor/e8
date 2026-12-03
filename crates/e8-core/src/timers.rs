@@ -13,7 +13,7 @@ use std::time::Duration;
 use crate::clock::Instant;
 
 use crate::editor::Editor;
-use crate::variables::HookFn;
+use crate::variables::{HookFn, Value};
 
 pub(crate) struct Timer {
     id: u64,
@@ -192,10 +192,16 @@ impl Editor {
             self.timers.due.remove(at);
             self.timers.running.push(id);
             self.timers.fired += 1;
+            // With inhibit-quit bound, as Emacs's timer_check_2 runs a
+            // timer: neither C-g nor a key ending a while-no-input stops
+            // it partway, and either is left for the code it interrupted.
+            let binding = self.specbind("inhibit-quit", Value::Bool(true));
             let result = f(self, &[]);
+            self.unbind(binding);
             self.timers.running.retain(|&r| r != id);
-            // A timer a key stopped for a while-no-input around it is not
-            // an error to show: the key is the while-no-input's to report.
+            // A timer that turned quitting on again, which a key stopped
+            // for a while-no-input around it, is not an error to show: the
+            // key is the while-no-input's to report.
             if let Err(e) = result
                 && e.symbol() != "kill-emacs"
                 && e.symbol() != "throw-on-input"

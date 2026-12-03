@@ -141,19 +141,46 @@ fn a_sleep_for_inside_ends_when_a_timer_runs_after_a_key() {
 }
 
 #[test]
-fn a_sleep_for_inside_ends_at_a_timer_whose_own_code_sees_the_key_first() {
-    // A timer that calls into the editor is stopped there by the key, as
-    // E8 runs timers without inhibit-quit; the sleep it woke still ends,
-    // and no error is shown for the timer.
+fn a_timer_that_runs_while_a_key_waits_runs_to_its_end() {
+    // As Emacs runs timers, with inhibit-quit bound: a timer that calls
+    // into the editor while a key waits to end a while-no-input is not
+    // stopped there, and the sleep it woke ends once it is done.
     let d = waiting("e8.sleepFor(60)");
-    d.eval(r#"e8.runWithTimer(5, 5, () => { e8.setDefault("ticked", true); });"#);
+    // Off, so its idle timer, which runs first, does not take the key
+    // before the one tried here.
+    d.eval(r#"e8.callWithPrefix(-1, "show-paren-mode");"#);
+    d.eval(r#"e8.runWithTimer(5, 5, () => { e8.setDefault("inhibited", e8.variable("inhibit-quit") ?? false); for (let i = 0; i < 2000; i++) e8.setDefault("ticks", i); e8.setDefault("ticked", true); });"#);
     d.press("<f5>");
     d.0.key(key("x"));
     d.0.settle();
     assert_eq!(d.variable("result"), None);
     d.0.run(|ed| ed.advance_clock(Duration::from_secs(5)));
     d.0.settle();
-    assert_eq!(d.variable("result").as_deref(), Some("true"), "the timer woke it");
+    assert_eq!(d.variable("inhibited").as_deref(), Some("true"), "it ran with inhibit-quit bound");
+    assert_eq!(d.variable("ticked").as_deref(), Some("true"), "the timer ran to its end");
+    assert_eq!(d.variable("ticks").as_deref(), Some("1999"));
+    assert_eq!(d.variable("result").as_deref(), Some("true"), "the timer woke the sleep");
+    assert_eq!(d.text(), "x");
+    assert!(!d.message().unwrap_or_default().contains("Error running timer"), "{:?}", d.message());
+}
+
+#[test]
+fn a_sleep_for_inside_ends_at_a_timer_whose_own_code_sees_the_key_first() {
+    // A timer that turns quitting on again, as with-local-quit does, is
+    // stopped there by the key, which leaves the timer, as Emacs's
+    // timer-event-handler catches only errors; the sleep it woke still
+    // ends, and no error is shown for the timer.
+    let d = waiting("e8.sleepFor(60)");
+    d.eval(r#"e8.callWithPrefix(-1, "show-paren-mode");"#);
+    d.eval(r#"e8.runWithTimer(5, 5, () => { e8.withLocalQuit(() => { for (let i = 0; i < 5000; i++) e8.setDefault("lq", i); }); e8.setDefault("after", true); });"#);
+    d.press("<f5>");
+    d.0.key(key("x"));
+    d.0.settle();
+    assert_eq!(d.variable("result"), None);
+    d.0.run(|ed| ed.advance_clock(Duration::from_secs(5)));
+    d.0.settle();
+    assert_eq!(d.variable("after"), None, "the throw left the timer");
+    assert_eq!(d.variable("result").as_deref(), Some("true"), "the timer woke the sleep");
     assert_eq!(d.text(), "x");
     assert!(!d.message().unwrap_or_default().contains("Error running timer"), "{:?}", d.message());
 }
@@ -169,6 +196,33 @@ fn accept_process_output_inside_ends_when_a_timer_runs_after_a_key() {
     d.until(|text| text == "x");
     assert_eq!(d.variable("result").as_deref(), Some("true"));
     assert!(start.elapsed() < Duration::from_secs(20), "ended at the timer after the key, not the timeout");
+}
+
+#[test]
+fn a_filter_whose_own_code_sees_the_key_ends_the_while_no_input_around_its_wait() {
+    // A filter that turns quitting on again, as with-local-quit does, is
+    // left by the key, and the throw goes on through the wait to the
+    // while-no-input, as batch Emacs 30.2 gives: nothing after the wait
+    // runs, and no error is shown for the filter.
+    let d = waiting(
+        r#"globalThis.log = ["start"];
+        const p = e8.makeProcess({ name: "late", command: ["sh", "-c", "sleep 0.4; echo hi"], connectionType: "pipe",
+          filter: () => { e8.withLocalQuit(() => { for (let i = 0; i < 5000; i++) e8.setDefault("lq", i); }); log.push("filter end"); } });
+        e8.acceptProcessOutput(p, 8);
+        log.push("after the first wait");
+        e8.acceptProcessOutput(undefined, 8);
+        log.push("after the second wait")"#,
+    );
+    d.eval(r#"e8.callWithPrefix(-1, "show-paren-mode");"#);
+    let start = std::time::Instant::now();
+    d.0.key(key("<f5>"));
+    std::thread::sleep(Duration::from_millis(100));
+    d.0.key(key("x"));
+    d.until(|text| text == "x");
+    assert_eq!(d.variable("result").as_deref(), Some("true"));
+    assert_eq!(d.eval_expression("JSON.stringify(log)"), r#""[\"start\"]""#);
+    assert!(start.elapsed() < Duration::from_secs(6), "ended at the filter, not the waits' timeouts");
+    assert!(!d.message().unwrap_or_default().contains("error in process filter"), "{:?}", d.message());
 }
 
 #[test]
