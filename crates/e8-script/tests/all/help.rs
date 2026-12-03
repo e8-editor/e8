@@ -81,6 +81,27 @@ fn describe_key_says_which_keymap_binds_the_key() {
         ed.press(&format!("C-h k {keys}")).unwrap();
         assert!(help(&ed).starts_with(want), "{keys}: {}", help(&ed));
     }
+    // command-remapping's KEYMAPS: one keymap, a list, or an empty list for the active maps, as Emacs's.
+    let got = s
+        .eval_expression(
+            &mut ed,
+            r#"JSON.stringify([e8.commandRemapping("probe-other", null, "probe-minor-mode-map"), e8.commandRemapping("probe-other", null, ["global-map"]) ?? null, e8.commandRemapping("probe-other", null, [])])"#,
+        )
+        .unwrap();
+    assert_eq!(got, r#""[\"probe-mine\",null,\"probe-mine\"]""#);
+    // A key bound in a keymap no variable holds names none, as Emacs's.
+    s.eval_typescript(&mut ed, "t.ts", r#"const m = e8.makeSparseKeymap(); e8.defineKey(m, "C-c s", "self-insert-command"); e8.useLocalMap(m);"#.to_string()).unwrap();
+    ed.press("C-h k C-c s").unwrap();
+    assert!(help(&ed).starts_with("C-c s runs the command self-insert-command.\n"), "{}", help(&ed));
+}
+
+#[test]
+fn describe_key_on_a_character_in_org_names_the_keymap_that_remaps_it() {
+    // As Emacs 30.2: "a runs the command org-self-insert-command (found in org-mode-map)".
+    let (mut ed, _s) = setup();
+    ed.press("M-x o r g - m o d e RET").unwrap();
+    ed.press("C-h k a").unwrap();
+    assert!(help(&ed).starts_with("a runs the command org-self-insert-command (found in org-mode-map)."), "{}", help(&ed));
 }
 
 #[test]

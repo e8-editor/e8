@@ -146,10 +146,13 @@ function keyBindingKeymap(keys: string): e8.Keymap | undefined {
     return typeof binding === "string" || Array.isArray(binding);
   });
   const binding = map === undefined ? undefined : e8.lookupKey(map, keys);
-  if (typeof binding === "string" && e8.commandRemapping(binding) !== undefined) {
-    return maps.find((m) => e8.commandRemapping(binding, null, [m]) !== undefined) ?? map;
-  }
-  return map;
+  return typeof binding === "string" ? remappingKeymap(binding, maps) ?? map : map;
+}
+
+/** The first of `maps` that remaps `command`, if one does, as help--key-binding-keymap looks for [remap COMMAND]. */
+function remappingKeymap(command: string, maps = e8.currentActiveMaps()): e8.Keymap | undefined {
+  if (e8.commandRemapping(command) === undefined) return undefined;
+  return maps.find((m) => e8.commandRemapping(command, null, [m]) !== undefined);
 }
 
 /**
@@ -159,7 +162,11 @@ function keyBindingKeymap(keys: string): e8.Keymap | undefined {
  */
 function bindingLocus(keys: string): string | undefined {
   const map = keyBindingKeymap(keys);
-  if (map === undefined) return undefined;
+  return map === undefined ? undefined : keymapLocus(map);
+}
+
+/** The name of the variable that holds a keymap, as help--binding-locus finds it. */
+function keymapLocus(map: e8.Keymap): string | undefined {
   const advertised = [
     "overriding-terminal-local-map",
     "overriding-local-map",
@@ -174,7 +181,28 @@ function bindingLocus(keys: string): string | undefined {
 function commandForKeys(keys: string): string | undefined {
   const found = keyBinding(keys) ?? (unshifted(keys) !== keys ? keyBinding(unshifted(keys)) : undefined);
   if (found !== undefined) return found;
-  return !keys.includes(" ") && isPrintable(keys) ? "self-insert-command" : undefined;
+  // As Emacs's global map binds the characters, and key-binding remaps them.
+  return isUnboundCharacter(keys) ? e8.commandRemapping("self-insert-command") ?? "self-insert-command" : undefined;
+}
+
+/** Whether a key is a character typing inserts that no keymap binds, which E8 runs as self-insert-command where Emacs's global map binds it so. */
+function isUnboundCharacter(keys: string): boolean {
+  const found = keyBinding(keys) ?? (unshifted(keys) !== keys ? keyBinding(unshifted(keys)) : undefined);
+  return found === undefined && !keys.includes(" ") && isPrintable(keys);
+}
+
+/**
+ * Where describe-key says a key sequence is bound: its keymap, the
+ * unshifted keys' when it runs theirs, and for a character no keymap
+ * binds, the keymap that remaps self-insert-command, else the global map,
+ * which binds them all in Emacs.
+ */
+function keysLocus(keys: string): string | undefined {
+  if (isUnboundCharacter(keys)) {
+    const remapping = remappingKeymap("self-insert-command");
+    return remapping === undefined ? "global-map" : keymapLocus(remapping);
+  }
+  return bindingLocus(keys) ?? (unshifted(keys) !== keys ? bindingLocus(unshifted(keys)) : undefined);
 }
 
 const describeCommand = e8.defineCommand({
@@ -209,12 +237,7 @@ const describeKey = e8.defineCommand({
   run: (keys) => {
     const name = commandForKeys(keys);
     if (name === undefined) e8.signal("error", `${keys} is undefined`);
-    // Where it is bound, the unshifted keys' when it runs theirs, and the
-    // global map's for a character, which binds them all in Emacs.
-    const locus =
-      bindingLocus(keys) ??
-      (unshifted(keys) !== keys ? bindingLocus(unshifted(keys)) : undefined) ??
-      (name === "self-insert-command" ? "global-map" : undefined);
+    const locus = keysLocus(keys);
     withHelpWindow(() => {
       e8.insert(`${keys} runs the command `);
       e8.insert(e8.commandExists(name) ? commandButton(name) : name);
