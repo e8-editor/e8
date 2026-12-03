@@ -146,15 +146,40 @@ fn a_timer_that_runs_while_a_key_waits_runs_to_its_end() {
     // into the editor while a key waits to end a while-no-input is not
     // stopped there, and the sleep it woke ends once it is done.
     let d = waiting("e8.sleepFor(60)");
-    d.eval(r#"e8.runWithTimer(5, 5, () => { for (let i = 0; i < 2000; i++) e8.setDefault("ticks", i); e8.setDefault("ticked", true); });"#);
+    // Off, so its idle timer, which runs first, does not take the key
+    // before the one tried here.
+    d.eval(r#"e8.callWithPrefix(-1, "show-paren-mode");"#);
+    d.eval(r#"e8.runWithTimer(5, 5, () => { e8.setDefault("inhibited", e8.variable("inhibit-quit") ?? false); for (let i = 0; i < 2000; i++) e8.setDefault("ticks", i); e8.setDefault("ticked", true); });"#);
     d.press("<f5>");
     d.0.key(key("x"));
     d.0.settle();
     assert_eq!(d.variable("result"), None);
     d.0.run(|ed| ed.advance_clock(Duration::from_secs(5)));
     d.0.settle();
+    assert_eq!(d.variable("inhibited").as_deref(), Some("true"), "it ran with inhibit-quit bound");
     assert_eq!(d.variable("ticked").as_deref(), Some("true"), "the timer ran to its end");
     assert_eq!(d.variable("ticks").as_deref(), Some("1999"));
+    assert_eq!(d.variable("result").as_deref(), Some("true"), "the timer woke the sleep");
+    assert_eq!(d.text(), "x");
+    assert!(!d.message().unwrap_or_default().contains("Error running timer"), "{:?}", d.message());
+}
+
+#[test]
+fn a_sleep_for_inside_ends_at_a_timer_whose_own_code_sees_the_key_first() {
+    // A timer that turns quitting on again, as with-local-quit does, is
+    // stopped there by the key, which leaves the timer, as Emacs's
+    // timer-event-handler catches only errors; the sleep it woke still
+    // ends, and no error is shown for the timer.
+    let d = waiting("e8.sleepFor(60)");
+    d.eval(r#"e8.callWithPrefix(-1, "show-paren-mode");"#);
+    d.eval(r#"e8.runWithTimer(5, 5, () => { e8.withLocalQuit(() => { for (let i = 0; i < 5000; i++) e8.setDefault("lq", i); }); e8.setDefault("after", true); });"#);
+    d.press("<f5>");
+    d.0.key(key("x"));
+    d.0.settle();
+    assert_eq!(d.variable("result"), None);
+    d.0.run(|ed| ed.advance_clock(Duration::from_secs(5)));
+    d.0.settle();
+    assert_eq!(d.variable("after"), None, "the throw left the timer");
     assert_eq!(d.variable("result").as_deref(), Some("true"), "the timer woke the sleep");
     assert_eq!(d.text(), "x");
     assert!(!d.message().unwrap_or_default().contains("Error running timer"), "{:?}", d.message());

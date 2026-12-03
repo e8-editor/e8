@@ -90,8 +90,8 @@ impl QuitState {
     /// Signals `throw-on-input` for a wait that reads no keys and has woken
     /// for a timer or process output, if a key came inside a
     /// `while-no-input`: also when what it woke for saw the key first and
-    /// threw, as a timer's code can, where Emacs runs timers with
-    /// `inhibit-quit` bound and leaves `quit-flag` for the wait.
+    /// threw, as a timer that turns quitting on again can, with
+    /// `with-local-quit` or a `while-no-input` of its own.
     pub fn check_input_after_wake(&self) -> Result<()> {
         if !self.inhibit.load(Ordering::Relaxed)
             && (self.input_came.load(Ordering::SeqCst) || self.thrown.load(Ordering::SeqCst))

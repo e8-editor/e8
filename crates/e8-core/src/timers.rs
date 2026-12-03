@@ -199,8 +199,9 @@ impl Editor {
             let result = f(self, &[]);
             self.unbind(binding);
             self.timers.running.retain(|&r| r != id);
-            // A timer a key stopped for a while-no-input around it is not
-            // an error to show: the key is the while-no-input's to report.
+            // A timer that turned quitting on again, which a key stopped
+            // for a while-no-input around it, is not an error to show: the
+            // key is the while-no-input's to report.
             if let Err(e) = result
                 && e.symbol() != "kill-emacs"
                 && e.symbol() != "throw-on-input"
