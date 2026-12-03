@@ -1941,10 +1941,13 @@ fn bind_defaults(ed: &mut Editor) {
         let global = ed.global_map();
         ed.keymaps_mut().bind(global, &Key::parse_seq(keys).expect("valid keys"), crate::keymap::Binding::Keymap(map));
     }
-    // The translation maps the command loop reads keys through.
-    for name in ["input-decode-map", "key-translation-map"] {
+    // The translation maps the command loop reads keys through, and
+    // read-key-sequence: local-function-key-map, whose parent is
+    // function-key-map, translates only keys no keymap binds.
+    for name in ["input-decode-map", "key-translation-map", "function-key-map"] {
         ed.define_keymap(name, None);
     }
+    ed.define_keymap("local-function-key-map", Some("function-key-map"));
     let global = [
         ("C-f", "forward-char"),
         ("<right>", "forward-char"),
