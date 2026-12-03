@@ -102,6 +102,75 @@ fn while_no_input_ends_when_a_key_comes_and_the_key_runs() {
     assert_eq!(d.variable("cleaned").as_deref(), Some("true"), "its finally ran");
 }
 
+// As a terminal Emacs 30.2 does, tried live: sleep-for and
+// accept-process-output read no keys, so a key typed during one inside
+// while-no-input sets quit-flag but is seen only when the wait next wakes,
+// for a timer or process output, which then ends it; with none, the wait
+// runs to its end. Timers are many in a running editor, as Emacs's undo
+// timer is, so a test with none to wake it would not be one. while-no-input
+// gives t, and the key runs after. A key typed before the body begins ends
+// it at once (above).
+
+/// A command running `form` inside while-no-input on <f5>, its value in `result`.
+fn waiting(form: &str) -> Driven {
+    Driven::new(&format!(
+        r#"e8.defineCommand({{ name: "waiting", run: () => {{
+          e8.setDefault("result", e8.whileNoInput(() => {{ {form}; return 7; }}));
+        }} }});
+        e8.defineKey("global-map", "<f5>", "waiting");"#
+    ))
+}
+
+#[test]
+fn a_sleep_for_inside_ends_when_a_timer_runs_after_a_key() {
+    let d = waiting("e8.sleepFor(60)");
+    d.eval(r#"e8.runWithTimer(5, 5, () => {});"#);
+    d.press("<f5>");
+    // The clock moved on, as the tests of sleep-for do, so none waits on real time.
+    d.0.run(|ed| ed.advance_clock(Duration::from_secs(5)));
+    d.0.settle();
+    assert_eq!(d.variable("result"), None, "a timer before the key does not end it");
+    d.0.key(key("x"));
+    d.0.settle();
+    assert_eq!(d.variable("result"), None, "nor the key alone, which waits");
+    assert_eq!(d.text(), "");
+    d.0.run(|ed| ed.advance_clock(Duration::from_secs(5)));
+    d.0.settle();
+    assert_eq!(d.variable("result").as_deref(), Some("true"), "the timer after it does");
+    assert_eq!(d.text(), "x", "and the key runs");
+}
+
+#[test]
+fn a_sleep_for_inside_ends_at_a_timer_whose_own_code_sees_the_key_first() {
+    // A timer that calls into the editor is stopped there by the key, as
+    // E8 runs timers without inhibit-quit; the sleep it woke still ends,
+    // and no error is shown for the timer.
+    let d = waiting("e8.sleepFor(60)");
+    d.eval(r#"e8.runWithTimer(5, 5, () => { e8.setDefault("ticked", true); });"#);
+    d.press("<f5>");
+    d.0.key(key("x"));
+    d.0.settle();
+    assert_eq!(d.variable("result"), None);
+    d.0.run(|ed| ed.advance_clock(Duration::from_secs(5)));
+    d.0.settle();
+    assert_eq!(d.variable("result").as_deref(), Some("true"), "the timer woke it");
+    assert_eq!(d.text(), "x");
+    assert!(!d.message().unwrap_or_default().contains("Error running timer"), "{:?}", d.message());
+}
+
+#[test]
+fn accept_process_output_inside_ends_when_a_timer_runs_after_a_key() {
+    let d = waiting("e8.acceptProcessOutput(undefined, 30)");
+    d.eval(r#"e8.runWithTimer(0.05, 0.05, () => {});"#);
+    let start = std::time::Instant::now();
+    d.0.key(key("<f5>"));
+    std::thread::sleep(Duration::from_millis(200));
+    d.0.key(key("x"));
+    d.until(|text| text == "x");
+    assert_eq!(d.variable("result").as_deref(), Some("true"));
+    assert!(start.elapsed() < Duration::from_secs(20), "ended at the timer after the key, not the timeout");
+}
+
 #[test]
 fn a_body_that_never_checks_still_says_input_came() {
     // As Emacs's while-no-input finds quit-flag still throw-on-input's value.

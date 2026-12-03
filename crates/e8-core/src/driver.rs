@@ -447,9 +447,18 @@ impl<D: FnMut(&mut Editor) -> Vec<FrameDescription>> NestedLoop for CommandLoop<
     }
 
     fn wait(&self, ed: &mut Editor, done: &dyn Fn(&Editor) -> bool) -> Result<()> {
+        let mut wakes = ed.wakes();
         loop {
             if done(ed) {
                 return Ok(());
+            }
+            // A wait that reads no keys, as sleep-for's, sees a key that
+            // came inside while-no-input once it has woken for a timer or
+            // process output since it last looked, and ends, as Emacs's
+            // wait_reading_process_output finds quit-flag then.
+            if ed.holds_keys() && ed.wakes() != wakes {
+                wakes = ed.wakes();
+                ed.quit_state().check_input_after_wake()?;
             }
             if self.closing.get() || ed.should_quit() {
                 return Err(crate::quit::quit_error());
@@ -480,6 +489,11 @@ impl<D: FnMut(&mut Editor) -> Vec<FrameDescription>> NestedLoop for CommandLoop<
                     guarded(ed, |ed| ed.run_timers_awaiting_input());
                     if done(ed) {
                         return Ok(());
+                    }
+                    // Woken for a timer just now, as above.
+                    if ed.holds_keys() && ed.wakes() != wakes {
+                        wakes = ed.wakes();
+                        ed.quit_state().check_input_after_wake()?;
                     }
                     self.publish(ed);
                     let timeout = ed.next_timer_in().unwrap_or(Duration::from_secs(3600));

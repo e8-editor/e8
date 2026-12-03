@@ -82,3 +82,24 @@ fn a_command_starts_with_no_quit_pending() {
     assert_eq!(ed.buffer().point(), 2);
     assert!(!ed.quit_state().requested());
 }
+
+/// accept-process-output inside while-no-input, as a terminal Emacs 30.2
+/// does: a key that comes sets the flag, but the wait ends only once it
+/// wakes for a timer or process output, and with none runs to its timeout.
+#[test]
+fn accept_process_output_sees_a_key_inside_while_no_input_only_once_it_wakes() {
+    let mut ed = Editor::new();
+    let state = ed.quit_state().clone();
+    state.throw_on_input_begin();
+    state.key_sent(false);
+    let start = Instant::now();
+    let waited = ed.wait_for_process_output_id(None, Some(0.3));
+    assert!(matches!(waited, Ok(false)), "nothing woke it: {waited:?}");
+    assert!(start.elapsed() >= Duration::from_millis(250), "it ran to its timeout");
+    ed.run_with_timer(0.05, Some(0.05), std::rc::Rc::new(|_: &mut Editor, _: &[Value]| Ok(())));
+    let start = Instant::now();
+    let woken = ed.wait_for_process_output_id(None, Some(30.0));
+    assert!(woken.as_ref().is_err_and(|e| e.is("throw-on-input")), "the timer woke it: {woken:?}");
+    assert!(start.elapsed() < Duration::from_secs(10));
+    assert!(state.throw_on_input_end(), "while-no-input says input came");
+}

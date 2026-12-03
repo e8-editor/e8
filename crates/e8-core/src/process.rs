@@ -1312,6 +1312,13 @@ impl Editor {
         self.processes.waiting_for_user_input && self.processes.waits_reading_keys.last() != Some(&false)
     }
 
+    /// How many times timers have run and process output has been taken,
+    /// so that a wait reading no keys can tell it woke for one, as Emacs's
+    /// `wait_reading_process_output` does: see [`Editor::maybe_quit_waiting`].
+    pub fn wakes(&self) -> u64 {
+        self.timers.fired + self.processes.outputs_seen
+    }
+
     /// Runs the timers and takes in processes' output, as
     /// [`Editor::run_timers`], as the command loop does while it waits for
     /// a key: waiting-for-user-input-p is true meanwhile.
@@ -2424,6 +2431,8 @@ impl Editor {
     fn wait_for_process_output_until(&mut self, id: Option<u64>, secs: Option<f64>) -> Result<bool> {
         let deadline = secs.map(|s| Instant::now() + Duration::from_secs_f64(s.max(0.0)));
         loop {
+            // A wake in this pass, after any key that came before it.
+            let wakes = self.wakes();
             let before = self.processes.outputs_seen;
             self.processes.watching = id;
             self.run_timers();
@@ -2437,7 +2446,8 @@ impl Editor {
             if deadline.is_some_and(|d| Instant::now() >= d) {
                 return Ok(false);
             }
-            self.maybe_quit()?;
+            // A key inside while-no-input ends it only once a timer has run.
+            self.maybe_quit_waiting(wakes)?;
             // Woken by the next output rather than sleeping a fixed time, so
             // a program that answers at once, as a spell checker does, is
             // read at once; timers and C-g are still looked at as often.

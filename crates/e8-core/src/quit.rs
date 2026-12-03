@@ -57,6 +57,25 @@ impl QuitState {
     /// `throw-on-input` instead, which only `while-no-input` catches, as
     /// Emacs's `process_quit_flag` throws to `throw-on-input`'s tag.
     pub fn check(&self) -> Result<()> {
+        self.check_quit()?;
+        if self.inhibit.load(Ordering::Relaxed) {
+            return Ok(());
+        }
+        if self.input_came.load(Ordering::SeqCst) && self.throw_on_input.load(Ordering::SeqCst) > 0 {
+            // Cleared as Emacs clears quit-flag before it throws, so the
+            // body's cleanup can call into the editor.
+            self.input_came.store(false, Ordering::SeqCst);
+            self.thrown.store(true, Ordering::SeqCst);
+            return Err(throw_on_input_error());
+        }
+        Ok(())
+    }
+
+    /// Signals `quit` as [`QuitState::check`] does, but leaves a key that
+    /// came inside a `while-no-input` for a later check: for a wait that
+    /// reads no keys, which, as Emacs's `wait_reading_process_output`, sees
+    /// one only once it wakes for a timer or process output.
+    pub fn check_quit(&self) -> Result<()> {
         if self.inhibit.load(Ordering::Relaxed) {
             return Ok(());
         }
@@ -65,11 +84,19 @@ impl QuitState {
             self.taken.fetch_add(1, Ordering::Relaxed);
             return Err(quit_error());
         }
-        if self.input_came.load(Ordering::SeqCst) && self.throw_on_input.load(Ordering::SeqCst) > 0 {
-            // Cleared as Emacs clears quit-flag before it throws, so the
-            // body's cleanup can call into the editor.
-            self.input_came.store(false, Ordering::SeqCst);
-            self.thrown.store(true, Ordering::SeqCst);
+        Ok(())
+    }
+
+    /// Signals `throw-on-input` for a wait that reads no keys and has woken
+    /// for a timer or process output, if a key came inside a
+    /// `while-no-input`: also when what it woke for saw the key first and
+    /// threw, as a timer's code can, where Emacs runs timers with
+    /// `inhibit-quit` bound and leaves `quit-flag` for the wait.
+    pub fn check_input_after_wake(&self) -> Result<()> {
+        if !self.inhibit.load(Ordering::Relaxed)
+            && (self.input_came.load(Ordering::SeqCst) || self.thrown.load(Ordering::SeqCst))
+            && self.throw_on_input.load(Ordering::SeqCst) > 0
+        {
             return Err(throw_on_input_error());
         }
         Ok(())
@@ -246,6 +273,21 @@ impl Editor {
             return Err(crate::fileio::exiting());
         }
         self.quitting.check()
+    }
+
+    /// As [`Editor::maybe_quit`], for a wait that reads no keys: a key that
+    /// came inside a `while-no-input` ends it only once it has woken for a
+    /// timer or process output since `wakes` (from [`Editor::wakes`]), as
+    /// Emacs's `wait_reading_process_output` finds `quit-flag` then.
+    pub fn maybe_quit_waiting(&self, wakes: u64) -> Result<()> {
+        if self.quit && self.noninteractive() {
+            return Err(crate::fileio::exiting());
+        }
+        self.quitting.check_quit()?;
+        if self.wakes() != wakes {
+            self.quitting.check_input_after_wake()?;
+        }
+        Ok(())
     }
 }
 

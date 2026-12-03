@@ -46,6 +46,8 @@ pub(crate) struct Timers {
     /// The timers taken to run this round and not yet run, which one
     /// cancelled meanwhile leaves, so it does not run after all.
     due: Vec<u64>,
+    /// How many times a timer has run, for [`Editor::wakes`].
+    pub(crate) fired: u64,
 }
 
 impl Default for Timers {
@@ -59,6 +61,7 @@ impl Default for Timers {
             idle_auto_saved: false,
             running: Vec::new(),
             due: Vec::new(),
+            fired: 0,
         }
     }
 }
@@ -188,10 +191,14 @@ impl Editor {
             let Some(at) = self.timers.due.iter().position(|&d| d == id) else { continue };
             self.timers.due.remove(at);
             self.timers.running.push(id);
+            self.timers.fired += 1;
             let result = f(self, &[]);
             self.timers.running.retain(|&r| r != id);
+            // A timer a key stopped for a while-no-input around it is not
+            // an error to show: the key is the while-no-input's to report.
             if let Err(e) = result
                 && e.symbol() != "kill-emacs"
+                && e.symbol() != "throw-on-input"
             {
                 self.message(format!("Error running timer: {e}"));
             }
