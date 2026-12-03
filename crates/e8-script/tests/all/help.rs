@@ -28,7 +28,7 @@ fn describe_key_and_command() {
     ed.press("C-h k C-x C-f").unwrap();
     let shown = ed.windows().into_iter().any(|w| w.buffer.name == "*Help*");
     assert!(shown, "*Help* is shown in a window");
-    assert!(help(&ed).starts_with("C-x C-f runs the command find-file.\n\nfind-file is a command"), "{}", help(&ed));
+    assert!(help(&ed).starts_with("C-x C-f runs the command find-file (found in global-map).\n\nfind-file is a command"), "{}", help(&ed));
     assert!(help(&ed).contains("It is bound to C-x C-f"), "{}", help(&ed));
     assert!(help(&ed).contains("file (file name)"), "{}", help(&ed));
     // Help is read-only.
@@ -48,7 +48,39 @@ fn describe_key_and_command() {
     assert!(help(&ed).contains("With Shift held, it selects text"), "{}", help(&ed));
 
     ed.press("C-h k a").unwrap();
-    assert!(help(&ed).starts_with("a runs the command self-insert-command."), "{}", help(&ed));
+    assert!(help(&ed).starts_with("a runs the command self-insert-command (found in global-map)."), "{}", help(&ed));
+}
+
+#[test]
+fn describe_key_says_which_keymap_binds_the_key() {
+    // As Emacs's help--binding-locus: a major mode's map, a minor mode's,
+    // and for a key whose command is remapped, the map that remaps it.
+    let (mut ed, s) = setup();
+    s.eval_typescript(
+        &mut ed,
+        "test.ts",
+        r#"e8.defineCommand({ name: "probe-mine", run: () => {} });
+        e8.defineCommand({ name: "probe-other", run: () => {} });
+        e8.defineMajorMode({ name: "probe-major-mode", modeName: "Probe" });
+        e8.defineKey("probe-major-mode-map", "C-c m", "probe-mine");
+        e8.defineMinorMode({ name: "probe-minor-mode", doc: "A probe." });
+        e8.defineKey("probe-minor-mode-map", "C-c p", "probe-mine");
+        e8.defineKey("global-map", "C-c o", "probe-other");
+        e8.remapCommand("probe-minor-mode-map", "probe-other", "probe-mine");
+        e8.call("probe-major-mode");
+        e8.call("probe-minor-mode");"#
+            .to_string(),
+    )
+    .unwrap();
+    for (keys, want) in [
+        ("C-c m", "C-c m runs the command probe-mine (found in probe-major-mode-map)."),
+        ("C-c p", "C-c p runs the command probe-mine (found in probe-minor-mode-map)."),
+        ("C-c o", "C-c o runs the command probe-mine (found in probe-minor-mode-map)."),
+        ("C-n", "C-n runs the command next-line (found in global-map)."),
+    ] {
+        ed.press(&format!("C-h k {keys}")).unwrap();
+        assert!(help(&ed).starts_with(want), "{keys}: {}", help(&ed));
+    }
 }
 
 #[test]
@@ -72,7 +104,7 @@ fn c_m_and_c_i_are_described_as_ret_and_tab() {
     ed.press("C-h c C-i").unwrap();
     assert_eq!(ed.echo(), Some("TAB runs the command indent-for-tab-command"));
     ed.press("C-h k M-TAB").unwrap();
-    assert!(help(&ed).starts_with("C-M-i runs the command completion-at-point."), "{}", help(&ed));
+    assert!(help(&ed).starts_with("C-M-i runs the command completion-at-point (found in global-map)."), "{}", help(&ed));
 }
 
 #[test]
@@ -182,14 +214,14 @@ fn links_tab_moves_between_and_ret_follows_and_l_goes_back() {
     ed.press("TAB").unwrap();
     assert_eq!(ed.window_buffer().point(), "C-x C-f runs the command ".len());
     ed.press("TAB").unwrap();
-    assert_eq!(ed.window_buffer().point(), "C-x C-f runs the command find-file.\n\n".len());
+    assert_eq!(ed.window_buffer().point(), "C-x C-f runs the command find-file (found in global-map).\n\n".len());
     ed.press("<backtab>").unwrap();
     assert_eq!(ed.window_buffer().point(), "C-x C-f runs the command ".len());
     ed.press("RET").unwrap();
     assert!(help(&ed).starts_with("find-file is a command"), "{}", help(&ed));
     assert_eq!(ed.window_buffer().point(), 0);
     ed.press("l").unwrap();
-    assert!(help(&ed).starts_with("C-x C-f runs the command find-file."), "{}", help(&ed));
+    assert!(help(&ed).starts_with("C-x C-f runs the command find-file (found in global-map)."), "{}", help(&ed));
     ed.press("l").unwrap();
     assert_eq!(ed.echo(), Some("No previous help buffer"));
     ed.press("r").unwrap();
@@ -245,10 +277,10 @@ fn describe_key_follows_shift_translation_and_names_the_wheel() {
     let (mut ed, _s) = setup();
     ed.type_text("abc");
     ed.press("C-h k S-<right>").unwrap();
-    assert!(help(&ed).starts_with("S-<right> runs the command right-char."), "{}", help(&ed));
+    assert!(help(&ed).starts_with("S-<right> runs the command right-char (found in global-map)."), "{}", help(&ed));
     assert!(help(&ed).contains("shift selection"), "{}", help(&ed));
     ed.press("C-h k <wheel-down>").unwrap();
-    assert!(help(&ed).starts_with("<wheel-down> runs the command mwheel-scroll."), "{}", help(&ed));
+    assert!(help(&ed).starts_with("<wheel-down> runs the command mwheel-scroll (found in global-map)."), "{}", help(&ed));
 }
 
 #[test]

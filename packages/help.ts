@@ -135,6 +135,41 @@ export function keyBinding(keys: string): string | undefined {
   return undefined;
 }
 
+/**
+ * The active keymap that binds a key sequence, as help--key-binding-keymap:
+ * for a key whose command is remapped, the keymap that remaps it.
+ */
+function keyBindingKeymap(keys: string): e8.Keymap | undefined {
+  const maps = e8.currentActiveMaps();
+  const map = maps.find((m) => {
+    const binding = e8.lookupKey(m, keys);
+    return typeof binding === "string" || Array.isArray(binding);
+  });
+  const binding = map === undefined ? undefined : e8.lookupKey(map, keys);
+  if (typeof binding === "string" && e8.commandRemapping(binding) !== undefined) {
+    return maps.find((m) => e8.commandRemapping(binding, null, [m]) !== undefined) ?? map;
+  }
+  return map;
+}
+
+/**
+ * The name of the variable holding the keymap that binds a key sequence,
+ * as help--binding-locus: first the overriding maps, the minor modes'
+ * that are on, the global map and the major mode's, then any variable.
+ */
+function bindingLocus(keys: string): string | undefined {
+  const map = keyBindingKeymap(keys);
+  if (map === undefined) return undefined;
+  const advertised = [
+    "overriding-terminal-local-map",
+    "overriding-local-map",
+    ...e8.enabledMinorModes().map((mode) => `${mode}-map`),
+    "global-map",
+    `${String(e8.variable("major-mode"))}-map`,
+  ];
+  return advertised.find((name) => e8.variable(name) === map) ?? e8.variableNames().find((name) => e8.variable(name) === map);
+}
+
 /** The command a typed key sequence runs: its binding, the unshifted keys' when it has none, or self-insert-command for a character. */
 function commandForKeys(keys: string): string | undefined {
   const found = keyBinding(keys) ?? (unshifted(keys) !== keys ? keyBinding(unshifted(keys)) : undefined);
@@ -174,9 +209,16 @@ const describeKey = e8.defineCommand({
   run: (keys) => {
     const name = commandForKeys(keys);
     if (name === undefined) e8.signal("error", `${keys} is undefined`);
+    // Where it is bound, the unshifted keys' when it runs theirs, and the
+    // global map's for a character, which binds them all in Emacs.
+    const locus =
+      bindingLocus(keys) ??
+      (unshifted(keys) !== keys ? bindingLocus(unshifted(keys)) : undefined) ??
+      (name === "self-insert-command" ? "global-map" : undefined);
     withHelpWindow(() => {
       e8.insert(`${keys} runs the command `);
       e8.insert(e8.commandExists(name) ? commandButton(name) : name);
+      if (locus !== undefined) e8.insert(` (found in ${locus})`);
       e8.insert(".\n\n");
       if (e8.commandExists(name)) insertCommand(name);
     });

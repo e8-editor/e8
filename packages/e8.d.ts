@@ -22448,9 +22448,11 @@ declare global {
     function whereIs(command: string): string | undefined;
     /**
      * The command the active keymaps remap a command to, as Emacs's
-     * command-remapping, or undefined if none does.
+     * command-remapping, or undefined if none does. With `keymaps`, the
+     * first of those that remaps it says, in place of the active ones.
+     * `position` is taken for Emacs's order of arguments and not used.
      */
-    function commandRemapping(command: string): string | undefined;
+    function commandRemapping(command: string, position?: number | null, keymaps?: (Keymap | string)[]): string | undefined;
     /**
      * Every key sequence that runs a command in the selected window's
      * buffer, as where-is-internal: those in its modes' keymaps first, then
