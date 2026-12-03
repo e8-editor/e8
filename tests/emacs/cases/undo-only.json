@@ -25,5 +25,13 @@
   { "name": "undo-says-redo-there", "text": "xy", "keys": "a C-/ C-a C-/", "message": true },
   { "name": "c-u-is-four-changes", "text": "xy", "keys": "a C-f b C-f c C-f d C-f e C-a C-u M-x", "answers": ["undo-only"] },
   { "name": "c-minus-is-none", "text": "xy", "keys": "a C-f b C-a C-- M-x", "answers": ["undo-only"] },
-  { "name": "looks-past-edits-with-no-boundary", "text": "xy", "keys": "a C-f b C-/ C-d C-d M-x", "answers": ["undo-only"] }
+  { "name": "looks-past-edits-with-no-boundary", "text": "xy", "keys": "a C-f b C-/ C-d C-d M-x", "answers": ["undo-only"] },
+  { "name": "a-counted-undo-is-redone-whole", "text": "xy", "keys": "a C-f b C-f c C-u 2 C-/ C-a C-/" },
+  { "name": "a-counted-undo-is-passed-over-whole", "text": "xy", "keys": "a C-f b C-f c C-u 3 C-/ C-a M-x", "answers": ["undo-only"] },
+  { "name": "a-counted-undo-only-is-passed-over-whole", "text": "xy", "keys": "a C-/ C-a C-u 2 M-x C-a M-x", "answers": ["undo-only", "undo-only"] },
+  { "name": "a-counted-undo-takes-in-edits-with-no-boundary", "text": "xyz", "keys": "a C-f b C-f c C-a C-d C-d C-u 2 C-/ C-a C-/" },
+  { "name": "a-counted-undo-in-a-run-is-redone-whole", "text": "xyz", "keys": "a C-f b C-f c C-f d C-/ C-u 2 C-/ C-a C-/" },
+  { "name": "a-counted-undo-then-another-undo", "text": "xyz", "keys": "a C-f b C-f c C-f d C-u 2 C-/ C-/ C-a C-/ C-/" },
+  { "name": "a-count-of-none-ends-edits-with-no-boundary", "text": "xyz", "keys": "a C-f C-d C-d C-d C-u 0 C-/ C-/" },
+  { "name": "a-count-of-none-then-an-undo-after-a-motion", "text": "xyz", "keys": "a C-f C-d C-d C-d C-u 0 C-/ C-a C-/" }
 ]
