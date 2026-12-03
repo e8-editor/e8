@@ -4,7 +4,7 @@
 // and s mark it to be killed or saved, and x does it.
 
 import { forwardLine } from "subr";
-import { multiOccur, readOccurRegexp } from "replace";
+import { multiOccur, readOccurArgs } from "replace";
 import {
   tabulatedListGetId,
   tabulatedListGetEntry,
@@ -77,10 +77,10 @@ function markedBuffers(unmark = false): e8.Buffer[] {
 
 e8.defineCommand({
   name: "Buffer-menu-multi-occur",
-  doc: "Show all lines in marked buffers containing a match for a regexp.",
-  run: async () => {
-    const regexp = await readOccurRegexp();
-    multiOccur(markedBuffers(), regexp);
+  doc: "Show all lines in marked buffers containing a match for a regexp.\n\nThe prefix argument is taken as occur takes it.",
+  params: [{ name: "arg", kind: "prefix" }],
+  run: async (arg: e8.PrefixArg) => {
+    multiOccur(markedBuffers(), ...(await readOccurArgs(arg)));
   },
 });
 

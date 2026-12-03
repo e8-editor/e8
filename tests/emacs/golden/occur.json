@@ -242,6 +242,322 @@
           "selected": false
         }
       ]
+    },
+    {
+      "name": "occur-context-line",
+      "input": {
+        "text": "a\nb\nc\nalpha one\nd\ne\nf\ng\nalpha two\nalpha three\nh\ni\n",
+        "point": 0,
+        "keys": "C-u 1 M-s o C-x o",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "alpha"
+        ]
+      },
+      "text": "3 matches for \"alpha\" in buffer: *e8-oracle*\n       :c\n      4:alpha one\n       :d\n-------\n       :g\n      9:alpha two\n     10:alpha three\n       :h\n",
+      "visible": "3 matches for \"alpha\" in buffer: *e8-oracle*\n       :c\n      4:alpha one\n       :d\n-------\n       :g\n      9:alpha two\n     10:alpha three\n       :h\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-context-lines-that-meet",
+      "input": {
+        "text": "a\nb\nc\nalpha one\nd\ne\nf\ng\nalpha two\nalpha three\nh\ni\n",
+        "point": 0,
+        "keys": "C-u 2 M-s o C-x o",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "alpha"
+        ]
+      },
+      "text": "3 matches for \"alpha\" in buffer: *e8-oracle*\n       :b\n       :c\n      4:alpha one\n       :d\n       :e\n-------\n       :f\n       :g\n      9:alpha two\n     10:alpha three\n       :h\n       :i\n",
+      "visible": "3 matches for \"alpha\" in buffer: *e8-oracle*\n       :b\n       :c\n      4:alpha one\n       :d\n       :e\n-------\n       :f\n       :g\n      9:alpha two\n     10:alpha three\n       :h\n       :i\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-context-lines-that-overlap",
+      "input": {
+        "text": "a\nb\nc\nalpha one\nd\ne\nf\ng\nalpha two\nalpha three\nh\ni\n",
+        "point": 0,
+        "keys": "C-u 3 M-s o C-x o",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "alpha"
+        ]
+      },
+      "text": "3 matches for \"alpha\" in buffer: *e8-oracle*\n       :a\n       :b\n       :c\n      4:alpha one\n       :d\n       :e\n       :f\n       :g\n      9:alpha two\n     10:alpha three\n       :h\n       :i\n",
+      "visible": "3 matches for \"alpha\" in buffer: *e8-oracle*\n       :a\n       :b\n       :c\n      4:alpha one\n       :d\n       :e\n       :f\n       :g\n      9:alpha two\n     10:alpha three\n       :h\n       :i\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-context-before-only",
+      "input": {
+        "text": "a\nb\nc\nalpha one\nd\ne\nf\ng\nalpha two\nalpha three\nh\ni\n",
+        "point": 0,
+        "keys": "C-u - 2 M-s o C-x o",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "alpha"
+        ]
+      },
+      "text": "3 matches for \"alpha\" in buffer: *e8-oracle*\n       :b\n       :c\n      4:alpha one\n-------\n       :f\n       :g\n      9:alpha two\n     10:alpha three\n",
+      "visible": "3 matches for \"alpha\" in buffer: *e8-oracle*\n       :b\n       :c\n      4:alpha one\n-------\n       :f\n       :g\n      9:alpha two\n     10:alpha three\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-context-at-the-ends",
+      "input": {
+        "text": "alpha first\nb\nc\nd\nalpha last",
+        "point": 0,
+        "keys": "C-u 2 M-s o C-x o",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "alpha"
+        ]
+      },
+      "text": "2 matches for \"alpha\" in buffer: *e8-oracle*\n      1:alpha first\n       :b\n       :c\n       :d\n      5:alpha last\n",
+      "visible": "2 matches for \"alpha\" in buffer: *e8-oracle*\n      1:alpha first\n       :b\n       :c\n       :d\n      5:alpha last\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-default-context-lines",
+      "input": {
+        "text": "a\nb\nc\nalpha one\nd\ne\nf\ng\nalpha two\nalpha three\nh\ni\n",
+        "point": 0,
+        "keys": "M-s o C-x o",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "alpha"
+        ],
+        "globals": {
+          "list-matching-lines-default-context-lines": 1
+        }
+      },
+      "text": "3 matches for \"alpha\" in buffer: *e8-oracle*\n       :c\n      4:alpha one\n       :d\n-------\n       :g\n      9:alpha two\n     10:alpha three\n       :h\n",
+      "visible": "3 matches for \"alpha\" in buffer: *e8-oracle*\n       :c\n      4:alpha one\n       :d\n-------\n       :g\n      9:alpha two\n     10:alpha three\n       :h\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-context-outside-the-region",
+      "input": {
+        "text": "a\nb\nalpha one\nc\nalpha two\nd\ne\n",
+        "point": 0,
+        "keys": "C-n C-n C-SPC C-n C-n C-n C-u 1 M-s o C-x o",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "alpha"
+        ]
+      },
+      "text": "2 matches for \"alpha\" in buffer: *e8-oracle* within region: 5-27\n       :b\n      3:alpha one\n       :c\n      5:alpha two\n       :d\n",
+      "visible": "2 matches for \"alpha\" in buffer: *e8-oracle* within region: 5-27\n       :b\n      3:alpha one\n       :c\n      5:alpha two\n       :d\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-context-revert",
+      "input": {
+        "text": "a\nb\nc\nalpha one\nd\ne\n",
+        "point": 0,
+        "keys": "C-u 1 M-s o C-x o g",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "alpha"
+        ]
+      },
+      "text": "1 match for \"alpha\" in buffer: *e8-oracle*\n       :c\n      4:alpha one\n       :d\n",
+      "visible": "1 match for \"alpha\" in buffer: *e8-oracle*\n       :c\n      4:alpha one\n       :d\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-collects-whole-matches",
+      "input": {
+        "text": "alpha one\nbeta\nalpha two alpha\ngamma\n",
+        "point": 0,
+        "keys": "C-u M-s o C-x o",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "al[a-z]+"
+        ]
+      },
+      "text": "alpha\nalpha\nalpha\n",
+      "visible": "alpha\nalpha\nalpha\n",
+      "point": 18,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-collects-the-first-group",
+      "input": {
+        "text": "alpha one\nbeta\nalpha two alpha\ngamma\n",
+        "point": 0,
+        "keys": "C-u M-s o C-x o",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "alpha \\([a-z]+\\)",
+          ""
+        ]
+      },
+      "text": "one\ntwo\n",
+      "visible": "one\ntwo\n",
+      "point": 8,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-collects-a-replacement",
+      "input": {
+        "text": "alpha one\nbeta\nalpha two alpha\ngamma\n",
+        "point": 0,
+        "keys": "C-u M-s o C-x o",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "alpha \\([a-z]+\\)",
+          "<\\1>"
+        ]
+      },
+      "text": "<one>\n<two>\n",
+      "visible": "<one>\n<two>\n",
+      "point": 12,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-collects-in-the-case-matched",
+      "input": {
+        "text": "ALPHA ONE\nbeta\nAlpha Two\nalpha three\n",
+        "point": 0,
+        "keys": "C-u M-s o C-x o",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "alpha \\([a-z]+\\)",
+          "x\\1"
+        ]
+      },
+      "text": "XONE\nXTwo\nxthree\n",
+      "visible": "XONE\nXTwo\nxthree\n",
+      "point": 17,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-collects-with-a-shy-group",
+      "input": {
+        "text": "alpha one\nbeta\nalpha two alpha\ngamma\n",
+        "point": 0,
+        "keys": "C-u M-s o C-x o",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "alpha \\(?:one\\|two\\)"
+        ]
+      },
+      "text": "alpha one\nalpha two\n",
+      "visible": "alpha one\nalpha two\n",
+      "point": 20,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-collects-says-how-many",
+      "input": {
+        "text": "alpha one\nbeta\nalpha two alpha\ngamma\n",
+        "point": 0,
+        "keys": "C-u M-s o",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "al[a-z]+"
+        ],
+        "message": true
+      },
+      "text": "alpha one\nbeta\nalpha two alpha\ngamma\n",
+      "visible": "alpha one\nbeta\nalpha two alpha\ngamma\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null,
+      "message": "Searched 1 buffer; 3 matches for \"al[a-z]+\""
     }
   ]
 }
