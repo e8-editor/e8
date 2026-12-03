@@ -81,5 +81,19 @@
       "alpha"
     ],
     "windows": true
-  }
+  },
+  { "name": "occur-context-line", "text": "a\nb\nc\nalpha one\nd\ne\nf\ng\nalpha two\nalpha three\nh\ni\n", "keys": "C-u 1 M-s o C-x o", "answers": ["alpha"] },
+  { "name": "occur-context-lines-that-meet", "text": "a\nb\nc\nalpha one\nd\ne\nf\ng\nalpha two\nalpha three\nh\ni\n", "keys": "C-u 2 M-s o C-x o", "answers": ["alpha"] },
+  { "name": "occur-context-lines-that-overlap", "text": "a\nb\nc\nalpha one\nd\ne\nf\ng\nalpha two\nalpha three\nh\ni\n", "keys": "C-u 3 M-s o C-x o", "answers": ["alpha"] },
+  { "name": "occur-context-before-only", "text": "a\nb\nc\nalpha one\nd\ne\nf\ng\nalpha two\nalpha three\nh\ni\n", "keys": "C-u - 2 M-s o C-x o", "answers": ["alpha"] },
+  { "name": "occur-context-at-the-ends", "text": "alpha first\nb\nc\nd\nalpha last", "keys": "C-u 2 M-s o C-x o", "answers": ["alpha"] },
+  { "name": "occur-default-context-lines", "text": "a\nb\nc\nalpha one\nd\ne\nf\ng\nalpha two\nalpha three\nh\ni\n", "keys": "M-s o C-x o", "answers": ["alpha"], "globals": { "list-matching-lines-default-context-lines": 1 } },
+  { "name": "occur-context-outside-the-region", "text": "a\nb\nalpha one\nc\nalpha two\nd\ne\n", "keys": "C-n C-n C-SPC C-n C-n C-n C-u 1 M-s o C-x o", "answers": ["alpha"] },
+  { "name": "occur-context-revert", "text": "a\nb\nc\nalpha one\nd\ne\n", "keys": "C-u 1 M-s o C-x o g", "answers": ["alpha"] },
+  { "name": "occur-collects-whole-matches", "text": "alpha one\nbeta\nalpha two alpha\ngamma\n", "keys": "C-u M-s o C-x o", "answers": ["al[a-z]+"] },
+  { "name": "occur-collects-the-first-group", "text": "alpha one\nbeta\nalpha two alpha\ngamma\n", "keys": "C-u M-s o C-x o", "answers": ["alpha \\([a-z]+\\)", ""] },
+  { "name": "occur-collects-a-replacement", "text": "alpha one\nbeta\nalpha two alpha\ngamma\n", "keys": "C-u M-s o C-x o", "answers": ["alpha \\([a-z]+\\)", "<\\1>"] },
+  { "name": "occur-collects-in-the-case-matched", "text": "ALPHA ONE\nbeta\nAlpha Two\nalpha three\n", "keys": "C-u M-s o C-x o", "answers": ["alpha \\([a-z]+\\)", "x\\1"] },
+  { "name": "occur-collects-with-a-shy-group", "text": "alpha one\nbeta\nalpha two alpha\ngamma\n", "keys": "C-u M-s o C-x o", "answers": ["alpha \\(?:one\\|two\\)"] },
+  { "name": "occur-collects-says-how-many", "text": "alpha one\nbeta\nalpha two alpha\ngamma\n", "keys": "C-u M-s o", "answers": ["al[a-z]+"], "message": true }
 ]
