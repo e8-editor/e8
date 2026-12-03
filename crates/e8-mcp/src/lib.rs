@@ -249,6 +249,9 @@ fn run_as_agent(ed: &mut Editor, scripting: Option<&Scripting>, name: &str, args
         );
     }
     let who = client.name.clone().unwrap_or_else(|| "the agent".into());
+    // What the user typed before the question was there is no answer to
+    // it: keys kept while the tool's command slept would be read first.
+    ed.discard_input();
     let answer = ed.read_char_choice(&format!("Let {who} {effect}? (y, ! for always or n) "), &['y', '!', 'n']).unwrap_or_default();
     ed.take_error();
     let said = match answer.as_str() {

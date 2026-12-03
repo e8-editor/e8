@@ -496,8 +496,8 @@ fn the_inherit_coding_flag_is_kept() {
 
 /// Emacs 30: nil from code a command runs, as in batch; true in a filter
 /// the command loop runs while it waits for a key, or while a prompt
-/// does; nil while sleep-for waits, which reads no keys though E8 runs
-/// them meanwhile, and in a filter accept-process-output runs.
+/// does; nil while sleep-for waits, which reads no keys, and in a filter
+/// accept-process-output runs.
 #[test]
 fn waiting_for_user_input_p_is_true_only_while_waiting_for_keys() {
     let d = Driven::new(
