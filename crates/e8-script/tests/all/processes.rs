@@ -368,3 +368,28 @@ fn accept_process_output_returns_as_soon_as_a_reply_comes() {
     let limit = if std::env::var_os("CI").is_some() { 900.0 } else { 300.0 };
     assert!(took < limit, "200 replies took {took} ms");
 }
+
+#[test]
+fn filters_and_sentinels_run_with_inhibit_quit() {
+    // As process.c runs them, binding inhibit-quit to t, so neither C-g
+    // nor a key ending a while-no-input stops one partway: batch Emacs
+    // 30.2 gives t inside both.
+    let (mut ed, s) = setup();
+    eval(
+        &mut ed,
+        &s,
+        r#"globalThis.seen = [];
+        const p = e8.makeProcess({ name: "cat", command: ["cat"], connectionType: "pipe",
+          filter: () => { seen.push(["filter", e8.variable("inhibit-quit")]); },
+          sentinel: () => { seen.push(["sentinel", e8.variable("inhibit-quit")]); } });
+        e8.processSendString(p, "hi\\n");
+        while (seen.length === 0) e8.acceptProcessOutput(p, 1);
+        e8.processSendEof(p);
+        while (seen.length < 2) e8.acceptProcessOutput(p, 1);
+        e8.setDefault("seen-quit", JSON.stringify([...seen, ["after", e8.variable("inhibit-quit") ?? false]]));"#,
+    );
+    assert_eq!(
+        ed.variable("seen-quit").and_then(|v| v.as_str().map(str::to_string)).as_deref(),
+        Some(r#"[["filter",true],["sentinel",true],["after",false]]"#)
+    );
+}
