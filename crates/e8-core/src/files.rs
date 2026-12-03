@@ -94,21 +94,6 @@ pub(crate) fn user_known(user: &str) -> bool {
     !matches!(user, "." | "..") && (crate::vfs::path_is_dir(Path::new("/Users").join(user)) || crate::vfs::path_is_dir(Path::new("/home").join(user)))
 }
 
-/// A file name prompt's answer, as the command asking is given it:
-/// started over as [`start_over`] says, as Emacs's `read-file-name` gives
-/// what `substitute-in-file-name` makes of its answer. An answer that is a
-/// URL, lower-case letters and `://` as ffap.ts takes one, is left whole,
-/// for `find-file-at-point`, whose Emacs prompt binds a file name handler
-/// that does the same; elsewhere Emacs would make `https://host/x` into
-/// `/host/x`, which no command wants.
-pub fn typed_file_name(input: &str) -> &str {
-    let scheme = input.bytes().take_while(u8::is_ascii_lowercase).count();
-    if scheme > 0 && input[scheme..].starts_with("://") {
-        return input;
-    }
-    start_over(input)
-}
-
 /// A file name as typed in the minibuffer, made absolute: it starts over
 /// as [`start_over`] says, and is then expanded.
 pub fn expand_typed_file_name(input: &str) -> PathBuf {
@@ -195,20 +180,6 @@ mod tests {
         // typed after a directory never lands in the default directory.
         assert_eq!(start_over("/tmp/~Shared/x"), "/tmp/~Shared/x");
         assert_eq!(start_over("/a/~../b"), "/a/~../b");
-    }
-
-    #[test]
-    fn a_url_answered_to_a_file_prompt_is_left_whole() {
-        assert_eq!(typed_file_name("https://example.com/a//b"), "https://example.com/a//b");
-        // Not what ffap.ts takes for a URL: the name starts over as any other.
-        assert_eq!(typed_file_name("svn+ssh://host/p"), "/host/p");
-        assert_eq!(typed_file_name("HTTP://host/p"), "/host/p");
-        assert_eq!(typed_file_name("://x"), "/x");
-        // Typed after the directory the prompt starts with, it is not at
-        // the start, and is still lost: differences.md, "A file name
-        // prompt's answer".
-        assert_eq!(typed_file_name("~/d/https://example.com/x"), "/example.com/x");
-        assert_eq!(typed_file_name("~/proj//tmp/x"), "/tmp/x");
     }
 
     #[test]

@@ -127,6 +127,15 @@ impl Editor {
         Some(self.funcall(&handler, &all))
     }
 
+    /// `substitute-in-file-name`, offered first to a handler for the name,
+    /// as Emacs's is: ffap's leaves a name holding a URL as it is.
+    pub fn substitute_in_file_name(&mut self, name: &str) -> Result<String> {
+        if let Some(result) = self.handled("substitute-in-file-name", name, vec![s(name)]) {
+            return result.map(|v| v.as_str().map_or_else(|| name.to_string(), str::to_string));
+        }
+        substitute_in_file_name(name, |var| self.getenv(var))
+    }
+
     /// A file name made absolute, as the primitives take it before looking
     /// for a handler.
     fn absolute(&self, file: &str) -> String {

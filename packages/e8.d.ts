@@ -3025,15 +3025,15 @@ declare global {
        */
       "find-file": [file: string];
       /**
-       * Visit a file, starting from the name of the file at point, if there is one.
+       * Visit a file, starting from the name of the file at point, if there is one, or a URL.
        *
-       * The name may be relative to the buffer's directory, and a line number after a colon is left off.
+       * The name may be relative to the buffer's directory, and a line number after a colon is left off. A URL, wherever it starts in the answer, opens in a browser. Called from code, it visits FILENAME, if given, without asking.
        *
-       * @param file file name
+       * @param filename text
        *
        * Defined in packages/ffap.ts.
        */
-      "find-file-at-point": [file: string];
+      "find-file-at-point": [filename: string];
       /**
        * Visit a file in another frame and select it.
        *
@@ -13361,6 +13361,13 @@ declare global {
        */
       "face-remapping-alist": Value;
       /**
+       * Regexp matching the beginning of a URI, for ffap.
+       * If the value is nil, disable URL-matching features in ffap.
+       *
+       * Defined in packages/ffap.ts.
+       */
+      "ffap-url-regexp": Value;
+      /**
        * Whether Fido mode is on. Use the command fido-mode to change it.
        *
        * Defined in packages/icomplete.ts.
@@ -13586,6 +13593,10 @@ declare global {
        * Mapping from logical to physical fringe indicator bitmaps. The value is an alist of (INDICATOR . BITMAPS) where INDICATOR is `truncation', `continuation', `overlay-arrow', `top', `bottom', `top-bottom', `up', `down', `empty-line' or `unknown', and BITMAPS is a bitmap for both fringes, or a list (LEFT RIGHT [LEFT1 RIGHT1]) with the bitmaps for the left and right fringe and for a partial last line, t meaning the default's.
        */
       "fringe-indicator-alist": Value;
+      /**
+       * Keymap function-key-map.
+       */
+      "function-key-map": Value;
       /**
        * Keymap fundamental-mode-map.
        */
@@ -15075,6 +15086,10 @@ declare global {
        * Defined in packages/files.ts.
        */
       "local-enable-local-variables": Value;
+      /**
+       * Keymap local-function-key-map.
+       */
+      "local-function-key-map": Value;
       /**
        * The current buffer's major mode, as the name of the command that turns it on.
        */
