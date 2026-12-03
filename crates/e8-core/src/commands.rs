@@ -1221,6 +1221,9 @@ fn editing(ed: &mut Editor) {
                 // the last boundary, as after a C-d run that amalgamated and then
                 // failed, there is none, and that call undoes those edits too.
                 let unbounded = !continuing && count > 0 && ed.buffer().has_open_undo_group();
+                // The steps it makes are one, as Emacs puts no boundary
+                // between the changes one undo takes back.
+                let since = ed.buffer_mut().undo_steps();
                 for k in 0..count.max(0) + i64::from(unbounded) {
                     // Emacs looks for the undo to pass over after that
                     // first call, so not in the edits it took off.
@@ -1235,6 +1238,7 @@ fn editing(ed: &mut Editor) {
                     };
                     continuing = true;
                 }
+                ed.buffer_mut().join_undos_since(since);
             }
             ed.run_undo_applies()?;
             // undo-only says "Undo" even where it redid, as Emacs's does.

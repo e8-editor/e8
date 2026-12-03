@@ -33,6 +33,26 @@ impl Buffer {
         self.pending_undo = None;
     }
 
+    /// Joins the steps an undo with a count made since there were `since`
+    /// into one, as Emacs's `undo` puts no boundary between the changes it
+    /// undoes: the one undo is redone whole, and undo-only passes over it
+    /// whole, going on from where the last of them left off.
+    pub fn join_undos_since(&mut self, since: usize) {
+        if self.undo_groups.len() <= since + 1 {
+            return;
+        }
+        let groups: Vec<Group> = self.undo_groups.drain(since..).collect();
+        let last = groups.last().expect("two or more");
+        let kind = last.kind;
+        let merged = Group {
+            edits: groups.iter().flat_map(|g| g.edits.iter().cloned()).collect(),
+            kind,
+            unmodified_at: groups[0].unmodified_at,
+            point: None,
+        };
+        self.undo_groups.push(merged);
+    }
+
     /// The undo steps, oldest first, as vundo reads them from
     /// `buffer-undo-list` and `undo-equiv-table`. Closes the step being
     /// made, as a boundary would.

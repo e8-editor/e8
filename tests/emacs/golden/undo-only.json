@@ -600,6 +600,127 @@
       "kill_ring": [],
       "modified": false,
       "error": "End of buffer"
+    },
+    {
+      "name": "a-counted-undo-is-redone-whole",
+      "input": {
+        "text": "xy",
+        "point": 0,
+        "keys": "a C-f b C-f c C-u 2 C-/ C-a C-/",
+        "modes": [],
+        "call": [],
+        "platform": null
+      },
+      "text": "axbyc",
+      "visible": "axbyc",
+      "point": 4,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "a-counted-undo-is-passed-over-whole",
+      "input": {
+        "text": "xy",
+        "point": 0,
+        "keys": "a C-f b C-f c C-u 3 C-/ C-a M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "undo-only"
+        ]
+      },
+      "text": "axbyc",
+      "visible": "axbyc",
+      "point": 4,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "a-counted-undo-only-is-passed-over-whole",
+      "input": {
+        "text": "xy",
+        "point": 0,
+        "keys": "a C-/ C-a C-u 2 M-x C-a M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "undo-only",
+          "undo-only"
+        ]
+      },
+      "text": "xy",
+      "visible": "xy",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "a-counted-undo-takes-in-edits-with-no-boundary",
+      "input": {
+        "text": "xyz",
+        "point": 0,
+        "keys": "a C-f b C-f c C-a C-d C-d C-u 2 C-/ C-a C-/",
+        "modes": [],
+        "call": [],
+        "platform": null
+      },
+      "text": "bycz",
+      "visible": "bycz",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "a-counted-undo-in-a-run-is-redone-whole",
+      "input": {
+        "text": "xyz",
+        "point": 0,
+        "keys": "a C-f b C-f c C-f d C-/ C-u 2 C-/ C-a C-/",
+        "modes": [],
+        "call": [],
+        "platform": null
+      },
+      "text": "axbycz",
+      "visible": "axbycz",
+      "point": 4,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "a-counted-undo-then-another-undo",
+      "input": {
+        "text": "xyz",
+        "point": 0,
+        "keys": "a C-f b C-f c C-f d C-u 2 C-/ C-/ C-a C-/ C-/",
+        "modes": [],
+        "call": [],
+        "platform": null
+      },
+      "text": "axbyczd",
+      "visible": "axbyczd",
+      "point": 6,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
     }
   ]
 }

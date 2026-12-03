@@ -45,6 +45,22 @@ fn undo_run_from_m_x_again_keeps_going_back() {
 }
 
 #[test]
+fn an_undo_with_a_count_is_one_step() {
+    // As Emacs's undo puts no boundary between the changes it takes back,
+    // vundo sees one undo, and undo-redo redoes all it undid.
+    let mut ed = Editor::new();
+    press(&mut ed, "a C-a b C-a c C-a");
+    let before = ed.buffer_mut().undo_history().len();
+    ed.call_with_prefix("undo", Vec::new(), Some(e8_core::PrefixArg::Number(2))).unwrap();
+    assert_eq!(text(&ed), "a");
+    let history = ed.buffer_mut().undo_history();
+    assert_eq!(history.len(), before + 1, "one step for the two changes");
+    assert_eq!(history.last().unwrap().undid, Some(before - 2), "it undid back to the second change");
+    press(&mut ed, "C-a M-x u n d o - r e d o RET");
+    assert_eq!(text(&ed), "cba");
+}
+
+#[test]
 fn undo_in_a_region_undoes_only_the_changes_inside_it() {
     let mut ed = Editor::new();
     ed.type_text("abc def ghi");
