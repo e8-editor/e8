@@ -7,9 +7,18 @@
 //! the user allowed that effect, and records the request. Whoever runs
 //! the agent asks the user, and on yes allows the effect and runs the
 //! agent's action again. Nothing the agent does can allow an effect.
+//!
+//! An agent's action runs between [`Editor::begin_agent_action`] and
+//! [`Editor::end_agent_action`], which put back what was there before,
+//! as another agent's action may be running around it, waiting, and
+//! throw away the keys the action left for someone to read, which would
+//! otherwise run later as the user's.
+
+use std::collections::VecDeque;
 
 use crate::editor::Editor;
 use crate::error::{Error, Result};
+use crate::key::{Key, format_keys};
 
 #[derive(Default)]
 pub(crate) struct Permissions {
@@ -21,7 +30,73 @@ pub(crate) struct Permissions {
     requested: Option<String>,
 }
 
+/// What [`Editor::begin_agent_action`] set aside, for
+/// [`Editor::end_agent_action`] to put back: the permissions of whoever
+/// acted before, and the keys waiting to be read then, as a prefix typed.
+#[must_use = "an agent's action is ended with end_agent_action"]
+pub struct AgentAction {
+    acting: bool,
+    allowed: Vec<String>,
+    requested: Option<String>,
+    typeahead: VecDeque<Key>,
+    unread: VecDeque<Key>,
+    prefix: Vec<Key>,
+    esc_prefix: bool,
+}
+
+/// How an agent's action ended, from [`Editor::end_agent_action`].
+pub struct AgentActionEnd {
+    /// How many keys it left that nothing read, now thrown away.
+    pub unused: usize,
+    /// The effect it was refused, for asking the user about.
+    pub requested: Option<String>,
+}
+
 impl Editor {
+    /// Starts an agent's action, allowed `allowed`: until
+    /// [`Editor::end_agent_action`], effects outside buffers need the
+    /// user's approval, and the keys it types start a key sequence of
+    /// their own. What was there before, as another agent's action that
+    /// waits around this one, or a prefix the user had typed, is set aside.
+    pub fn begin_agent_action(&mut self, allowed: &[String]) -> AgentAction {
+        let permissions = std::mem::take(&mut self.permissions);
+        self.permissions.agent_acting = true;
+        self.permissions.allowed = allowed.to_vec();
+        AgentAction {
+            acting: permissions.agent_acting,
+            allowed: permissions.allowed,
+            requested: permissions.requested,
+            typeahead: std::mem::take(&mut self.keyboard.typeahead),
+            unread: std::mem::take(&mut self.keyboard.unread_keys),
+            prefix: std::mem::take(&mut self.keyboard.pending_keys),
+            esc_prefix: std::mem::take(&mut self.keyboard.esc_prefix),
+        }
+    }
+
+    /// Ends an agent's action, putting back what
+    /// [`Editor::begin_agent_action`] set aside. The keys it left for
+    /// someone to read, typed ahead, given back as `unread-command-events`
+    /// or a prefix still open, are thrown away and counted: read later,
+    /// they would run as the user's, past the permission check.
+    pub fn end_agent_action(&mut self, before: AgentAction) -> AgentActionEnd {
+        let requested = self.permissions.requested.take();
+        let left = std::mem::take(&mut self.keyboard.pending_keys);
+        let esc = std::mem::take(&mut self.keyboard.esc_prefix);
+        let unused = self.keyboard.typeahead.len() + self.keyboard.unread_keys.len() + left.len() + esc as usize;
+        // The prefix's echo goes with it.
+        if (!left.is_empty() && self.message.as_deref() == Some(format!("{}-", format_keys(&left)).as_str()))
+            || (esc && self.message.as_deref() == Some("ESC-"))
+        {
+            self.message = None;
+        }
+        self.keyboard.typeahead = before.typeahead;
+        self.keyboard.unread_keys = before.unread;
+        self.keyboard.pending_keys = before.prefix;
+        self.keyboard.esc_prefix = before.esc_prefix;
+        self.permissions = Permissions { agent_acting: before.acting, allowed: before.allowed, requested: before.requested };
+        AgentActionEnd { unused, requested }
+    }
+
     /// Marks the agent as acting, or the user again.
     pub fn set_agent_acting(&mut self, acting: bool) {
         self.permissions.agent_acting = acting;
@@ -82,5 +157,38 @@ mod tests {
         assert!(ed.check_permission("quit E8").is_err(), "allowing one effect allows no other");
         ed.clear_permissions();
         assert!(ed.check_permission("write a.txt").is_err());
+    }
+
+    #[test]
+    fn an_action_inside_another_puts_back_what_the_outer_had() {
+        let mut ed = Editor::new();
+        let outer = ed.begin_agent_action(&["write a.txt".to_string()]);
+        assert!(ed.check_permission("write a.txt").is_ok());
+        assert!(ed.check_permission("quit E8").is_err());
+        let inner = ed.begin_agent_action(&["write b.txt".to_string()]);
+        assert!(ed.check_permission("write a.txt").is_err(), "the outer's allowance is not the inner's");
+        assert!(ed.check_permission("write b.txt").is_ok());
+        let end = ed.end_agent_action(inner);
+        assert_eq!(end.requested.as_deref(), Some("write a.txt"), "the inner's request is its own");
+        assert!(ed.agent_acting(), "the outer still acts");
+        assert!(ed.permission_requested(), "the outer's request is kept through the inner");
+        assert!(ed.check_permission("write b.txt").is_err(), "the inner's allowance went with it");
+        assert!(ed.check_permission("write a.txt").is_ok());
+        let end = ed.end_agent_action(outer);
+        assert_eq!(end.requested.as_deref(), Some("write b.txt"));
+        assert!(!ed.agent_acting());
+    }
+
+    #[test]
+    fn keys_an_action_leaves_go_and_the_users_stay() {
+        let mut ed = Editor::new();
+        ed.press("C-x").unwrap();
+        let action = ed.begin_agent_action(&[]);
+        ed.press("C-x").unwrap();
+        ed.unread_keys(&[Key::new(crate::key::KeyCode::Char('w'))]);
+        let end = ed.end_agent_action(action);
+        assert_eq!(end.unused, 2, "the prefix it typed and the key it gave back");
+        assert_eq!(ed.keyboard.pending_keys, [Key::parse("C-x").unwrap()], "the user's prefix is back");
+        assert!(ed.keyboard.unread_keys.is_empty());
     }
 }

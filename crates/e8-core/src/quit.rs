@@ -107,7 +107,12 @@ impl QuitState {
 
     /// Whether a front end has sent keys the editor has not taken yet.
     pub fn keys_waiting(&self) -> bool {
-        self.keys_waiting.load(Ordering::SeqCst) > 0
+        self.keys_sent_not_taken() > 0
+    }
+
+    /// How many keys a front end has sent that the editor has not taken yet.
+    pub fn keys_sent_not_taken(&self) -> u32 {
+        self.keys_waiting.load(Ordering::SeqCst)
     }
 
     /// A `while-no-input` starts, as Emacs binds `throw-on-input`. The

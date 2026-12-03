@@ -3084,14 +3084,6 @@ impl Editor {
         prompt.max(self.keyboard.wait_serials.last().copied())
     }
 
-    /// Throws away keys typed ahead that nothing read, giving how many: an
-    /// agent's keys must not run later as the user's.
-    pub fn discard_typeahead(&mut self) -> usize {
-        let n = self.keyboard.typeahead.len();
-        self.keyboard.typeahead.clear();
-        n
-    }
-
     /// The open prompt's text, such as `Find file: `.
     pub fn prompt(&self) -> Option<&str> {
         self.prompt.as_ref().map(|p| p.text.as_str())
