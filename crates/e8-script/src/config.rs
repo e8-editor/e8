@@ -78,6 +78,8 @@ fn start_in(
             return None;
         }
     };
+    // Startup is running: warnings wait for it to end, as in Emacs.
+    ed.set_variable("after-init-time", e8_core::Value::Null);
     ed.set_variable("user-emacs-directory", e8_core::Value::Str(format!("{}/", dir.display())));
     ed.set_variable("load-path", e8_core::Value::List(vec![e8_core::Value::Str(dir.join("packages").display().to_string())]));
     if let Err(e) = extensions(ed, &scripting) {
@@ -93,12 +95,18 @@ fn start_in(
         ed.redisplay_now();
         self::load_init(ed, &scripting, &dir);
     }
+    // Startup has ended, as Emacs sets after-init-time before
+    // after-init-hook: warnings from now on are shown as they come.
+    let now = e8_core::clock::system_now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64());
+    ed.set_variable("after-init-time", e8_core::Value::Number(now));
     // As Emacs runs them once its init file is loaded, with -q too.
     for hook in ["after-init-hook", "emacs-startup-hook"] {
         if let Err(e) = ed.run_hooks(hook) {
             ed.message(format!("Error in {hook}: {e}"));
         }
     }
+    // The warnings kept until now, as Emacs's command loop shows them when it starts.
+    ed.run_delayed_warnings();
     Some(scripting)
 }
 
