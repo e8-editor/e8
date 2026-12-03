@@ -103,3 +103,25 @@ fn accept_process_output_sees_a_key_inside_while_no_input_only_once_it_wakes() {
     assert!(start.elapsed() < Duration::from_secs(10));
     assert!(state.throw_on_input_end(), "while-no-input says input came");
 }
+
+/// A timer runs with inhibit-quit bound, as Emacs's timer_check_2 runs it:
+/// a C-g that comes while it runs does not stop it, and quits the code it
+/// interrupted once it is done.
+#[test]
+fn a_quit_while_a_timer_runs_waits_for_the_timer_to_end() {
+    let mut ed = Editor::new();
+    let quit_inside = std::rc::Rc::new(std::cell::Cell::new(None));
+    let seen = quit_inside.clone();
+    ed.run_with_timer(
+        0.0,
+        None,
+        std::rc::Rc::new(move |ed: &mut Editor, _: &[Value]| {
+            ed.request_quit();
+            seen.set(Some(ed.maybe_quit().is_ok()));
+            Ok(())
+        }),
+    );
+    ed.run_timers();
+    assert_eq!(quit_inside.get(), Some(true), "the timer was not stopped");
+    assert!(ed.maybe_quit().is_err_and(|e| e.is("quit")), "the code it interrupted quits");
+}
