@@ -97,7 +97,7 @@ impl LoggedMessage {
 /// A command as it last ran, so it can be repeated (Emacs's
 /// `last-repeatable-command`, with the arguments and key it ran with).
 #[derive(Clone)]
-struct Repeatable {
+pub(crate) struct Repeatable {
     command: Rc<Command>,
     args: Vec<Arg>,
     prefix: Option<PrefixArg>,
@@ -338,7 +338,7 @@ pub struct Editor {
     this_command_set: bool,
     /// Whether `after-change-functions` are running.
     pub(crate) in_change_hooks: bool,
-    last_repeatable: Option<Repeatable>,
+    pub(crate) last_repeatable: Option<Repeatable>,
     /// Counts recorded repeatable commands, so that when one command runs
     /// another, as M-x does, the innermost is the one repeated.
     repeatable_count: u64,
@@ -2050,7 +2050,11 @@ impl Editor {
         // Movement is not kept in macros, as Emacs keeps it out, nor in the
         // lossage, where Emacs keeps a window's first and last.
         let movement = key.code == KeyCode::MouseMovement;
-        // While a keyboard macro is being defined, record the keys typed.
+        // While a keyboard macro is being defined, record the keys typed,
+        // but not an agent's: replayed by the user, they would run as the
+        // user's, past the permission check. Its sequences still start
+        // where the macro has got to, so an agent's C-x ) ends it there.
+        let agent = self.agent_acting();
         if self.executing_macro == 0
             && !movement
             && let Some(keys) = &mut self.defining_macro
@@ -2060,7 +2064,9 @@ impl Editor {
             if starts_sequence {
                 self.macro_sequence_start = keys.len();
             }
-            keys.push(key);
+            if !agent {
+                keys.push(key);
+            }
         }
         let typed = self.executing_macro == 0 && !movement;
         if typed {
@@ -3082,14 +3088,6 @@ impl Editor {
     pub fn waiting_for_input(&self) -> Option<u64> {
         let prompt = self.prompt.as_ref().map(|p| p.serial);
         prompt.max(self.keyboard.wait_serials.last().copied())
-    }
-
-    /// Throws away keys typed ahead that nothing read, giving how many: an
-    /// agent's keys must not run later as the user's.
-    pub fn discard_typeahead(&mut self) -> usize {
-        let n = self.keyboard.typeahead.len();
-        self.keyboard.typeahead.clear();
-        n
     }
 
     /// The open prompt's text, such as `Find file: `.

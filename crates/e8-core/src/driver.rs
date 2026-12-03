@@ -401,8 +401,15 @@ impl<D: FnMut(&mut Editor) -> Vec<FrameDescription>> CommandLoop<D> {
     /// Handles one input; false when the front end is closing.
     fn handle(&self, ed: &mut Editor, input: Input) -> bool {
         // A key is no longer waiting once taken, before its command runs.
+        // One typed before discard-input is thrown away, as a key in
+        // Emacs's keyboard buffer then is, so a question asked after it,
+        // as the agents' approvals are, is answered only by keys typed
+        // once it could be seen.
         if matches!(input, Input::Key(_) | Input::Quit(_)) {
             ed.quit_state().key_taken();
+            if ed.discards_key_sent() && matches!(input, Input::Key(_)) {
+                return true;
+            }
         }
         match input {
             // While a command sleeps, reading no keys, a key waits for the
