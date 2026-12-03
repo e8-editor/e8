@@ -3025,15 +3025,13 @@ declare global {
        */
       "find-file": [file: string];
       /**
-       * Visit a file, starting from the name of the file at point, if there is one.
+       * Visit a file, starting from the name of the file at point, if there is one, or a URL.
        *
-       * The name may be relative to the buffer's directory, and a line number after a colon is left off.
-       *
-       * @param file file name
+       * The name may be relative to the buffer's directory, and a line number after a colon is left off. A URL, wherever it starts in the answer, opens in a browser.
        *
        * Defined in packages/ffap.ts.
        */
-      "find-file-at-point": [file: string];
+      "find-file-at-point": [];
       /**
        * Visit a file in another frame and select it.
        *
@@ -13348,6 +13346,13 @@ declare global {
        * The remapping is a face name, an attribute list such as [":height", 1.2], or several of these, the first winning, where the face's own name means the face itself: ["default", [":height", 1.2], "default"] shows the buffer's text a fifth larger, as text-scale-adjust does. A remapped default face lies under all the buffer's text.
        */
       "face-remapping-alist": Value;
+      /**
+       * Regexp matching the beginning of a URI, for ffap.
+       * If the value is nil, disable URL-matching features in ffap.
+       *
+       * Defined in packages/ffap.ts.
+       */
+      "ffap-url-regexp": Value;
       /**
        * Whether Fido mode is on. Use the command fido-mode to change it.
        *

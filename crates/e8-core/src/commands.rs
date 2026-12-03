@@ -1624,7 +1624,7 @@ fn minibuffer_complete(ed: &mut Editor) -> Result<bool> {
 /// does not start over. Its environment variables are left as they are:
 /// completion does not double the `$` of a file's name as Emacs's does, so
 /// a completed `a$b.txt` would be taken for a variable.
-fn minibuffer_value(ed: &Editor) -> Result<String> {
+fn minibuffer_value(ed: &mut Editor) -> Result<String> {
     let prompt = ed.prompt.as_ref().ok_or_else(|| Error::new("Not in the minibuffer"))?;
     let input = ed.minibuffer_input();
     let unchanged = input.is_empty() || (prompt.kind == ParamKind::File && input == prompt.initial);
@@ -1635,10 +1635,17 @@ fn minibuffer_value(ed: &Editor) -> Result<String> {
 }
 
 /// The minibuffer's text as the open prompt's answer: a file name started
-/// over, anything else as it is.
-fn typed_answer(ed: &Editor, input: String) -> String {
+/// over, anything else as it is. A handler in `file-name-handler-alist`
+/// for `substitute-in-file-name` has the file name first, as Emacs's
+/// substitute-in-file-name offers it one, so ffap's leaves a URL whole.
+fn typed_answer(ed: &mut Editor, input: String) -> String {
     match &ed.prompt {
-        Some(prompt) if prompt.kind == ParamKind::File && prompt.collection.is_none() => crate::files::typed_file_name(&input).to_string(),
+        Some(prompt) if prompt.kind == ParamKind::File && prompt.collection.is_none() => {
+            match ed.handled("substitute-in-file-name", &input, vec![Value::Str(input.clone())]) {
+                Some(Ok(Value::Str(answer))) => answer,
+                _ => crate::files::start_over(&input).to_string(),
+            }
+        }
         _ => input,
     }
 }

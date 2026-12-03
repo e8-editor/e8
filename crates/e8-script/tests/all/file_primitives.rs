@@ -269,6 +269,17 @@ fn a_url_typed_to_find_file_at_point_reaches_the_browser() {
     d.type_text("https://example.com/a//b");
     d.press("RET");
     assert_eq!(d.eval_expression("globalThis.opened"), r#"["https://example.com/a//b"]"#);
+    // Typed after the directory the prompt starts with, it is found there,
+    // as ffap's handler leaves the answer whole and ffap-url-p finds the
+    // URL wherever it starts, as Emacs 30's ffap.el has them.
+    d.mx("find-file-at-point");
+    d.type_text("https://example.com/x");
+    d.press("RET");
+    assert_eq!(d.eval_expression("globalThis.opened"), r#"["https://example.com/a//b","https://example.com/x"]"#);
+    // The handler is gone once the prompt is: at another file prompt a URL
+    // starts over at its //, as in Emacs.
+    assert_eq!(d.eval_expression(r#"JSON.stringify(e8.variable("file-name-handler-alist"))"#), r#""[]""#);
+    assert_eq!(answer_typing(&d, "{}", true, "https://example.com/y"), "/example.com/y");
 }
 
 #[test]

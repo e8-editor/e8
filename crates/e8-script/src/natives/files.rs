@@ -130,7 +130,7 @@ natives! {
 
     /// A file name with $VAR and ${VAR} from process-environment, and starting again after // or /~, as substitute-in-file-name.
     pub fn substituteInFileName(ed, file: String) -> String {
-        e8_core::substitute_in_file_name(&file, |var| ed.getenv(var))
+        ed.substitute_in_file_name(&file)
     }
 
     fn fileNameConcat(ed, parts: Vec<String>) -> String {
