@@ -529,3 +529,59 @@ fn killing_the_agent_buffer_forgets_its_conversation() {
     assert_eq!(messages.len(), 1, "{messages:?}");
     assert!(s.agent_text().starts_with("* You\nsecond\n"), "{}", s.agent_text());
 }
+
+#[test]
+fn keys_typed_before_the_agents_question_do_not_answer_it() {
+    // The agent's tool runs a command that sleeps and then wants to write.
+    // What the user types meanwhile is kept, and a y among it is not a yes
+    // to a question that was not there yet.
+    use e8_core::driver::Driver;
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("out.txt");
+    let source = format!(
+        r#"e8.defineCommand({{ name: "test-sleep-and-write", run: () => {{ e8.insert("["); e8.sleepFor(60); e8.writeRegion("written by the tool", null, {file:?}); e8.insert("]"); }} }});"#
+    );
+    let d = Driver::spawn(
+        move |ed| {
+            let scripting = Scripting::new(ed).unwrap();
+            let replies = vec![reply(&[call("t1", "test-sleep-and-write", &[])], "tool_use"), reply(&[text("Done.")], "end_turn")];
+            let model = Rc::new(Scripted { replies: RefCell::new(replies.into()), ..Default::default() });
+            install_with(ed, &scripting, model).unwrap();
+            scripting.eval_typescript(ed, "t.ts", source).unwrap();
+            Box::new(scripting) as Box<dyn std::any::Any>
+        },
+        |_| Vec::new(),
+        || {},
+    );
+    let scratch = |d: &Driver| {
+        d.with(|ed| {
+            let b = &ed.buffers()[ed.find_buffer("*scratch*").unwrap()];
+            b.slice(0..b.len())
+        })
+    };
+    d.run(|ed| {
+        ed.call("agent", vec![]).unwrap();
+        ed.press("M->").unwrap();
+        ed.type_text("write it");
+        ed.press("C-c RET").unwrap();
+    });
+    d.settle();
+    // The agent's tools run from a timer: wait for this one to start.
+    let start = std::time::Instant::now();
+    while scratch(&d) != "[" {
+        assert!(start.elapsed() < Duration::from_secs(60), "the tool did not start: {:?}", scratch(&d));
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    for key in ["w", "h", "y", "SPC", "n", "o", "t"] {
+        d.key(e8_core::Key::parse(key).unwrap());
+        d.settle();
+    }
+    assert_eq!(scratch(&d), "[", "kept while the tool sleeps");
+    d.run(|ed| ed.advance_clock(Duration::from_secs(60)));
+    d.settle();
+    let prompt = d.with(|ed| ed.prompt().map(str::to_string));
+    assert!(prompt.as_deref().is_some_and(|p| p.contains("Let the agent write")), "the question waits for an answer: {prompt:?}");
+    d.key(e8_core::Key::parse("n").unwrap());
+    d.settle();
+    assert!(!file.exists());
+}

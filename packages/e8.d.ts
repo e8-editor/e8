@@ -25665,7 +25665,7 @@ declare global {
      * and none typed ahead, it sleeps, as batch Emacs's does.
      */
     function sitFor(seconds: number): boolean;
-    /** Wait `seconds` before going on, as Emacs's sleep-for. Keys typed meanwhile run their commands. */
+    /** Wait `seconds` before going on, as Emacs's sleep-for. Keys typed meanwhile wait until the command sleeping has ended, and count as input pending; timers and process output run, and C-g quits. */
     function sleepFor(seconds: number): void;
     /**
      * Read a whole key sequence, as the command loop reads one, by the keymaps
