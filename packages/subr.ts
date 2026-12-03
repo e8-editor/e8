@@ -897,3 +897,53 @@ export function autoFillAllowed(): boolean {
   }
   return true;
 }
+
+// Warnings made before startup ends wait until it has, as subr.el's
+// delay-warning keeps them (bug#20792 in Emacs).
+
+e8.defineVariable({
+  name: "after-init-time",
+  doc: "The time startup ended, once init.ts had loaded, as current-time gives it; nil while E8 starts, when display-warning delays its warnings. An editor that runs no startup, as one made for code, has the time this was loaded.",
+  value: e8.currentTime(),
+});
+e8.defineVariable({
+  name: "delayed-warnings-list",
+  doc: "Warnings to show once the command loop is reading keys, newest first, each as display-warning's arguments: type, message, level and buffer name.",
+  value: null,
+});
+
+/** Keeps a warning to show once startup has ended, as delay-warning: display-warning's arguments, kept in delayed-warnings-list. */
+export function delayWarning(type: e8.Value, message: string, level: e8.Value = null, bufferName: e8.Value = null): void {
+  const list = e8.variable("delayed-warnings-list");
+  e8.setDefault("delayed-warnings-list", [[type, message, level, bufferName], ...(Array.isArray(list) ? list : [])]);
+}
+e8.defun("delay-warning", (type: e8.Value, message: string, level?: e8.Value, bufferName?: e8.Value) => delayWarning(type, message, level ?? null, bufferName ?? null));
+
+/** Shows the warnings in delayed-warnings-list, oldest first, and empties it, as display-delayed-warnings. */
+e8.defun("display-delayed-warnings", () => {
+  const list = e8.variable("delayed-warnings-list");
+  e8.setDefault("delayed-warnings-list", null);
+  for (const warning of Array.isArray(list) ? [...list].reverse() : []) if (Array.isArray(warning)) e8.funcall("display-warning", ...warning);
+});
+
+/** Makes a run of the same warning in delayed-warnings-list one, saying how many times, as collapse-delayed-warnings. */
+e8.defun("collapse-delayed-warnings", () => {
+  const list = e8.variable("delayed-warnings-list");
+  if (!Array.isArray(list)) return;
+  const collapsed: e8.Value[][] = [];
+  let count = 1;
+  list.forEach((warning, i) => {
+    if (!Array.isArray(warning)) return;
+    if (i + 1 < list.length && e8.prin1ToString(warning) === e8.prin1ToString(list[i + 1] ?? null)) {
+      count++;
+      return;
+    }
+    collapsed.push(count > 1 ? [warning[0], `${String(warning[1])} [${count} times]`, ...warning.slice(2)] : warning);
+    count = 1;
+  });
+  e8.setDefault("delayed-warnings-list", collapsed);
+});
+
+// Run in this order, as the hook's value is in Emacs.
+e8.addHook("delayed-warnings-hook", "display-delayed-warnings");
+e8.addHook("delayed-warnings-hook", "collapse-delayed-warnings");
