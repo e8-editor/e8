@@ -252,3 +252,24 @@ fn read_key_gets_a_header_line_click_alone() {
     d.0.settle();
     assert_eq!(d.text(), "[<mouse-1>]");
 }
+
+#[test]
+fn a_click_before_the_header_lines_text_is_on_no_title_and_a_wheel_forgets_it() {
+    // In the space a graphical front end leaves before the header line's
+    // text, a click is on the header line but on no column of its text:
+    // nothing is sorted. A wheel event after a click on a title leaves no
+    // column of it behind.
+    let (mut ed, s) = setup();
+    ed.set_text_metrics(std::sync::Arc::new(WithFringes));
+    ed.press("C-x C-b").unwrap();
+    header_click(&mut ed, "*Buffer List*", 1.0, "<mouse-1>", None);
+    assert_eq!(sort_key_of(&mut ed, &s, "*Buffer List*"), "null");
+    assert_eq!(s.eval_expression(&mut ed, "JSON.stringify([e8.lastMouseEvent()?.headerLine ?? null, e8.thisCommandKeysVector()])").unwrap(), r#""[null,[\"<header-line>\",\"<mouse-1>\"]]""#);
+    let header = header_of(&mut ed, &s, "*Buffer List*");
+    let size = header.find("Size").unwrap();
+    header_click(&mut ed, "*Buffer List*", 2.0 + size as f32 + 0.5, "<mouse-1>", None);
+    assert_eq!(sort_key_of(&mut ed, &s, "*Buffer List*"), r#"["Size",false]"#);
+    let list = ed.windows().into_iter().find(|w| w.buffer.name == "*Buffer List*").map(|w| w.id).unwrap();
+    ed.wheel_in(Some(list), 1);
+    assert_eq!(s.eval_expression(&mut ed, "String(e8.lastMouseEvent()?.headerLine)").unwrap(), r#""undefined""#);
+}

@@ -515,7 +515,9 @@ e8.defineCommand({
   run: () => {
     const event = e8.lastMouseEvent();
     const buffer = event === undefined ? undefined : e8.windowBuffer(event.window);
-    if (event?.headerLine === undefined || buffer === undefined) return;
+    if (event === undefined || buffer === undefined) return;
+    // Before the header line's text, on no title: the window is selected.
+    if (event.headerLine === undefined) return void e8.selectWindow(event.window);
     const span = e8.withCurrentBuffer(buffer, () => {
       const at = event.headerLine! - Number(e8.variable("header-line-indent-width") ?? 0);
       return headerSpans.get(buffer)?.find((s) => s.start <= at && at < s.end && s.sortable);

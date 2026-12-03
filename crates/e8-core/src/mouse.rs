@@ -259,9 +259,10 @@ impl Editor {
         ((x * cw as f64).trunc() as f32, (y * lh as f64).trunc() as f32)
     }
 
-    /// The column of `window`'s header line the pointer is over, counted
-    /// from the header line's start, if it is over that header line.
-    pub(crate) fn header_line_column_at_pointer(&self, window: WindowId) -> Option<usize> {
+    /// Whether the pointer is over `window`'s header line, and if so the
+    /// column of its text it is at, counted from the text's start: none
+    /// in the space before the text.
+    pub(crate) fn header_line_column_at_pointer(&self, window: WindowId) -> Option<Option<usize>> {
         let p = self.pointer()?;
         if self.window_frame(window) != Some(p.frame) || self.part_at(window, p.x, p.y) != Some(WindowPart::HeaderLine) {
             return None;
@@ -271,7 +272,8 @@ impl Editor {
         // A graphical front end starts the header line's text a fringe in,
         // as the GUI draws it, half the fringes it reports; a terminal at once.
         let inset = self.text_metrics().window_chrome().fringes / 2.0;
-        Some(((p.x - rect.x - inset) / cw).max(0.0).floor() as usize)
+        let x = p.x - rect.x - inset;
+        Some((x >= 0.0).then(|| (x / cw).floor() as usize))
     }
 
     /// The part of a window at a place in its frame's units, as window.c's
