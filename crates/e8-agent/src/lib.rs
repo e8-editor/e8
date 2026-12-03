@@ -546,6 +546,9 @@ impl Agent {
     /// prompt the agent left open is in the way, and quitting the question
     /// is no too.
     fn ask_approval(self: &Rc<Self>, ed: &mut Editor, name: &str, effect: String, text: String) {
+        // What the user typed before the question was there is no answer
+        // to it: keys kept while a tool's command slept would be read first.
+        ed.discard_input();
         let yes = ed.y_or_n_p(&format!("Let the agent {effect}? ")).unwrap_or(false);
         self.with_session(name, |s| {
             if let State::Tools(run) = &mut s.state {

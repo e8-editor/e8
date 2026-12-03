@@ -551,3 +551,135 @@ fn live_claude_code_uses_e8s_tools_and_asks_before_saving() {
     assert_eq!(std::fs::read_to_string(&notes).unwrap(), "hello\nworld\n");
     assert!(asked.iter().any(|q| q.contains("write") && q.contains("notes.txt")), "E8 asked before saving: {asked:?}");
 }
+
+/// An editor on a driver, as a front end runs one, for the tests of a
+/// client's tools while a command sleeps: one that sleeps, one bound to `W`
+/// that writes `file` and says as whom, and one that sleeps and then writes.
+fn sleeping_editor(file: &std::path::Path) -> e8_core::driver::Driver {
+    use e8_core::driver::{Driver, Input};
+    let d = Driver::spawn(|ed| Box::new(Scripting::new(ed).unwrap()) as Box<dyn std::any::Any>, |_| Vec::new(), || {});
+    let source = format!(
+        r#"
+e8.bindKey("C-c z", e8.defineCommand({{ name: "test-sleep", run: () => {{ e8.insert("["); e8.sleepFor(60); e8.insert("]"); }} }}));
+e8.bindKey("W", e8.defineCommand({{ name: "test-write", run: () => {{
+  e8.writeRegion("written", null, {file:?});
+  e8.insert(e8.agentActing() ? "A" : "U");
+}} }}));
+e8.defineCommand({{ name: "test-sleep-and-write", run: () => {{
+  e8.insert("[");
+  e8.sleepFor(60);
+  e8.writeRegion("written by the tool", null, {file:?});
+  e8.insert("]");
+}} }});
+"#
+    );
+    let (tx, rx) = std::sync::mpsc::channel();
+    d.send(Input::Run(Box::new(move |ed, keep| {
+        let s = keep.downcast_ref::<Scripting>().unwrap();
+        let _ = tx.send(s.eval_typescript(ed, "test.ts", source).map_err(|e| e.to_string()));
+    })));
+    rx.recv().unwrap().unwrap();
+    d
+}
+
+type Reply = std::sync::mpsc::Receiver<Option<String>>;
+
+/// Sends a client's tool call, as the front ends do, and gives where its
+/// reply comes once the tool has ended.
+fn send_tool(d: &e8_core::driver::Driver, client: &std::sync::Arc<std::sync::Mutex<e8_mcp::Client>>, name: &str, arguments: Value) -> Reply {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let client = client.clone();
+    let message = json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": { "name": name, "arguments": arguments } }).to_string();
+    d.send(e8_core::driver::Input::Run(Box::new(move |ed, keep| {
+        let s = keep.downcast_ref::<Scripting>().unwrap();
+        let mut client = client.lock().unwrap();
+        let _ = tx.send(e8_mcp::handle_client_message(ed, Some(s), &message, &mut client));
+    })));
+    d.settle();
+    rx
+}
+
+/// What a tool said, if it has ended.
+fn tool_said(reply: &Reply) -> Option<String> {
+    let reply = reply.recv_timeout(std::time::Duration::from_secs(2)).ok()??;
+    let reply: Value = serde_json::from_str(&reply).unwrap();
+    Some(reply["result"]["content"][0]["text"].as_str().unwrap_or_default().to_string())
+}
+
+fn driven_text(d: &e8_core::driver::Driver) -> String {
+    d.with(|ed| ed.window_buffer().slice(0..ed.window_buffer().len()))
+}
+
+fn user_key(d: &e8_core::driver::Driver, name: &str) {
+    d.key(e8_core::Key::parse(name).unwrap());
+    d.settle();
+}
+
+fn a_minute_passes(d: &e8_core::driver::Driver) {
+    d.run(|ed| ed.advance_clock(std::time::Duration::from_secs(60)));
+    d.settle();
+}
+
+#[test]
+fn keys_the_user_types_while_a_clients_tool_sleeps_are_the_users_still() {
+    // They are kept until the tool's command has ended, apart from the
+    // keys a tool types ahead, which are discarded when the tool is done.
+    let dir = tempfile::tempdir().unwrap();
+    let d = sleeping_editor(&dir.path().join("out.txt"));
+    let client = Default::default();
+    let reply = send_tool(&d, &client, "call_command", json!({ "name": "test-sleep" }));
+    assert_eq!(driven_text(&d), "[");
+    user_key(&d, "x");
+    user_key(&d, "y");
+    assert_eq!(driven_text(&d), "[", "the keys wait for the tool's command");
+    a_minute_passes(&d);
+    let said = tool_said(&reply).expect("the tool ended");
+    assert!(!said.contains("were not used"), "{said}");
+    assert_eq!(driven_text(&d), "[]xy", "and run once it has ended");
+}
+
+#[test]
+fn text_a_client_types_while_the_users_command_sleeps_is_not_kept_as_the_users() {
+    // Kept with the user's keys, it would run once the sleep had ended,
+    // with no agent acting, and write the file unasked.
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("out.txt");
+    let d = sleeping_editor(&file);
+    let client = Default::default();
+    user_key(&d, "C-c");
+    user_key(&d, "z");
+    assert_eq!(driven_text(&d), "[");
+    // A call that only reads, then one that types.
+    send_tool(&d, &client, "screen", json!({}));
+    let typed = send_tool(&d, &client, "type_text", json!({ "text": "W" }));
+    let said = tool_said(&typed).expect("the tool ended");
+    assert!(said.contains("not used") || said.contains("waiting"), "the key is refused or discarded, and the client told: {said}");
+    a_minute_passes(&d);
+    assert_eq!(driven_text(&d), "[]", "the client's key never ran");
+    assert!(!file.exists(), "and nothing was written without the user's yes");
+}
+
+#[test]
+fn keys_typed_before_an_approval_question_do_not_answer_it() {
+    // The user types prose while a client's tool sleeps; the tool then
+    // wants to write a file. The y typed earlier is not a yes.
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("out.txt");
+    let d = sleeping_editor(&file);
+    let client = Default::default();
+    let reply = send_tool(&d, &client, "call_command", json!({ "name": "test-sleep-and-write" }));
+    assert_eq!(driven_text(&d), "[");
+    for key in ["w", "h", "y", "SPC", "n", "o", "t", "!"] {
+        user_key(&d, key);
+    }
+    assert_eq!(driven_text(&d), "[", "kept while the tool sleeps");
+    a_minute_passes(&d);
+    assert_eq!(tool_said(&reply), None, "the question waits for an answer");
+    let question = d.with(|ed| ed.prompt().map(str::to_string)).unwrap_or_default();
+    assert!(question.contains("Let") && question.contains("write"), "{question}");
+    // No is an answer; the file is not written.
+    user_key(&d, "n");
+    let said = tool_said(&reply).expect("the tool ended");
+    assert!(!said.contains("allowed"), "{said}");
+    assert!(!file.exists());
+}

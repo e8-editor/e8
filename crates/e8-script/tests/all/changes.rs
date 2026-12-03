@@ -723,3 +723,16 @@ fn a_keymap_property_at_the_end_of_the_buffer_follows_stickiness() {
     let _ = ed.press("C-c k");
     assert_eq!(eval(&mut ed, &s, "n"), "1");
 }
+
+#[test]
+fn a_counted_undo_a_change_hook_stops_is_still_one_step() {
+    // As Emacs's undo records the changes it made before the hook failed with no boundary between them.
+    let (mut ed, s) = setup();
+    ed.press("a C-a b C-a c C-a").unwrap();
+    let before = eval(&mut ed, &s, "e8.undoHistory().length");
+    eval(&mut ed, &s, r#"(() => { let calls = 0; e8.addHook("before-change-functions", () => { if (++calls === 3) throw new Error("stop"); }, { local: true }); })()"#);
+    assert!(ed.call_with_prefix("undo", Vec::new(), Some(e8_core::PrefixArg::Number(3))).is_err());
+    assert_eq!(ed.buffer().slice(0..ed.buffer().len()), "a");
+    let after = eval(&mut ed, &s, "e8.undoHistory().length");
+    assert_eq!(after.parse::<usize>().unwrap(), before.parse::<usize>().unwrap() + 1, "the two undone are one step");
+}
