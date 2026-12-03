@@ -75,9 +75,13 @@ declare global {
       /**
        * Show all lines in marked buffers containing a match for a regexp.
        *
+       * The prefix argument is taken as occur takes it.
+       *
+       * @param arg raw prefix argument
+       *
        * Defined in packages/buff-menu.ts.
        */
-      "Buffer-menu-multi-occur": [];
+      "Buffer-menu-multi-occur": [arg?: PrefixArg | boolean];
       /**
        * Mark this line's buffer as not modified, or with a prefix argument as modified.
        *
@@ -4953,9 +4957,11 @@ declare global {
        * `occur'.  When you invoke this command interactively, you must specify
        * the buffer names that you want, one by one.
        *
+       * @param arg raw prefix argument
+       *
        * Defined in packages/replace.ts.
        */
-      "multi-occur": [];
+      "multi-occur": [arg?: PrefixArg | boolean];
       /**
        * Show all lines matching REGEXP in buffers specified by BUFREGEXP.
        * Normally BUFREGEXP matches against each buffer's visited file name,
@@ -5080,9 +5086,13 @@ declare global {
        *
        * There RET goes to a line's match, C-o shows it, n and p go through them, and M-g n does from anywhere.
        *
+       * A numeric prefix argument shows that many lines of context around each match, or before it only if negative; list-matching-lines-default-context-lines does without one. With C-u, each match is collected instead, as a regexp's replacement asked for, \1 by default, or the whole match if the regexp has no groups.
+       *
+       * @param arg raw prefix argument
+       *
        * Defined in packages/replace.ts.
        */
-      "occur": [];
+      "occur": [arg?: PrefixArg | boolean];
       /**
        * The mode of *Occur*: the lines matching a regexp. RET goes to one, o in another window, C-o shows it, n and p and M-n and M-p move, g lists them again.
        *
@@ -11457,6 +11467,12 @@ declare global {
        */
       "adaptive-fill-regexp": Value;
       /**
+       * The time startup ended, once init.ts had loaded, as current-time gives it; nil while E8 starts, when display-warning delays its warnings. An editor that runs no startup, as one made for code, has the time this was loaded.
+       *
+       * Defined in packages/subr.ts.
+       */
+      "after-init-time": Value;
+      /**
        * Whether this buffer is a conversation with an agent, as *agent* and agent-shell's are: an agent's tools act in another window, never in one showing it.
        */
       "agent-buffer": Value;
@@ -12583,6 +12599,12 @@ declare global {
        * Defined in packages/lisp.ts.
        */
       "defun-prompt-regexp": Value;
+      /**
+       * Warnings to show once the command loop is reading keys, newest first, each as display-warning's arguments: type, message, level and buffer name.
+       *
+       * Defined in packages/subr.ts.
+       */
+      "delayed-warnings-list": Value;
       /**
        * Whether DEL and <delete> delete the active region rather than one character.
        *
@@ -15012,6 +15034,14 @@ declare global {
        */
       "list-matching-lines-buffer-name-face": Value;
       /**
+       * Default number of context lines included around `list-matching-lines' matches.
+       * A negative number means to include that many lines before the match.
+       * A positive number means to include that many lines both before and after.
+       *
+       * Defined in packages/replace.ts.
+       */
+      "list-matching-lines-default-context-lines": Value;
+      /**
        * The face occur shows matches in.
        *
        * Defined in packages/replace.ts.
@@ -15252,6 +15282,12 @@ declare global {
        * Defined in packages/nsm.ts.
        */
       "nsm-temporary-host-settings": Value;
+      /**
+       * The replacements answered at occur's prompt for what to collect, newest first.
+       *
+       * Defined in packages/replace.ts.
+       */
+      "occur-collect-regexp-history": Value;
       /**
        * Functions run after occur makes *Occur*.
        *
@@ -19296,6 +19332,18 @@ declare global {
        */
       "warning-prefix-function": Value;
       /**
+       * Non-nil means treat multiple `display-warning' calls as a series.
+       * A marker indicates a position in the warnings buffer
+       * which is the start of the current series; it means that
+       * additional warnings in the same buffer should not move point.
+       * If t, the next warning begins a series (and stores a marker here).
+       * A symbol with a function definition is like t, except
+       * also call that function before the next warning.
+       *
+       * Defined in packages/warnings.ts.
+       */
+      "warning-series": Value;
+      /**
        * Warning types not logged at all: each a list of a type's symbols, or of its first ones, to leave out its subtypes too.
        *
        * Defined in packages/warnings.ts.
@@ -21143,6 +21191,10 @@ declare global {
        * Run after entering Completion List mode, after the hooks of the modes it is built on.
        */
       "completion-list-mode-hook": Value;
+      /**
+       * Run to show the warnings in delayed-warnings-list, when the command loop starts and after each command: collapse-delayed-warnings and display-delayed-warnings.
+       */
+      "delayed-warnings-hook": Value;
       /**
        * Run after Delete-Selection mode is turned on or off.
        */

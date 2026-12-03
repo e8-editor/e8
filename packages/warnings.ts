@@ -4,7 +4,7 @@
 
 import { fillRegion } from "fill";
 import { readMultipleChoice } from "rmc";
-import { getBufferWindow } from "subr";
+import { delayWarning, getBufferWindow, truthy } from "subr";
 
 e8.defineVariable({
   name: "warning-levels",
@@ -51,6 +51,11 @@ e8.defineVariable({
 e8.defineVariable({ name: "warning-type-format", doc: "How the warning's type is written in its level's text.", value: " (%s)" });
 e8.defineVariable({ name: "warning-fill-prefix", doc: "The fill prefix to fill each warning with, or nil not to fill it.", value: null });
 e8.defineVariable({ name: "warning-fill-column", doc: "The fill column warnings are filled to, with warning-fill-prefix.", value: 78 });
+e8.defineVariable({
+  name: "warning-series",
+  doc: "Non-nil means treat multiple `display-warning' calls as a series.\nA marker indicates a position in the warnings buffer\nwhich is the start of the current series; it means that\nadditional warnings in the same buffer should not move point.\nIf t, the next warning begins a series (and stores a marker here).\nA symbol with a function definition is like t, except\nalso call that function before the next warning.",
+  value: null,
+});
 
 /** A level or type's name, from a symbol or a string. */
 const nameOf = (v: e8.Value | undefined): string => (typeof v === "symbol" ? e8.symbolName(v) : typeof v === "string" ? v : e8.prin1ToString(v ?? null));
@@ -130,6 +135,12 @@ e8.defineKey(suppressMap, "<mouse-1>", suppressHere);
  * goes to the echo area and standard error instead.
  */
 export function displayWarning(type: e8.Value, message: string, level: e8.Value = e8.intern(":warning"), bufferName = "*Warnings*"): void {
+  // Before startup has ended, kept until it has, so it is not lost behind
+  // what startup shows, as display-warning delays it.
+  if (!truthy(e8.variable("after-init-time") ?? null) && e8.variable("noninteractive") !== true) {
+    delayWarning(type, message, level, bufferName);
+    return;
+  }
   let lvl = level ?? e8.intern(":warning");
   const alias = ALIASES[nameOf(lvl)];
   if (alias !== undefined) {
@@ -151,7 +162,15 @@ export function displayWarning(type: e8.Value, message: string, level: e8.Value 
       e8.setVariable("buffer-undo-list", true);
     }
     e8.gotoChar(e8.pointMax());
-    return e8.letBind({ "inhibit-read-only": true }, () => {
+    // A series starts here: t, or a function, which is called first, becomes a marker.
+    const series = e8.variable("warning-series");
+    // Only a symbol, as warnings.el's symbolp: t, or a function's name.
+    if (series === true || typeof series === "string" || typeof series === "symbol") {
+      const start = e8.makeMarker(e8.point());
+      if (series !== true) e8.funcall(series as string);
+      e8.setVariable("warning-series", start);
+    }
+    const range = e8.letBind({ "inhibit-read-only": true }, () => {
       if (e8.point() !== e8.lineStart(e8.lineOf(e8.point()))) e8.insert("\n");
       const s = e8.point();
       if (!batch && !(typeof type === "symbol" && e8.symbolName(type) === "bytecomp")) {
@@ -174,6 +193,10 @@ export function displayWarning(type: e8.Value, message: string, level: e8.Value 
       }
       return [s, e8.point()];
     });
+    // In a series, point stays at its start, as later warnings come after it.
+    const mark = e8.variable("warning-series");
+    if (mark instanceof e8.Marker && e8.markerBuffer(mark) === buffer) e8.gotoChar(e8.markerPosition(mark)!);
+    return range;
   });
   // A level's function, such as :emergency's ding.
   const attention = levelInfo[2];
@@ -191,6 +214,10 @@ export function displayWarning(type: e8.Value, message: string, level: e8.Value 
   if (warningNumericLevel(lvl) < warningNumericLevel(e8.variable("warning-minimum-level") ?? null)) return;
   if (warningSuppressP(type, e8.variable("warning-suppress-types") ?? null)) return;
   e8.call("display-buffer", buffer);
+  // The window starts where the series does.
+  const series = e8.variable("warning-series");
+  const shown = getBufferWindow(buffer);
+  if (shown && series instanceof e8.Marker && e8.markerBuffer(series) === buffer) e8.setWindowStart(shown, e8.markerPosition(series)!);
   // Scrolled to the last warning, as warning-display-at-bottom has it.
   if (e8.variable("warning-display-at-bottom") !== false && e8.variable("warning-display-at-bottom") !== null) {
     const window = getBufferWindow(buffer);

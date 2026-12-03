@@ -769,6 +769,20 @@ impl Editor {
         }
     }
 
+    /// Runs `delayed-warnings-hook` if `delayed-warnings-list` holds any,
+    /// as Emacs's command loop does when it starts and after each command:
+    /// the warnings made before startup ended are shown then.
+    pub fn run_delayed_warnings(&mut self) {
+        let waiting = match self.variable("delayed-warnings-list") {
+            Some(Value::List(list)) => !list.is_empty(),
+            Some(v) => v.is_true(),
+            None => false,
+        };
+        if waiting && let Err(e) = self.run_hooks("delayed-warnings-hook") {
+            self.message(format!("Error in delayed-warnings-hook: {e}"));
+        }
+    }
+
     /// Runs a hook's functions: the current buffer's own first, then the
     /// global ones. The first error stops it.
     pub fn run_hooks(&mut self, hook: &str) -> Result<()> {
@@ -1527,6 +1541,10 @@ pub(crate) fn install(ed: &mut Editor) {
         ("before-init-hook", "Run once E8 has loaded its packages, before it loads init.ts, even with -q."),
         ("after-init-hook", "Run once E8 has started and loaded init.ts, before it visits the files it was given."),
         ("emacs-startup-hook", "Run after after-init-hook, once E8 has started and loaded init.ts."),
+        (
+            "delayed-warnings-hook",
+            "Run to show the warnings in delayed-warnings-list, when the command loop starts and after each command: collapse-delayed-warnings and display-delayed-warnings.",
+        ),
         ("before-save-hook", "Run before saving a buffer to its file."),
         ("after-save-hook", "Run after saving a buffer to its file."),
         ("auto-save-hook", "Run in the current buffer before auto-saving the buffers that changed."),

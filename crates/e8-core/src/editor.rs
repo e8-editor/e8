@@ -2014,6 +2014,10 @@ impl Editor {
         if !answered && let Err(e) = self.run_hooks("post-command-hook") {
             self.message(format!("Error in post-command-hook: {e}"));
         }
+        // Then warnings kept until now, as made before startup ended.
+        if !answered {
+            self.run_delayed_warnings();
+        }
         self.this_command = None;
         // As in Emacs's command loop, point is adjusted after post-command-hook
         // has run, and not at all after an error.

@@ -66,6 +66,9 @@ fn start_in(
     let dir = dir.to_path_buf();
     // As Emacs keeps native-compiled Lisp in user-emacs-directory's eln-cache.
     crate::set_code_cache_dir(Some(dir.join("code-cache")));
+    // Startup is running: warnings wait for it to end, as in Emacs, those
+    // the packages make as they load too, as subr.ts's defvar keeps the nil.
+    ed.set_variable("after-init-time", e8_core::Value::Null);
     let scripting = match Scripting::start(ed) {
         Ok((scripting, failures)) => {
             for e in failures {
@@ -93,11 +96,19 @@ fn start_in(
         ed.redisplay_now();
         self::load_init(ed, &scripting, &dir);
     }
-    // As Emacs runs them once its init file is loaded, with -q too.
-    for hook in ["after-init-hook", "emacs-startup-hook"] {
-        if let Err(e) = ed.run_hooks(hook) {
-            ed.message(format!("Error in {hook}: {e}"));
-        }
+    // Startup has ended, as Emacs sets after-init-time before
+    // after-init-hook: warnings from now on are shown as they come.
+    let now = e8_core::clock::system_now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64());
+    ed.set_variable("after-init-time", e8_core::Value::Number(now));
+    // As Emacs runs them once its init file is loaded, with -q too, and
+    // shows the warnings kept until then between them, as startup.el runs
+    // after-init-hook and then delayed-warnings-hook.
+    if let Err(e) = ed.run_hooks("after-init-hook") {
+        ed.message(format!("Error in after-init-hook: {e}"));
+    }
+    ed.run_delayed_warnings();
+    if let Err(e) = ed.run_hooks("emacs-startup-hook") {
+        ed.message(format!("Error in emacs-startup-hook: {e}"));
     }
     Some(scripting)
 }
