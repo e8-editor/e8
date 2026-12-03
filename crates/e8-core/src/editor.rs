@@ -2296,14 +2296,20 @@ impl Editor {
         let mut waiting = false;
         for (i, name) in ["input-decode-map", "local-function-key-map", "key-translation-map"].into_iter().enumerate() {
             let Some(map) = self.keymap_named(name) else { continue };
-            // Function keys are translated only where nothing binds them.
-            if i == 1 && self.lookup(&self.meta_folded(keys).0) != Lookup::Unbound {
-                starts[i] = keys.len();
-                continue;
-            }
             while starts[i] < keys.len() {
                 let start = starts[i];
-                let to = match self.keymaps.lookup(map, &keys[start..]) {
+                let found = self.keymaps.lookup(map, &keys[start..]);
+                // Function keys are translated only where the keymaps bind
+                // the keys read to nothing, as read_key_sequence's fkey
+                // tests the whole sequence's binding before it replaces.
+                if i == 1
+                    && matches!(found, Lookup::Keys(_) | Lookup::Command(_))
+                    && self.lookup(&self.meta_folded(keys).0) != Lookup::Unbound
+                {
+                    starts[i] += 1;
+                    continue;
+                }
+                let to = match found {
                     Lookup::Prefix => {
                         waiting = true;
                         break;

@@ -531,8 +531,10 @@ fn read_key_sequence_gives_esc_and_a_key_as_two_keys() {
     );
     // The keys it read are what M-x is to the keymaps, as code looks them up.
     assert_eq!(value(&mut ed, &s, r#"e8.lookupKey("global-map", "ESC x")"#), "execute-extended-command");
-    s.eval_typescript(&mut ed, "t.ts", r#"e8.defineKey("global-map", "ESC <f6>", "forward-char");"#.into()).unwrap();
-    assert_eq!(value(&mut ed, &s, r#"e8.lookupKey("global-map", "M-<f6>")"#), "forward-char", "ESC k binds M-k");
+    s.eval_typescript(&mut ed, "t.ts", r#"e8.defineKey("global-map", "ESC €", "forward-char");"#.into()).unwrap();
+    assert_eq!(value(&mut ed, &s, r#"e8.lookupKey("global-map", "M-€")"#), "forward-char", "ESC k binds M-k");
+    s.eval_typescript(&mut ed, "t.ts", r#"e8.keymapUnset("global-map", "ESC €", true);"#.into()).unwrap();
+    assert_eq!(value(&mut ed, &s, r#"String(e8.lookupKey("global-map", "M-€") ?? "unbound")"#), "unbound", "and unsetting it unbinds M-k");
 }
 
 #[test]
@@ -559,6 +561,12 @@ fn read_key_sequence_translates_keys_as_the_command_loop_does() {
         r#"[["a",["a"],["<f9>"]],["b",["b"],["<f10>"]],["c",["c"],["<f13>"]],["<f13>",["<f13>"],["<f13>"]],["d",["d"],["<f12>"]]]"#
     );
     assert_eq!(value(&mut ed, &s, r#"String(e8.keymapParent("local-function-key-map") === e8.variable("function-key-map"))"#), "true");
+    // Under a prefix the keymaps bind, as Emacs's own C-x @ translations are:
+    // Emacs 30.2 reads C-x @ z as c, and the command loop inserts c.
+    s.eval_typescript(&mut ed, "t.ts", r#"globalThis.seen = []; e8.defineKey("function-key-map", "C-x @ z", ["c"]);"#.into()).unwrap();
+    ed.press("<f5> C-x @ z C-x @ z").unwrap();
+    assert_eq!(value(&mut ed, &s, "JSON.stringify(seen)"), r#"[["c",["c"],["C-x","@","z"]]]"#);
+    assert!(ed.buffer().slice(0..ed.buffer().len()).ends_with('c'), "the command loop translates it too");
 }
 
 #[test]

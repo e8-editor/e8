@@ -126,23 +126,32 @@ pub enum Lookup {
 /// How far parents and prefix maps are followed, so a loop ends.
 const DEPTH: usize = 32;
 
-/// Keys with each ESC that has a key after it made Meta on that key, as
-/// Emacs keeps Meta bindings in ESC's keymap: `ESC x` is `M-x`, and
-/// `ESC ESC ESC` is `M-ESC ESC`. An ESC at the end stays.
-fn meta_for_esc(keys: &[Key]) -> Vec<Key> {
-    let esc = Key::new(crate::key::KeyCode::Esc);
-    let mut out = Vec::with_capacity(keys.len());
-    let mut iter = keys.iter().peekable();
-    while let Some(&key) = iter.next() {
-        match iter.peek() {
-            Some(&&next) if key == esc => {
-                iter.next();
-                out.push(Key { meta: true, ..next });
+impl Keymaps {
+    /// Keys with each ESC that has a key after it made Meta on that key, as
+    /// Emacs keeps Meta bindings in ESC's keymap: `ESC x` is `M-x`, and
+    /// `ESC ESC ESC` is `M-ESC ESC`. An ESC at the end stays, and so does
+    /// one the keymap reached there binds itself, as to a keymap of its own.
+    fn meta_for_esc_in(&self, map: KeymapId, keys: &[Key]) -> Vec<Key> {
+        let esc = Key::new(crate::key::KeyCode::Esc);
+        let mut out = Vec::with_capacity(keys.len());
+        let mut map = Some(map);
+        let mut i = 0;
+        while i < keys.len() {
+            let mut key = keys[i];
+            let binds_esc = map.is_some_and(|m| self.maps[m].bindings.contains_key(&esc));
+            if key == esc && i + 1 < keys.len() && !binds_esc {
+                i += 1;
+                key = Key { meta: true, ..keys[i] };
             }
-            _ => out.push(key),
+            out.push(key);
+            map = map.and_then(|m| match self.maps[m].bindings.get(&key).map(Binding::definition) {
+                Some(Binding::Keymap(next)) => Some(*next),
+                _ => None,
+            });
+            i += 1;
         }
+        out
     }
-    out
 }
 
 /// Every keymap there is. Keymaps are few and never freed.
@@ -330,7 +339,7 @@ impl Keymaps {
     pub fn bind(&mut self, map: KeymapId, keys: &[Key], binding: Binding) {
         // ESC and a key after it are that key with Meta, as in Emacs, where
         // M-x is bound in ESC's keymap: so `ESC x` binds what M-x runs.
-        let keys = &meta_for_esc(keys);
+        let keys = &self.meta_for_esc_in(map, keys);
         let (last, prefix) = keys.split_last().expect("empty key sequence");
         let mut map = map;
         for key in prefix {
@@ -374,6 +383,7 @@ impl Keymaps {
     /// What a keymap itself binds a key sequence to, menu items not
     /// looked through and its parents not asked.
     pub fn binding_at(&self, map: KeymapId, keys: &[Key]) -> Option<&Binding> {
+        let keys = &self.meta_for_esc_in(map, keys);
         let (last, prefix) = keys.split_last()?;
         let mut map = map;
         for key in prefix {
@@ -387,6 +397,7 @@ impl Keymaps {
 
     /// Takes a key sequence's binding out of a keymap, so its parents' shows.
     pub fn unbind(&mut self, map: KeymapId, keys: &[Key]) {
+        let keys = &self.meta_for_esc_in(map, keys);
         let (last, prefix) = keys.split_last().expect("empty key sequence");
         let mut map = map;
         for key in prefix {
