@@ -535,6 +535,30 @@ fn occur_collecting_empty_matches_ends() {
     assert_eq!(got, r#""x\nx\nx\n""#);
 }
 
+/// Collecting takes read-only text as any other, as Emacs's
+/// match-substitute-replacement works on a string (Emacs 30.2 gave this),
+/// and no change hook sees the replacement being made.
+#[test]
+fn occur_collects_read_only_text_and_runs_no_hooks_for_it() {
+    let (mut ed, s) = setup("");
+    let got = s
+        .eval_expression(
+            &mut ed,
+            r#"(() => {
+  e8.insert("prompt> hello\nprompt> ");
+  e8.putTextProperty(0, 8, "read-only", true);
+  e8.putTextProperty(14, 22, "read-only", true);
+  const seen: string[] = [];
+  e8.addHook("after-change-functions", () => { seen.push(e8.bufferName()!); });
+  e8.funcall("occur-1", "prompt> \\|hello", "\\&", [e8.currentBuffer()]);
+  return JSON.stringify([e8.withCurrentBuffer("*Occur*", () => e8.bufferText()), seen.filter((b) => b !== "*Occur*")]);
+})()"#,
+        )
+        .unwrap();
+    let got: String = serde_json::from_str(&got).unwrap();
+    assert_eq!(got, serde_json::to_string(&serde_json::json!(["prompt> \nhello\nprompt> \n", []])).unwrap());
+}
+
 /// g in *Occur* after a buffer it listed was killed lists the live one as
 /// one buffer and counts the killed one, as Emacs's occur-1 does; *Occur*
 /// itself searched keeps its lines under another name.

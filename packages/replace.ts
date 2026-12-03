@@ -975,13 +975,17 @@ function occurCollect(regexp: string, template: string, targets: OccurTarget[]):
             const [b, e] = [e8.matchBeginning(0)!, e8.matchEnd(0)!];
             const text = e8.bufferSubstring(b, e);
             collected.push(
-              e8.withCurrentBuffer(scratch, () => {
-                e8.deleteRegion(e8.pointMin(), e8.pointMax());
-                e8.insert(text);
-                e8.matchDataTranslate(e8.pointMin() - b);
-                e8.replaceMatch(template);
-                return e8.bufferSubstring(e8.pointMin(), e8.pointMax());
-              }),
+              // A string, in Emacs: no read-only text refuses the
+              // replacement, and no change hook sees it.
+              e8.withCurrentBuffer(scratch, () =>
+                e8.letBind({ "inhibit-read-only": true, "inhibit-modification-hooks": true }, () => {
+                  e8.deleteRegion(e8.pointMin(), e8.pointMax());
+                  e8.insert(text);
+                  e8.matchDataTranslate(e8.pointMin() - b);
+                  e8.replaceMatch(template);
+                  return e8.bufferSubstring(e8.pointMin(), e8.pointMax());
+                }),
+              ),
             );
             // An empty match goes on from the next character, where Emacs's would find itself again for ever.
             if (e === b) {
@@ -1191,7 +1195,8 @@ e8.defineCommand({
     );
     const bufregexp = input === "" ? def : input;
     // Asked as occur asks, though what it gives for the lines is taken
-    // for ALLBUFS in Emacs, so it lists no context and collects nothing.
+    // for ALLBUFS in Emacs, so it collects nothing and lists the default
+    // context, list-matching-lines-default-context-lines.
     const [regexp] = await readOccurArgs(allbufs);
     if (bufregexp === undefined) return;
     const buffers = e8.bufferList().filter((b) => {
