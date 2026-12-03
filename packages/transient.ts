@@ -692,6 +692,20 @@ function kbdKeys(key: string): string {
 }
 
 /**
+ * Keys read-key-sequence gave, with ESC and the key after it as that key
+ * with Meta, as the keymaps take them, so ESC p finds the suffix on M-p.
+ */
+function metaKeys(keys: string): string {
+  const out: string[] = [];
+  const words = keys.split(" ").filter((w) => w !== "");
+  for (let i = 0; i < words.length; i++) {
+    if (words[i] === "ESC" && i + 1 < words.length && !/(^|-)M-/.test(words[i + 1]!)) out.push(`M-${words[++i]}`);
+    else out.push(words[i]!);
+  }
+  return out.join(" ");
+}
+
+/**
  * The keys of popup navigation: transient-popup-navigation-map's, and the
  * mouse keys transient-button-map binds on the buttons, which a click
  * elsewhere hands on as if they were not bound there.
@@ -1175,7 +1189,7 @@ const transientSetLevel = e8.defineCommand({
     refresh();
     e8.setOverridingMap(null);
     try {
-      const key = e8.readKeySequence("Set level of (RET for this menu, or a suffix's key): ");
+      const key = metaKeys(e8.readKeySequence("Set level of (RET for this menu, or a suffix's key): "));
       const prefix = active.prefix;
       const entry = (getLevels()[prefix] ??= {});
       if (key === "RET") {
@@ -1202,7 +1216,7 @@ const transientHelp = e8.defineCommand({
     e8.setOverridingMap(null);
     let key: string;
     try {
-      key = e8.readKeySequence("Help for (key, or ? for this menu): ");
+      key = metaKeys(e8.readKeySequence("Help for (key, or ? for this menu): "));
     } finally {
       e8.setOverridingMap(MAP);
     }

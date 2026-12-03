@@ -13575,6 +13575,10 @@ declare global {
        */
       "fringe-indicator-alist": Value;
       /**
+       * Keymap function-key-map.
+       */
+      "function-key-map": Value;
+      /**
        * Keymap fundamental-mode-map.
        */
       "fundamental-mode-map": Value;
@@ -15063,6 +15067,10 @@ declare global {
        * Defined in packages/files.ts.
        */
       "local-enable-local-variables": Value;
+      /**
+       * Keymap local-function-key-map.
+       */
+      "local-function-key-map": Value;
       /**
        * The current buffer's major mode, as the name of the command that turns it on.
        */

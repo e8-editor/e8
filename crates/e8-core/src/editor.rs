@@ -353,10 +353,11 @@ pub struct Editor {
     /// The global mark ring, newest first: a marker at the mark of each
     /// buffer the mark was last set in, as Emacs's `global-mark-ring`.
     global_mark_ring: Vec<u64>,
-    /// Where `input-decode-map` and `key-translation-map` next look in the
-    /// keys being read: the keys before have been translated or matched
-    /// nothing, as read_key_sequence's indec and keytran starts.
-    translation_starts: [usize; 2],
+    /// Where `input-decode-map`, `local-function-key-map` and
+    /// `key-translation-map` next look in the keys being read: the keys
+    /// before have been translated or matched nothing, as
+    /// read_key_sequence's indec, fkey and keytran starts.
+    translation_starts: [usize; 3],
     last_command: Option<String>,
     this_command: Option<String>,
     pub(crate) last_key: Option<Key>,
@@ -631,7 +632,7 @@ impl Editor {
             macro_sequence_start: 0,
             last_macro: None,
             executing_macro: 0,
-            translation_starts: [0; 2],
+            translation_starts: [0; 3],
             global_mark_ring: Vec::new(),
             last_command: None,
             this_command: None,
@@ -2112,7 +2113,10 @@ impl Editor {
     /// among the raw keys of the sequence being read, as Emacs's
     /// read_key_sequence keeps raw_keybuf for `this-single-command-raw-keys`.
     fn dispatch_raw_key(&mut self, key: Key) {
-        let starts_sequence = self.keyboard.pending_keys.is_empty() && !self.keyboard.esc_prefix && self.keyboard.reading_keys.is_none();
+        let starts_sequence = self.keyboard.pending_keys.is_empty()
+            && !self.keyboard.esc_prefix
+            && self.keyboard.reading_keys.is_none()
+            && !self.reading_key_sequence_partway();
         if !self.reading_single_key() {
             if starts_sequence {
                 self.keyboard.raw_keys.clear();
@@ -2123,7 +2127,9 @@ impl Editor {
     }
 
     fn dispatch_key(&mut self, mut key: Key) {
-        if self.reading_single_key() && !self.keyboard.esc_prefix && self.key_read(key) {
+        // Code reading a key takes ESC as it comes: read-key alone, and
+        // read-key-sequence as the key it is, ESC x rather than M-x.
+        if self.keyboard.reader.is_some() && !self.keyboard.esc_prefix && self.key_read(key) {
             return;
         }
         if self.keyboard.esc_prefix {
@@ -2156,7 +2162,7 @@ impl Editor {
 
         self.message = None;
         if self.keyboard.pending_keys.is_empty() {
-            self.translation_starts = [0; 2];
+            self.translation_starts = [0; 3];
         }
         self.keyboard.pending_keys.push(key);
         let translating = self.translate_pending_keys();
@@ -2273,18 +2279,37 @@ impl Editor {
     /// `C-x 8` before the character it makes, which matters only while the
     /// keymaps bind the keys to nothing.
     fn translate_pending_keys(&mut self) -> bool {
+        let mut keys = std::mem::take(&mut self.keyboard.pending_keys);
+        let mut starts = self.translation_starts;
+        let waiting = self.translate_keys(&mut keys, &mut starts);
+        self.translation_starts = starts;
+        self.keyboard.pending_keys = keys;
+        waiting
+    }
+
+    /// Translates `keys`, read so far, by `input-decode-map`, then
+    /// `local-function-key-map` (and its parent `function-key-map`) while
+    /// the keymaps bind them to nothing, then `key-translation-map`, as
+    /// Emacs's read_key_sequence does, each map going on from where it last
+    /// stopped (`starts`). Returns whether a map waits for more keys.
+    pub(crate) fn translate_keys(&mut self, keys: &mut Vec<Key>, starts: &mut [usize; 3]) -> bool {
         let mut waiting = false;
-        for (i, name) in ["input-decode-map", "key-translation-map"].into_iter().enumerate() {
+        for (i, name) in ["input-decode-map", "local-function-key-map", "key-translation-map"].into_iter().enumerate() {
             let Some(map) = self.keymap_named(name) else { continue };
-            while self.translation_starts[i] < self.keyboard.pending_keys.len() {
-                let start = self.translation_starts[i];
-                let to = match self.keymaps.lookup(map, &self.keyboard.pending_keys[start..]) {
+            // Function keys are translated only where nothing binds them.
+            if i == 1 && self.lookup(&self.meta_folded(keys).0) != Lookup::Unbound {
+                starts[i] = keys.len();
+                continue;
+            }
+            while starts[i] < keys.len() {
+                let start = starts[i];
+                let to = match self.keymaps.lookup(map, &keys[start..]) {
                     Lookup::Prefix => {
                         waiting = true;
                         break;
                     }
                     Lookup::Unbound => {
-                        self.translation_starts[i] += 1;
+                        starts[i] += 1;
                         continue;
                     }
                     Lookup::Keys(to) => to,
@@ -2293,17 +2318,44 @@ impl Editor {
                         Ok(Value::Str(keys)) => Key::parse_seq(&keys).unwrap_or_default(),
                         Ok(Value::List(items)) => items.iter().filter_map(|k| k.as_str().and_then(Key::parse_seq)).flatten().collect(),
                         _ => {
-                            self.translation_starts[i] += 1;
+                            starts[i] += 1;
                             continue;
                         }
                     },
                 };
-                self.keyboard.pending_keys.truncate(start);
-                self.keyboard.pending_keys.extend(to);
-                self.translation_starts[i] = self.keyboard.pending_keys.len();
+                keys.truncate(start);
+                keys.extend(to);
+                starts[i] = keys.len();
             }
         }
         waiting
+    }
+
+    /// Keys as the keymaps take them, ESC and the key after it as that key
+    /// with Meta, as Emacs's ESC prefix is Meta, unless the keys before it
+    /// bind ESC itself, as `M-ESC ESC` does; and whether they end with an
+    /// ESC still waiting for its key.
+    pub(crate) fn meta_folded(&self, keys: &[Key]) -> (Vec<Key>, bool) {
+        let esc = Key::new(KeyCode::Esc);
+        let mut out: Vec<Key> = Vec::with_capacity(keys.len());
+        let mut waiting = false;
+        for &key in keys {
+            if waiting {
+                waiting = false;
+                out.push(Key { meta: true, ..key });
+                continue;
+            }
+            if key == esc {
+                let mut with = out.clone();
+                with.push(key);
+                if out.is_empty() || self.lookup(&with) == Lookup::Unbound {
+                    waiting = true;
+                    continue;
+                }
+            }
+            out.push(key);
+        }
+        (out, waiting)
     }
 
     /// Looks a key sequence up in the active keymaps, in Emacs's order: a

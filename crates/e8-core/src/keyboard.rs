@@ -34,6 +34,8 @@ pub(crate) struct KeyReader {
     kind: ReadKind,
     prompt: String,
     keys: Vec<Key>,
+    /// Where each translation map next looks in `keys`, for a key sequence.
+    starts: [usize; 3],
     /// Where the key goes, for the command waiting on it.
     answer: AnswerSlot,
     /// When to stop waiting and answer nil, as `read-event`'s SECONDS.
@@ -195,7 +197,7 @@ impl Editor {
         let asker = self.resume_point();
         let deadline = timeout.map(|t| self.now() + t);
         let answer = AnswerSlot::default();
-        self.keyboard.reader = Some(KeyReader { kind, prompt: prompt.to_string(), keys: Vec::new(), answer: answer.clone(), deadline });
+        self.keyboard.reader = Some(KeyReader { kind, prompt: prompt.to_string(), keys: Vec::new(), starts: [0; 3], answer: answer.clone(), deadline });
         // With no prompt, what the echo area shows stays, as sit-for's message does.
         if !prompt.is_empty() {
             self.message = Some(prompt.to_string());
@@ -314,13 +316,24 @@ impl Editor {
         reader.keys.push(key);
         let answer = match reader.kind {
             ReadKind::KeySequence => {
-                if self.lookup(&reader.keys) == Lookup::Prefix {
+                // Through the translation maps, as the command loop's keys
+                // go, and ESC is a key of its own, which the keymaps take as
+                // Meta for the key after it, as Emacs's read_key_sequence
+                // gives ESC x where the command loop runs M-x.
+                let mut keys = std::mem::take(&mut reader.keys);
+                let translating = self.translate_keys(&mut keys, &mut reader.starts);
+                reader.keys = keys;
+                let (folded, esc) = self.meta_folded(&reader.keys);
+                let found = if esc { Lookup::Prefix } else { self.lookup(&folded) };
+                if found == Lookup::Prefix || (translating && found == Lookup::Unbound) {
                     self.message = Some(format!("{}{}-", reader.prompt, format_keys(&reader.keys)));
                     self.keyboard.reader = Some(reader);
                     return true;
                 }
+                // The keys read, which this-command-keys gives from now on,
+                // and those that came, before translation.
                 self.keyboard.this_command_keys = reader.keys.clone();
-                self.keyboard.this_command_raw_keys = reader.keys.clone();
+                self.keyboard.this_command_raw_keys = std::mem::take(&mut self.keyboard.raw_keys);
                 Ok(format_keys(&reader.keys))
             }
             ReadKind::Char => match key.code {
@@ -329,6 +342,19 @@ impl Editor {
             },
             ReadKind::Key | ReadKind::Event => Ok(key.to_string()),
         };
+        // As Emacs's read_char adds the key read to this-command-keys:
+        // read-event's and read-char's go after the command's keys, and
+        // read-key, which reads a key sequence of one, has its key alone.
+        if answer.is_ok() {
+            match reader.kind {
+                ReadKind::Event | ReadKind::Char => self.keyboard.this_command_keys.push(key),
+                ReadKind::Key => {
+                    self.keyboard.this_command_keys = vec![key];
+                    self.keyboard.this_command_raw_keys = vec![key];
+                }
+                ReadKind::KeySequence => {}
+            }
+        }
         self.message = None;
         reader.answer.borrow_mut().get_or_insert(answer.map(Value::Str));
         true
@@ -444,6 +470,11 @@ impl Editor {
     /// `this-single-command-raw-keys`; while a prefix waits, those read so far.
     pub fn this_single_command_raw_keys(&self) -> &[Key] {
         if self.keyboard.pending_keys.is_empty() { &self.keyboard.this_command_raw_keys } else { &self.keyboard.raw_keys }
+    }
+
+    /// Whether `read-key-sequence` has read some of a sequence and waits for more.
+    pub(crate) fn reading_key_sequence_partway(&self) -> bool {
+        self.keyboard.reader.as_ref().is_some_and(|r| r.kind == ReadKind::KeySequence && !r.keys.is_empty())
     }
 
     /// Whether code waits for a single key, which takes ESC as it comes,

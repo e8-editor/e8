@@ -126,6 +126,25 @@ pub enum Lookup {
 /// How far parents and prefix maps are followed, so a loop ends.
 const DEPTH: usize = 32;
 
+/// Keys with each ESC that has a key after it made Meta on that key, as
+/// Emacs keeps Meta bindings in ESC's keymap: `ESC x` is `M-x`, and
+/// `ESC ESC ESC` is `M-ESC ESC`. An ESC at the end stays.
+fn meta_for_esc(keys: &[Key]) -> Vec<Key> {
+    let esc = Key::new(crate::key::KeyCode::Esc);
+    let mut out = Vec::with_capacity(keys.len());
+    let mut iter = keys.iter().peekable();
+    while let Some(&key) = iter.next() {
+        match iter.peek() {
+            Some(&&next) if key == esc => {
+                iter.next();
+                out.push(Key { meta: true, ..next });
+            }
+            _ => out.push(key),
+        }
+    }
+    out
+}
+
 /// Every keymap there is. Keymaps are few and never freed.
 #[derive(Debug, Default)]
 pub struct Keymaps {
@@ -309,6 +328,9 @@ impl Keymaps {
     /// any binding that was in the way. A prefix key with no keymap of its
     /// own in `map` gets one.
     pub fn bind(&mut self, map: KeymapId, keys: &[Key], binding: Binding) {
+        // ESC and a key after it are that key with Meta, as in Emacs, where
+        // M-x is bound in ESC's keymap: so `ESC x` binds what M-x runs.
+        let keys = &meta_for_esc(keys);
         let (last, prefix) = keys.split_last().expect("empty key sequence");
         let mut map = map;
         for key in prefix {
@@ -390,8 +412,19 @@ impl Keymaps {
     /// in the keymap's first and then the parent's, as Emacs composes them.
     pub fn binding_of(&self, map: KeymapId, keys: &[Key]) -> Option<Binding> {
         let mut maps = vec![map];
-        for (i, key) in keys.iter().enumerate() {
+        let esc = Key::new(crate::key::KeyCode::Esc);
+        let mut i = 0;
+        while i < keys.len() {
+            let mut key = keys[i];
+            // ESC and the key after it are that key with Meta, as Emacs
+            // looks M-x up in ESC's keymap, unless ESC is bound here itself.
+            if key == esc && i + 1 < keys.len() && self.bindings_of_key(&maps, &key).is_empty() {
+                i += 1;
+                key = Key { meta: true, ..keys[i] };
+            }
             let last = i + 1 == keys.len();
+            i += 1;
+            let key = &key;
             let found = self.bindings_of_key(&maps, key);
             match found.first() {
                 Some(Binding::Keymap(m)) if last => return Some(Binding::Keymap(*m)),
