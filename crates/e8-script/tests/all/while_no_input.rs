@@ -141,6 +141,24 @@ fn a_sleep_for_inside_ends_when_a_timer_runs_after_a_key() {
 }
 
 #[test]
+fn a_sleep_for_inside_ends_at_a_timer_whose_own_code_sees_the_key_first() {
+    // A timer that calls into the editor is stopped there by the key, as
+    // E8 runs timers without inhibit-quit; the sleep it woke still ends,
+    // and no error is shown for the timer.
+    let d = waiting("e8.sleepFor(60)");
+    d.eval(r#"e8.runWithTimer(5, 5, () => { e8.setDefault("ticked", true); });"#);
+    d.press("<f5>");
+    d.0.key(key("x"));
+    d.0.settle();
+    assert_eq!(d.variable("result"), None);
+    d.0.run(|ed| ed.advance_clock(Duration::from_secs(5)));
+    d.0.settle();
+    assert_eq!(d.variable("result").as_deref(), Some("true"), "the timer woke it");
+    assert_eq!(d.text(), "x");
+    assert!(!d.message().unwrap_or_default().contains("Error running timer"), "{:?}", d.message());
+}
+
+#[test]
 fn accept_process_output_inside_ends_when_a_timer_runs_after_a_key() {
     let d = waiting("e8.acceptProcessOutput(undefined, 30)");
     d.eval(r#"e8.runWithTimer(0.05, 0.05, () => {});"#);
