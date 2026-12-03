@@ -30,8 +30,10 @@ pub fn handle_message(ed: &mut Editor, scripting: Option<&Scripting>, line: &str
 /// for [`handle_client_message`].
 #[derive(Debug, Default)]
 pub struct Client {
-    /// What waited for input when the client's last request finished, a
-    /// prompt its own keys opened, which its next request may answer.
+    /// What waited for input when the client's last tool that acts
+    /// finished, a prompt its own keys opened, which its next request may
+    /// answer. A tool that only reads leaves it as it was: what waits
+    /// then is not the client's for having been read.
     left_open: Option<u64>,
     /// Its name, as it gave it when it connected, for asking the user.
     name: Option<String>,
@@ -55,9 +57,7 @@ pub struct Client {
 /// answer for the user.
 pub fn handle_client_message(ed: &mut Editor, scripting: Option<&Scripting>, line: &str, client: &mut Client) -> Option<String> {
     let waiting = ed.waiting_for_input();
-    let reply = handle(ed, scripting, line, waiting.is_some() && waiting != client.left_open, Some(client));
-    client.left_open = ed.waiting_for_input();
-    reply
+    handle(ed, scripting, line, waiting.is_some() && waiting != client.left_open, Some(client))
 }
 
 /// The tools that only read, which run whatever waits for input.
@@ -221,23 +221,23 @@ fn run_as_agent(ed: &mut Editor, scripting: Option<&Scripting>, name: &str, args
     let target = client.target.unwrap_or_else(|| ed.selected_window());
     // What the user allowed once is for this call, the one made again after they said yes.
     let allowed: Vec<String> = client.once.drain(..).chain(client.always.iter().cloned()).collect();
+    let mut requested = None;
     let (text, failed, now) = in_window(ed, &is_agent_buffer, target, |ed| {
-        ed.set_agent_acting(true);
-        for effect in &allowed {
-            ed.allow_effect(effect);
-        }
-        let (mut text, failed) = run_tool(ed, scripting, name, args);
-        // Keys nothing read yet would run later, as the user's and past the permission check.
-        let unused = ed.discard_typeahead();
-        ed.set_agent_acting(false);
-        if unused > 0 {
-            text.push_str(&format!("\n{unused} of the keys were not used: nothing was reading them."));
+        let action = ed.begin_agent_action(&allowed);
+        let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run_tool(ed, scripting, name, args)));
+        // Keys nothing read yet would run later, as the user's and past the
+        // permission check. Ended even if the tool panicked, so the user's
+        // keys come back and the agent no longer acts.
+        let end = ed.end_agent_action(action);
+        let (mut text, failed) = ran.unwrap_or_else(|panic| std::panic::resume_unwind(panic));
+        requested = end.requested;
+        if end.unused > 0 {
+            text.push_str(&format!("\n{} of the keys were not used: nothing was reading them.", end.unused));
         }
         (text, failed)
     });
     client.target = Some(now);
-    let requested = ed.take_permission_request();
-    ed.clear_permissions();
+    client.left_open = ed.waiting_for_input();
     let Some(effect) = requested else { return (text, failed) };
     // Asked only when nothing else waits for the user's keys, so the
     // question never lands inside another, nor can the client's own keys
@@ -249,7 +249,11 @@ fn run_as_agent(ed: &mut Editor, scripting: Option<&Scripting>, name: &str, args
         );
     }
     let who = client.name.clone().unwrap_or_else(|| "the agent".into());
-    let answer = ed.read_char_choice(&format!("Let {who} {effect}? (y, ! for always or n) "), &['y', '!', 'n']).unwrap_or_default();
+    // What the user typed before the question was there is no answer to
+    // it: keys kept while the tool's command slept would be read first.
+    ed.discard_input();
+    let question = format!("Let {who} {effect}? (y, ! for always or n) ");
+    let answer = ed.without_macro_recording(|ed| ed.read_char_choice(&question, &['y', '!', 'n'])).unwrap_or_default();
     ed.take_error();
     let said = match answer.as_str() {
         "y" => {

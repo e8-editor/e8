@@ -40,15 +40,6 @@ arguments/delete-more-than-there-is  # Emacs reports an internal "Args out of ra
 # ISO 2022 variants and those written in CCL.
 mule-diag/describe-current-coding-system  # E8's coding priority list
 
-# After a command that failed (C-f at the end of the buffer), Emacs's
-# undo-equiv-table no longer finds the undo on top, as the failure left an
-# undo boundary, so undo-only redoes; E8's passes over the undo still.
-everyday-3/undo-only  # undo boundary after a failed command
-# Passing over the only changes there are, Emacs's undo-only reaches the
-# list's first position entry and moves point to it, without an error, and
-# again; E8's undo history has no such entries, so the second one fails.
-everyday-3/undo-only-chain  # position entries in buffer-undo-list
-
 # Deliberate (docs/departures.md): Org's TAB keeps showing an entry of only
 # blank lines once it is shown; E8's folds it again.
 org-folding/blank-entry-tab-twice  # TAB folds a shown blank entry

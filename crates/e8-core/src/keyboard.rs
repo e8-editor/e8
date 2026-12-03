@@ -96,6 +96,20 @@ pub(crate) struct Keyboard {
     /// What each command waiting for input waits for, innermost last, so
     /// keys typed ahead stop once one has its answer.
     pub(crate) waits: Vec<crate::editor::WaitDone>,
+    /// Whether each of those waits reads keys, as a prompt's does, or only
+    /// waits, as `sleep-for`'s: beside `waits`, innermost last.
+    pub(crate) wait_reads: Vec<bool>,
+    /// Keys that came while the innermost wait read none, in order: read
+    /// once a command loop reads keys again, after any typed ahead, as
+    /// Emacs's keyboard buffer keeps what comes while a command sleeps.
+    /// They are input pending, whatever is running, and are apart from
+    /// `typeahead`, which a keyboard macro and an agent's tool take for
+    /// their own keys.
+    pub(crate) kept_keys: VecDeque<Key>,
+    /// How many of the keys a front end has sent and the editor not yet
+    /// taken were typed before `discard-input`, which throws them away as
+    /// they come, as Emacs's empties its keyboard buffer.
+    pub(crate) discarding: u32,
     /// What a command waiting for input reads from once the typeahead is
     /// used up, where no command loop runs: tests' and the oracle's
     /// answers. It returns false when it has nothing more.
@@ -154,6 +168,9 @@ impl Default for Keyboard {
             input_serial: 0,
             wait_serials: Vec::new(),
             waits: Vec::new(),
+            wait_reads: Vec::new(),
+            kept_keys: VecDeque::new(),
+            discarding: 0,
             input_source: None,
             reading_unread: false,
             handling_key: false,
@@ -211,7 +228,9 @@ impl Editor {
     }
 
     /// Waits `secs` seconds, as Emacs's `sleep-for`. Keys typed meanwhile
-    /// run their commands, and `C-g` quits it. In batch mode, with no
+    /// are kept and run once the command sleeping has ended, in the order
+    /// they came, and count as input pending; `C-g` quits it. Timers and
+    /// process output run while it waits. In batch mode, with no
     /// command loop to read keys, it waits on the clock, running timers and
     /// process output, and reads no input, as batch Emacs's does.
     pub fn sleep_for(&mut self, secs: f64) -> Result<()> {
@@ -231,11 +250,16 @@ impl Editor {
             }),
         );
         self.keyboard.sleeping.push(answer.clone());
-        // Keys run their commands meanwhile, but sleep-for reads none, as
-        // Emacs's waits with read_kbd 0, for waiting-for-user-input-p.
+        // sleep-for reads no keys, as Emacs's waits with read_kbd 0: for
+        // waiting-for-user-input-p, and so that keys are kept meanwhile.
         let result = self.wait_for_answer_reading(&asker, &answer, false);
         self.keyboard.sleeping.retain(|s| !std::rc::Rc::ptr_eq(s, &answer));
         self.cancel_timer(timer);
+        // Quit, the keys kept go with it, as Emacs discards its input when
+        // a command fails: C-g ends every sleep there is, so all of them.
+        if result.as_ref().is_err_and(|e| e.symbol() == "quit") {
+            self.keyboard.kept_keys.clear();
+        }
         result.map(|_| ())
     }
 
@@ -431,18 +455,33 @@ impl Editor {
     /// Whether keys are waiting to be read, as Emacs's `input-pending-p`:
     /// keys a command gave back with `unread-command-events`, keys typed
     /// ahead, as `press` types them, and keys a front end has sent that
-    /// the editor has not yet taken. A keyboard macro's keys are not
-    /// input, as in Emacs, which reads them from the macro rather than
-    /// the keyboard.
+    /// the editor has not yet taken, or took and kept while a command
+    /// slept. A keyboard macro's keys are not input, as in Emacs, which
+    /// reads them from the macro rather than the keyboard.
     pub fn input_pending_p(&self) -> bool {
         !self.keyboard.unread_keys.is_empty()
+            || !self.keyboard.kept_keys.is_empty()
             || (!self.executing_kbd_macro() && !self.keyboard.typeahead.is_empty())
-            || self.quit_state().keys_waiting()
+            || self.quit_state().keys_sent_not_taken() > self.keyboard.discarding
     }
 
-    /// Forgets keys waiting to be read, as `discard-input`.
+    /// Forgets keys waiting to be read, as `discard-input`: those put
+    /// back, those kept while a command slept, and those a front end has
+    /// sent that the editor has not taken yet, as Emacs's empties its
+    /// keyboard buffer. Keys sent after it are read as usual.
     pub fn discard_input(&mut self) {
         self.keyboard.unread_keys.clear();
+        self.keyboard.kept_keys.clear();
+        self.keyboard.discarding = self.quit_state().keys_sent_not_taken();
+    }
+
+    /// Whether a key a front end sent, just taken, was typed before
+    /// [`Editor::discard_input`], so is thrown away: `C-g` is counted
+    /// too, but still quits.
+    pub(crate) fn discards_key_sent(&mut self) -> bool {
+        let discard = self.keyboard.discarding > 0;
+        self.keyboard.discarding = self.keyboard.discarding.saturating_sub(1);
+        discard
     }
 
     /// Edits recursively, as Emacs's `recursive-edit`: the editor goes on
@@ -685,6 +724,18 @@ impl Editor {
         if let Some(keys) = &mut self.defining_macro {
             keys.truncate(keys.len().saturating_sub(n));
         }
+    }
+
+    /// Runs `f`, keeping the keys it reads out of the keyboard macro being
+    /// defined, as an agent's approval question does: its answer is the
+    /// user's to the agent, not a key of the macro.
+    pub fn without_macro_recording<T>(&mut self, f: impl FnOnce(&mut Editor) -> T) -> T {
+        let recorded = self.defining_macro.as_ref().map(Vec::len);
+        let result = f(self);
+        if let (Some(n), Some(keys)) = (recorded, &mut self.defining_macro) {
+            keys.truncate(n);
+        }
+        result
     }
 
     /// Puts an event into the keyboard macro being defined, as

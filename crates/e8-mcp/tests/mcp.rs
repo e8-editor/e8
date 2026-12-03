@@ -551,3 +551,344 @@ fn live_claude_code_uses_e8s_tools_and_asks_before_saving() {
     assert_eq!(std::fs::read_to_string(&notes).unwrap(), "hello\nworld\n");
     assert!(asked.iter().any(|q| q.contains("write") && q.contains("notes.txt")), "E8 asked before saving: {asked:?}");
 }
+
+/// An editor on a driver, as a front end runs one, for the tests of a
+/// client's tools while a command sleeps: one that sleeps, one bound to `W`
+/// and `C-c w` that writes `file` and says as whom, one that sleeps and then
+/// writes, and one that gives `W` back to be read next.
+fn sleeping_editor(file: &std::path::Path) -> e8_core::driver::Driver {
+    use e8_core::driver::{Driver, Input};
+    let d = Driver::spawn(|ed| Box::new(Scripting::new(ed).unwrap()) as Box<dyn std::any::Any>, |_| Vec::new(), || {});
+    let source = format!(
+        r#"
+e8.bindKey("C-c z", e8.defineCommand({{ name: "test-sleep", run: () => {{ e8.insert("["); e8.sleepFor(60); e8.insert("]"); }} }}));
+e8.bindKey("W", e8.defineCommand({{ name: "test-write", run: () => {{
+  e8.writeRegion("written", null, {file:?});
+  e8.insert(e8.agentActing() ? "A" : "U");
+}} }}));
+e8.defineCommand({{ name: "test-sleep-and-write", run: () => {{
+  e8.insert("[");
+  e8.sleepFor(60);
+  e8.writeRegion("written by the tool", null, {file:?});
+  e8.insert("]");
+}} }});
+e8.bindKey("C-c w", "test-write");
+e8.defineCommand({{ name: "test-unread", run: () => {{ e8.unreadKeys("W"); }} }});
+"#
+    );
+    let (tx, rx) = std::sync::mpsc::channel();
+    d.send(Input::Run(Box::new(move |ed, keep| {
+        let s = keep.downcast_ref::<Scripting>().unwrap();
+        let _ = tx.send(s.eval_typescript(ed, "test.ts", source).map_err(|e| e.to_string()));
+    })));
+    rx.recv().unwrap().unwrap();
+    d
+}
+
+type Reply = std::sync::mpsc::Receiver<Option<String>>;
+
+/// Sends a client's tool call, as the front ends do, and gives where its
+/// reply comes once the tool has ended.
+fn send_tool(d: &e8_core::driver::Driver, client: &std::sync::Arc<std::sync::Mutex<e8_mcp::Client>>, name: &str, arguments: Value) -> Reply {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let client = client.clone();
+    let message = json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": { "name": name, "arguments": arguments } }).to_string();
+    d.send(e8_core::driver::Input::Run(Box::new(move |ed, keep| {
+        let s = keep.downcast_ref::<Scripting>().unwrap();
+        let mut client = client.lock().unwrap();
+        let _ = tx.send(e8_mcp::handle_client_message(ed, Some(s), &message, &mut client));
+    })));
+    d.settle();
+    rx
+}
+
+/// What a tool said, if it has ended.
+fn tool_said(reply: &Reply) -> Option<String> {
+    let reply = reply.recv_timeout(std::time::Duration::from_secs(2)).ok()??;
+    let reply: Value = serde_json::from_str(&reply).unwrap();
+    Some(reply["result"]["content"][0]["text"].as_str().unwrap_or_default().to_string())
+}
+
+fn driven_text(d: &e8_core::driver::Driver) -> String {
+    d.with(|ed| ed.window_buffer().slice(0..ed.window_buffer().len()))
+}
+
+fn user_key(d: &e8_core::driver::Driver, name: &str) {
+    d.key(e8_core::Key::parse(name).unwrap());
+    d.settle();
+}
+
+fn a_minute_passes(d: &e8_core::driver::Driver) {
+    d.run(|ed| ed.advance_clock(std::time::Duration::from_secs(60)));
+    d.settle();
+}
+
+#[test]
+fn keys_the_user_types_while_a_clients_tool_sleeps_are_the_users_still() {
+    // They are kept until the tool's command has ended, apart from the
+    // keys a tool types ahead, which are discarded when the tool is done.
+    let dir = tempfile::tempdir().unwrap();
+    let d = sleeping_editor(&dir.path().join("out.txt"));
+    let client = Default::default();
+    let reply = send_tool(&d, &client, "call_command", json!({ "name": "test-sleep" }));
+    assert_eq!(driven_text(&d), "[");
+    user_key(&d, "x");
+    user_key(&d, "y");
+    assert_eq!(driven_text(&d), "[", "the keys wait for the tool's command");
+    a_minute_passes(&d);
+    let said = tool_said(&reply).expect("the tool ended");
+    assert!(!said.contains("were not used"), "{said}");
+    assert_eq!(driven_text(&d), "[]xy", "and run once it has ended");
+}
+
+#[test]
+fn text_a_client_types_while_the_users_command_sleeps_is_not_kept_as_the_users() {
+    // Kept with the user's keys, it would run once the sleep had ended,
+    // with no agent acting, and write the file unasked.
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("out.txt");
+    let d = sleeping_editor(&file);
+    let client = Default::default();
+    user_key(&d, "C-c");
+    user_key(&d, "z");
+    assert_eq!(driven_text(&d), "[");
+    // A call that only reads, then one that types.
+    send_tool(&d, &client, "screen", json!({}));
+    let typed = send_tool(&d, &client, "type_text", json!({ "text": "W" }));
+    let said = tool_said(&typed).expect("the tool ended");
+    assert!(said.contains("not used") || said.contains("waiting"), "the key is refused or discarded, and the client told: {said}");
+    a_minute_passes(&d);
+    assert_eq!(driven_text(&d), "[]", "the client's key never ran");
+    assert!(!file.exists(), "and nothing was written without the user's yes");
+}
+
+#[test]
+fn keys_typed_before_an_approval_question_do_not_answer_it() {
+    // The user types prose while a client's tool sleeps; the tool then
+    // wants to write a file. The y typed earlier is not a yes.
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("out.txt");
+    let d = sleeping_editor(&file);
+    let client = Default::default();
+    let reply = send_tool(&d, &client, "call_command", json!({ "name": "test-sleep-and-write" }));
+    assert_eq!(driven_text(&d), "[");
+    for key in ["w", "h", "y", "SPC", "n", "o", "t", "!"] {
+        user_key(&d, key);
+    }
+    assert_eq!(driven_text(&d), "[", "kept while the tool sleeps");
+    a_minute_passes(&d);
+    assert_eq!(tool_said(&reply), None, "the question waits for an answer");
+    let question = d.with(|ed| ed.prompt().map(str::to_string)).unwrap_or_default();
+    assert!(question.contains("Let") && question.contains("write"), "{question}");
+    // No is an answer; the file is not written.
+    user_key(&d, "n");
+    let said = tool_said(&reply).expect("the tool ended");
+    assert!(!said.contains("allowed"), "{said}");
+    assert!(!file.exists());
+}
+
+#[test]
+fn reading_does_not_make_the_users_prompt_the_clients() {
+    // A prompt the user opened stays theirs however often a client reads
+    // the screen meanwhile; one the client's own keys opened it goes on
+    // answering after a read.
+    let dir = tempfile::tempdir().unwrap();
+    let d = sleeping_editor(&dir.path().join("out.txt"));
+    let client = Default::default();
+    user_key(&d, "M-x");
+    send_tool(&d, &client, "screen", json!({}));
+    for (name, args) in [("type_text", json!({ "text": "test-write" })), ("press_keys", json!({ "keys": "t e s t" }))] {
+        let said = tool_said(&send_tool(&d, &client, name, args)).expect("the tool ended");
+        assert!(said.contains("waiting for its user"), "{name}: {said}");
+        send_tool(&d, &client, "list_buffers", json!({}));
+    }
+    assert_eq!(d.with(|ed| ed.minibuffer_input()), "", "nothing typed into the user's prompt");
+    user_key(&d, "C-g");
+    send_tool(&d, &client, "press_keys", json!({ "keys": "M-x" }));
+    send_tool(&d, &client, "screen", json!({}));
+    let said = tool_said(&send_tool(&d, &client, "type_text", json!({ "text": "test-" }))).expect("the tool ended");
+    assert!(!said.contains("waiting for its user"), "{said}");
+    assert_eq!(d.with(|ed| ed.minibuffer_input()), "test-", "its own prompt");
+}
+
+#[test]
+fn a_key_sent_before_a_clients_question_was_asked_does_not_answer_it() {
+    // The editor is busy when the user types y, and the y is still on its
+    // way when a client's tool asks to write: it is no answer. A key sent
+    // once the question is there is.
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("out.txt");
+    let d = sleeping_editor(&file);
+    let client: std::sync::Arc<std::sync::Mutex<e8_mcp::Client>> = Default::default();
+    let (go, gate) = std::sync::mpsc::channel::<()>();
+    d.run(move |_| {
+        let _ = gate.recv();
+    });
+    let (tx, reply) = std::sync::mpsc::channel();
+    let c = client.clone();
+    let message = json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": { "name": "call_command", "arguments": { "name": "test-write" } } }).to_string();
+    d.send(e8_core::driver::Input::Run(Box::new(move |ed, keep| {
+        let s = keep.downcast_ref::<Scripting>().unwrap();
+        let _ = tx.send(e8_mcp::handle_client_message(ed, Some(s), &message, &mut c.lock().unwrap()));
+    })));
+    d.key(e8_core::Key::parse("y").unwrap());
+    go.send(()).unwrap();
+    d.settle();
+    let question = d.with(|ed| ed.prompt().map(str::to_string)).unwrap_or_default();
+    assert!(question.contains("Let") && question.contains("write"), "the question waits: {question:?}");
+    assert_eq!(tool_said(&reply), None);
+    user_key(&d, "y");
+    let said = tool_said(&reply).expect("answered");
+    assert!(said.contains("allowed this once"), "{said}");
+    assert_eq!(driven_text(&d), "", "the key sent before was thrown away, not typed");
+}
+
+#[test]
+fn a_tool_that_ends_inside_another_leaves_it_acting_as_an_agent() {
+    // A client's tool sleeps; another agent's action begins and ends in
+    // the sleep, as one that is let act there would. The first tool's
+    // command, writing once it wakes, still needs the user's yes.
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("out.txt");
+    let d = sleeping_editor(&file);
+    let client = Default::default();
+    let reply = send_tool(&d, &client, "call_command", json!({ "name": "test-sleep-and-write" }));
+    assert_eq!(driven_text(&d), "[");
+    let still = d.with(|ed| {
+        let inner = ed.begin_agent_action(&["write somewhere else".to_string()]);
+        let allowed = ed.check_permission("write somewhere else").is_ok();
+        let end = ed.end_agent_action(inner);
+        (allowed, end.requested, ed.agent_acting())
+    });
+    assert_eq!(still, (true, None, true), "the inner action had its own allowance, and the outer still acts");
+    a_minute_passes(&d);
+    let question = d.with(|ed| ed.prompt().map(str::to_string)).unwrap_or_default();
+    assert!(question.contains("Let") && question.contains("write"), "the write asks: {question:?}");
+    user_key(&d, "n");
+    assert!(tool_said(&reply).is_some_and(|s| s.contains("declined")));
+    assert!(!file.exists());
+}
+
+#[test]
+fn keys_a_tool_gives_back_do_not_run_as_the_users() {
+    // A command a tool calls gives W back, as unread-command-events: read
+    // after the tool, with no agent acting, it would write the file unasked.
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("out.txt");
+    let d = sleeping_editor(&file);
+    let client = Default::default();
+    let said = tool_said(&send_tool(&d, &client, "call_command", json!({ "name": "test-unread" }))).expect("the tool ended");
+    assert!(said.contains("1 of the keys were not used"), "{said}");
+    user_key(&d, "x");
+    assert_eq!(driven_text(&d), "x");
+    assert!(!file.exists(), "W did not run");
+}
+
+#[test]
+fn a_prefix_a_tool_leaves_does_not_run_as_the_users() {
+    // A tool types C-c and stops: the user's next key would complete it,
+    // running C-c w as theirs. A prefix the user had typed before the tool
+    // is still theirs after it.
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("out.txt");
+    let d = sleeping_editor(&file);
+    let client = Default::default();
+    let said = tool_said(&send_tool(&d, &client, "press_keys", json!({ "keys": "C-c" }))).expect("the tool ended");
+    assert!(said.contains("1 of the keys were not used"), "{said}");
+    user_key(&d, "w");
+    assert_eq!(driven_text(&d), "w", "w typed as itself");
+    assert!(!file.exists());
+
+    user_key(&d, "C-c");
+    let said = tool_said(&send_tool(&d, &client, "call_command", json!({ "name": "move-end-of-line" }))).expect("the tool ended");
+    assert!(!said.contains("not used"), "{said}");
+    user_key(&d, "w");
+    assert!(file.exists(), "the user's own C-c w ran");
+    assert_eq!(driven_text(&d), "wU", "as theirs");
+}
+
+#[test]
+fn a_prefix_argument_passes_neither_way() {
+    // A client's C-u would give the user's next command its argument, as
+    // C-u C-x s saves without asking; the user's C-u is theirs, not the
+    // client's.
+    let dir = tempfile::tempdir().unwrap();
+    let d = sleeping_editor(&dir.path().join("out.txt"));
+    let client = Default::default();
+    let said = tool_said(&send_tool(&d, &client, "press_keys", json!({ "keys": "C-u" }))).expect("the tool ended");
+    assert!(said.contains("1 of the keys were not used"), "{said}");
+    user_key(&d, "x");
+    assert_eq!(driven_text(&d), "x", "x typed once");
+
+    user_key(&d, "C-u");
+    send_tool(&d, &client, "type_text", json!({ "text": "a" }));
+    user_key(&d, "b");
+    assert_eq!(driven_text(&d), "xabbbb", "the client's a once, the user's b four times");
+}
+
+#[test]
+fn a_clients_keys_are_not_recorded_in_the_users_macro() {
+    // Replayed by the user, the client's W would run as theirs and write
+    // the file unasked; nor is the user's answer to the client's question
+    // a key of the macro.
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("out.txt");
+    let d = sleeping_editor(&file);
+    let client = Default::default();
+    user_key(&d, "C-x");
+    user_key(&d, "(");
+    user_key(&d, "a");
+    let reply = send_tool(&d, &client, "press_keys", json!({ "keys": "W" }));
+    assert!(d.with(|ed| ed.prompt().is_some_and(|p| p.contains("Let"))), "the client's W asks");
+    user_key(&d, "n");
+    assert!(tool_said(&reply).is_some_and(|s| s.contains("declined")));
+    user_key(&d, "C-x");
+    user_key(&d, ")");
+    user_key(&d, "C-x");
+    user_key(&d, "e");
+    assert!(!file.exists(), "W did not run when the macro did");
+    assert_eq!(driven_text(&d), "aa", "the macro is the user's a alone");
+}
+
+#[test]
+fn a_client_ending_the_users_macro_keeps_the_users_keys() {
+    let dir = tempfile::tempdir().unwrap();
+    let d = sleeping_editor(&dir.path().join("out.txt"));
+    let client = Default::default();
+    for key in ["C-x", "(", "a", "b"] {
+        user_key(&d, key);
+    }
+    send_tool(&d, &client, "press_keys", json!({ "keys": "C-x )" }));
+    user_key(&d, "C-x");
+    user_key(&d, "e");
+    assert_eq!(driven_text(&d), "abab", "the macro holds a and b");
+}
+
+#[test]
+fn c_x_z_does_not_repeat_a_clients_command() {
+    // The user declined the client's write; repeating it would write as theirs.
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("out.txt");
+    let d = sleeping_editor(&file);
+    let client = Default::default();
+    user_key(&d, "x");
+    let reply = send_tool(&d, &client, "press_keys", json!({ "keys": "W" }));
+    user_key(&d, "n");
+    assert!(tool_said(&reply).is_some_and(|s| s.contains("declined")));
+    user_key(&d, "C-x");
+    user_key(&d, "z");
+    assert!(!file.exists(), "W was not repeated");
+    assert_eq!(driven_text(&d), "xx", "the user's x was");
+}
+
+#[test]
+fn the_users_prefix_argument_still_shows_after_a_clients_call() {
+    let dir = tempfile::tempdir().unwrap();
+    let d = sleeping_editor(&dir.path().join("out.txt"));
+    let client = Default::default();
+    user_key(&d, "C-u");
+    let echo = d.with(|ed| ed.echo().map(str::to_string));
+    assert!(echo.as_deref().is_some_and(|e| e.contains("C-u")), "{echo:?}");
+    send_tool(&d, &client, "type_text", json!({ "text": "a" }));
+    assert_eq!(d.with(|ed| ed.echo().map(str::to_string)), echo, "C-u- shows again");
+}

@@ -211,7 +211,11 @@ impl Driver {
     }
 
     /// Types keys, as `C-x C-f`, and waits until the editor has taken them
-    /// and waits for more: done, or waiting in a prompt they opened.
+    /// and waits for more: done, or waiting in a prompt they opened. They
+    /// are typed as [`Editor::press`] types them, by code run in the
+    /// editor, so while an agent's tool acts they are the agent's keys:
+    /// for the user's keys then, as a front end sends them, use
+    /// [`Driver::key`].
     pub fn press(&self, keys: &str) {
         let keys = keys.to_string();
         self.run(move |ed| {
@@ -397,10 +401,20 @@ impl<D: FnMut(&mut Editor) -> Vec<FrameDescription>> CommandLoop<D> {
     /// Handles one input; false when the front end is closing.
     fn handle(&self, ed: &mut Editor, input: Input) -> bool {
         // A key is no longer waiting once taken, before its command runs.
+        // One typed before discard-input is thrown away, as a key in
+        // Emacs's keyboard buffer then is, so a question asked after it,
+        // as the agents' approvals are, is answered only by keys typed
+        // once it could be seen.
         if matches!(input, Input::Key(_) | Input::Quit(_)) {
             ed.quit_state().key_taken();
+            if ed.discards_key_sent() && matches!(input, Input::Key(_)) {
+                return true;
+            }
         }
         match input {
+            // While a command sleeps, reading no keys, a key waits for the
+            // command to end, as Emacs keeps it in the keyboard buffer.
+            Input::Key(key) if ed.holds_keys() => ed.hold_key(key),
             Input::Key(key) => guarded(ed, |ed| ed.handle_key(key)),
             // Taken by a command it stopped, or still waiting to be read.
             // Unless a quit stopped code since this C-g was pressed, which
@@ -443,6 +457,12 @@ impl<D: FnMut(&mut Editor) -> Vec<FrameDescription>> NestedLoop for CommandLoop<
             // Keys typed ahead first, then input one at a time, so what
             // comes after an answer waits for the command that asked, as in Emacs.
             if let Some(key) = ed.next_typed_ahead() {
+                guarded(ed, |ed| ed.handle_key(key));
+                continue;
+            }
+            // Then the keys kept while a command slept, which came before
+            // any still on their way.
+            if let Some(key) = ed.next_kept_key() {
                 guarded(ed, |ed| ed.handle_key(key));
                 continue;
             }
