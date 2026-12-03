@@ -119,6 +119,7 @@ pub use keymap::{Binding, ButtonKind, KeymapId, Keymaps, Lookup, MenuItem};
 pub use menu::{MenuBarItem, MenuPanel, MenuPosition, MenuRow};
 pub use minibuffer::{MinibufferInfo, Reading, file_name_all_completions};
 pub use modes::MinorMode;
+pub use permissions::{AgentAction, AgentActionEnd};
 pub use prefix::{PrefixArg, prefix_numeric_value};
 pub use properties::{Overlay, Props, Text};
 pub use process::{CallDestination, CallResult, CallSpec, CallStderr, Contact, Destination as CallOutput, RegionInput, StderrDestination, NetworkSpec, PipeSpec, ProcessInfo, ProcessSpec, Status as ProcessStatus};
