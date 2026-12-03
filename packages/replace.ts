@@ -9,7 +9,7 @@
 // and stops, "," replaces and stays, ^ goes back to the last match, and q or
 // RET stops. Any other key stops and then runs.
 
-import { barfIfBufferReadOnly, regexpQuote } from "subr";
+import { barfIfBufferReadOnly, forwardLine, regexpQuote } from "subr";
 import { readBuffer } from "minibuffer";
 
 e8.defineFace({
@@ -751,6 +751,12 @@ for (const [name, doc, value] of [
   ["list-matching-lines-buffer-name-face", "The face of occur's line naming the buffer.", "underline"],
   ["list-matching-lines-prefix-face", "The face of the line numbers occur shows.", "shadow"],
   ["occur-hook", "Functions run after occur makes *Occur*.", null],
+  [
+    "list-matching-lines-default-context-lines",
+    "Default number of context lines included around `list-matching-lines' matches.\nA negative number means to include that many lines before the match.\nA positive number means to include that many lines both before and after.",
+    0,
+  ],
+  ["occur-collect-regexp-history", "The replacements answered at occur's prompt for what to collect, newest first.", ["\\1"]],
 ] as const) {
   e8.defineVariable({ name, doc, value: value as e8.Value });
 }
@@ -778,27 +784,71 @@ e8.addHook("kill-buffer-hook", () => {
 /** A buffer occur searches, the buffer itself rather than its name, with the region it searches if not all of it. */
 type OccurTarget = { buffer: e8.Buffer; region?: [number, number] };
 
-/** What occur was last asked, to make *Occur* again with g. */
-let occurArgs: { regexp: string; targets: OccurTarget[] } | undefined;
+/**
+ * What occur lists around its matches: a number of context lines, as
+ * occur-1's NLINES, or a replacement to collect for each match, as `C-u`
+ * gives it.
+ */
+type OccurLines = number | string;
 
-/** A buffer's lines that match, each with its matches, and how many matches. */
+/** What occur was last asked, to make *Occur* again with g. */
+let occurArgs: { regexp: string; targets: OccurTarget[]; nlines: OccurLines | undefined } | undefined;
+
+/** A line occur lists: a matching line, a line of context around one, or the line between context lines that do not meet. */
+type OccurItem = { line: number; text: string; spans: [number, number][]; target: number } | { context: string } | { separator: true };
+
+/** A buffer's lines that match, each with its matches and the context around it, and how many lines and matches. */
 interface OccurSection {
   target: OccurTarget;
-  lines: { line: number; text: string; spans: [number, number][]; target: number }[];
+  items: OccurItem[];
+  lines: number;
   matches: number;
 }
 
-/** The lines matching `regexp` in a buffer, as occur-engine finds them for one buffer. */
-function occurSection(regexp: string, { buffer: bufferObject, region }: OccurTarget, caseFold: boolean): OccurSection {
+/**
+ * The text of `count` lines from the one at `pos`, forward or, if negative,
+ * back, stopping at the ends of the accessible text, as
+ * occur-accumulate-lines.
+ */
+function accumulateLines(count: number, pos: number): string[] {
+  return e8.saveExcursion(() => {
+    e8.gotoChar(pos);
+    const forward = count > 0;
+    const result: string[] = [];
+    let moved = false;
+    while (count !== 0 && !(forward ? e8.point() === e8.pointMax() : e8.point() === e8.pointMin() && !moved)) {
+      count += forward ? -1 : 1;
+      result.push(e8.bufferSubstringNoProperties(e8.lineBeginningPosition(), e8.lineEndPosition()));
+      moved = forwardLine(forward ? 1 : -1) === 0;
+    }
+    return result;
+  });
+}
+
+/** The lines matching `regexp` in a buffer, with `nlines` lines of context, as occur-engine finds them for one buffer. */
+function occurSection(regexp: string, { buffer: bufferObject, region }: OccurTarget, caseFold: boolean, nlines: number): OccurSection {
   const buffer = e8.bufferName(bufferObject)!;
-  const lines: OccurSection["lines"] = [];
+  const items: OccurItem[] = [];
+  let lines = 0;
   let matches = 0;
   e8.withCurrentBuffer(buffer, () =>
     e8.saveExcursion(() =>
       e8.saveRestriction(() => {
+        // Context may go outside the region, as occur-engine searches it
+        // without narrowing, but not outside the buffer's own narrowing.
+        const [outerMin, outerMax] = [e8.pointMin(), e8.pointMax()];
+        const outside = <T>(f: () => T): T =>
+          e8.saveRestriction(() => {
+            e8.narrowToRegion(outerMin, outerMax);
+            return f();
+          });
         if (region !== undefined) e8.narrowToRegion(region[0], region[1]);
         e8.gotoChar(e8.pointMin());
         let lastLine = -1;
+        // The last line of the match before, and the context after it,
+        // as occur-engine's prev-line and prev-after-lines.
+        let prevLine: number | undefined;
+        let prevAfter: string[] = [];
         while (e8.point() < e8.pointMax() && e8.reSearchForward(regexp, { noerror: true, caseFold }) !== undefined) {
           const [b, e] = [e8.matchBeginning(0)!, e8.matchEnd(0)!];
           const bol = e8.lineBeginningPosition(b);
@@ -827,16 +877,137 @@ function occurSection(regexp: string, { buffer: bufferObject, region }: OccurTar
           if (line !== lastLine) {
             const id = nextOccurTarget++;
             occurTargets.set(id, { buffer, matches: spans.map(([a, f]) => [e8.makeMarker(bol + a), e8.makeMarker(bol + f)]) });
-            lines.push({ line, text, spans, target: id });
+            lines++;
+            const item = { line, text, spans, target: id };
+            // Where the match's lines start and end, and the last of them.
+            const [begpt, endpt] = outside(() => [e8.lineBeginningPosition(b), e8.lineEndPosition(e)]);
+            if (nlines === 0) items.push(item);
+            else {
+              // As occur-context-lines: the context before and after the
+              // match, but not again what the match before showed, with a
+              // line of dashes where the context does not meet.
+              let before = outside(() => accumulateLines(-(1 + Math.abs(nlines)), begpt))
+                .slice(1)
+                .reverse();
+              const after = outside(() => accumulateLines(1 + nlines, endpt)).slice(1);
+              let separator = false;
+              if (prevLine !== undefined && prevAfter.length > 0) {
+                if (prevLine + prevAfter.length >= line - before.length) prevAfter = prevAfter.slice(0, Math.max(0, line - prevLine - before.length - 1));
+                else separator = true;
+              }
+              if (prevLine !== undefined) {
+                if (line - before.length <= prevLine) before = before.slice(before.length - (line - prevLine - 1));
+                else if (nlines < 0) separator = true;
+              }
+              for (const context of prevAfter) items.push({ context });
+              if (separator) items.push({ separator: true });
+              for (const context of before) items.push({ context });
+              items.push(item);
+              prevAfter = nlines > 0 ? after : [];
+            }
+            prevLine = e8.saveRestriction(() => {
+              e8.widen();
+              return e8.lineOf(endpt) + 1;
+            });
             lastLine = line;
           }
           e8.gotoChar(Math.max(e, eol));
           if (e8.point() < e8.pointMax()) e8.gotoChar(e8.point() + 1);
         }
+        // The context after the last match.
+        for (const context of prevAfter) items.push({ context });
       }),
     ),
   );
-  return { target: { buffer: bufferObject, region }, lines, matches };
+  return { target: { buffer: bufferObject, region }, items, lines, matches };
+}
+
+/** How many groups a regexp has, as regexp-opt.el's regexp-opt-depth: its `\(`, but not shy or numbered ones, nor any inside brackets. */
+function regexpOptDepth(regexp: string): number {
+  // An error for a regexp that is not one, as its string-match gives.
+  e8.stringMatch(regexp, "");
+  let count = 0;
+  for (let i = 0; i < regexp.length; i++) {
+    if (regexp[i] === "\\") {
+      if (regexp[i + 1] === "(" && !/^\?[0-9]*:/.test(regexp.slice(i + 2))) count++;
+      i++;
+    } else if (regexp[i] === "[") {
+      // A bracket expression: a ] first is one of its characters, and a [:class:] is one item.
+      let j = i + 1;
+      if (regexp[j] === "^") j++;
+      if (regexp[j] === "]") j++;
+      while (j < regexp.length && regexp[j] !== "]") {
+        const end = regexp[j] === "[" && regexp[j + 1] === ":" ? regexp.indexOf(":]", j + 2) : -1;
+        j = end >= 0 ? end + 2 : j + 1;
+      }
+      i = j;
+    }
+  }
+  return count;
+}
+
+/** *Occur*, made anew when it is one of the buffers searched, which keeps its lines under another name, as occur-1 renames it. */
+function occurBuffer(live: OccurTarget[]): void {
+  const old = e8.getBuffer("*Occur*");
+  if (old !== undefined && live.some((t) => t.buffer === old)) e8.withCurrentBuffer(old, () => e8.call("rename-uniquely"));
+  e8.getBufferCreate("*Occur*");
+}
+
+/**
+ * Puts in *Occur* what `template` makes of each match of `regexp`, a line
+ * each, as occur-1 collects with match-substitute-replacement. Returns how
+ * many matches there are.
+ */
+function occurCollect(regexp: string, template: string, targets: OccurTarget[]): number {
+  const live = targets.filter((t) => e8.bufferLiveP(t.buffer));
+  occurBuffer(live);
+  const collected: e8.PropertizedString[] = [];
+  // The replacement is made on the match's own text, with the match's
+  // data moved to it, as match-substitute-replacement does.
+  const scratch = e8.generateNewBufferName(" *occur-collect*");
+  e8.getBufferCreate(scratch);
+  try {
+    for (const { buffer, region } of live) {
+      e8.withCurrentBuffer(buffer, () =>
+        e8.saveExcursion(() => {
+          e8.gotoChar(region?.[0] ?? e8.pointMin());
+          while (e8.reSearchForward(regexp, { bound: region?.[1], noerror: true }) !== undefined) {
+            const [b, e] = [e8.matchBeginning(0)!, e8.matchEnd(0)!];
+            const text = e8.bufferSubstring(b, e);
+            collected.push(
+              e8.withCurrentBuffer(scratch, () => {
+                e8.deleteRegion(e8.pointMin(), e8.pointMax());
+                e8.insert(text);
+                e8.matchDataTranslate(e8.pointMin() - b);
+                e8.replaceMatch(template);
+                return e8.bufferSubstring(e8.pointMin(), e8.pointMax());
+              }),
+            );
+            // An empty match goes on from the next character, where Emacs's would find itself again for ever.
+            if (e === b) {
+              if (e8.point() >= (region?.[1] ?? e8.pointMax())) break;
+              e8.gotoChar(e8.point() + 1);
+            }
+          }
+        }),
+      );
+    }
+  } finally {
+    e8.call("kill-buffer", scratch);
+  }
+  e8.withCurrentBuffer("*Occur*", () => {
+    if (e8.variable("major-mode") === "occur-mode") forgetOccurTargets(e8.currentBuffer().id);
+    e8.call("fundamental-mode");
+    e8.letBind({ "inhibit-read-only": true }, () => {
+      e8.deleteRegion(e8.pointMin(), e8.pointMax());
+      // A line each, unless what was collected ends one.
+      for (const str of collected) {
+        e8.insert(str);
+        if (e8.currentColumn() !== 0) e8.insert("\n");
+      }
+    });
+  });
+  return collected.length;
 }
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
@@ -849,48 +1020,59 @@ const countDescr = (matches: number, lines: number) =>
  * does: a buffer's lines under a line saying how many matched there, and
  * for several buffers the total first. Returns how many matches there are.
  */
-function occurIn(regexp: string, targets: OccurTarget[]): number {
+function occurIn(regexp: string, targets: OccurTarget[], nlines: number | undefined): number {
   // Case folds as the buffer occur was asked from says, as occur-1 works it out once.
   const caseFold = regexpFoldsCase(regexp);
   const live = targets.filter((t) => e8.bufferLiveP(t.buffer));
-  // An *Occur* searched keeps its lines under another name, and a new one is made, as occur-1 renames it.
-  const old = e8.getBuffer("*Occur*");
-  if (old !== undefined && live.some((t) => t.buffer === old)) e8.withCurrentBuffer(old, () => e8.call("rename-uniquely"));
-  const sections = live.map((t) => occurSection(regexp, t, caseFold));
+  occurBuffer(live);
+  // The default as *Occur* sees it, where occur-1 reads it.
+  const context = nlines ?? e8.withCurrentBuffer("*Occur*", () => Number(e8.variable("list-matching-lines-default-context-lines") ?? 0));
+  const sections = live.map((t) => occurSection(regexp, t, caseFold, Math.trunc(context) || 0));
   // Several buffers as the live ones count them, as occur-engine gets them.
   const multi = live.length > 1;
-  e8.getBufferCreate("*Occur*");
   e8.withCurrentBuffer("*Occur*", () => {
     // The lines it listed before go, and their markers with them.
     const occur = e8.currentBuffer().id;
     forgetOccurTargets(occur);
-    for (const section of sections) for (const { target } of section.lines) occurTargets.get(target)!.occur = occur;
+    for (const section of sections) for (const item of section.items) if ("target" in item) occurTargets.get(item.target)!.occur = occur;
     if (e8.variable("major-mode") !== "occur-mode") e8.call("occur-mode");
     const titleFace = String(e8.variable("list-matching-lines-buffer-name-face") ?? "underline");
+    const prefixFace = String(e8.variable("list-matching-lines-prefix-face") ?? "shadow");
     e8.letBind({ "inhibit-read-only": true }, () => {
       e8.deleteRegion(e8.pointMin(), e8.pointMax());
-      const found = sections.filter((sec) => sec.lines.length > 0);
+      const found = sections.filter((sec) => sec.lines > 0);
       if (multi && found.length > 0) {
         const total = found.reduce((n, sec) => n + sec.matches, 0);
-        const lines = found.reduce((n, sec) => n + sec.lines.length, 0);
+        const lines = found.reduce((n, sec) => n + sec.lines, 0);
         e8.insert(e8.propertize(`${countDescr(total, lines)} total for "${regexp}":`, { face: titleFace }));
         e8.insert("\n");
       }
       // The last buffer first, as occur-engine puts each buffer's lines at the top.
-      for (const { target, lines, matches } of [...found].reverse()) {
+      for (const { target, items, lines, matches } of [...found].reverse()) {
         const { region } = target;
         const buffer = e8.bufferName(target.buffer);
         const header =
-          `${countDescr(matches, lines.length)}` +
+          `${countDescr(matches, lines)}` +
           // The regexp only for one buffer, as the total says it for several.
           (multi ? "" : ` for "${regexp}"`) +
           ` in buffer: ${buffer}` +
           (region === undefined ? "" : ` within region: ${region[0] + 1}-${region[1] + 1}`);
         e8.insert(e8.propertize(header, { face: titleFace, "read-only": true }));
         e8.insert("\n");
-        for (const { line, text, spans, target: id } of lines) {
+        for (const item of items) {
+          // Context lines and the dashes between them, as occur-engine-add-prefix gives them.
+          if ("separator" in item) {
+            e8.insert(e8.propertize("-------\n", { face: prefixFace }));
+            continue;
+          }
+          if ("context" in item) {
+            e8.insert(e8.propertize("       :", { face: prefixFace }));
+            e8.insert(`${item.context}\n`);
+            continue;
+          }
+          const { line, text, spans, target: id } = item;
           const start = e8.point();
-          e8.insert(e8.propertize(String(line).padStart(7) + ":", { face: String(e8.variable("list-matching-lines-prefix-face") ?? "shadow"), "occur-prefix": true, "read-only": true }));
+          e8.insert(e8.propertize(String(line).padStart(7) + ":", { face: prefixFace, "occur-prefix": true, "read-only": true }));
           // The line, its matches in list-matching-lines-face.
           const face = String(e8.variable("list-matching-lines-face") ?? "match");
           let at = 0;
@@ -913,11 +1095,15 @@ function occurIn(regexp: string, targets: OccurTarget[]): number {
   return sections.reduce((n, sec) => n + sec.matches, 0);
 }
 
-/** Makes *Occur* for a regexp in some buffers, shows it and says how many matches, as occur-1. */
-function runOccur(regexp: string, targets: OccurTarget[]): void {
+/**
+ * Makes *Occur* for a regexp in some buffers, with `nlines` lines of
+ * context, list-matching-lines-default-context-lines if not given, or what
+ * a replacement collects, shows it and says how many matches, as occur-1.
+ */
+function runOccur(regexp: string, targets: OccurTarget[], nlines?: OccurLines): void {
   if (regexp === "") e8.signal("error", "Occur doesn't work with the empty regexp");
-  occurArgs = { regexp, targets };
-  const count = occurIn(regexp, targets);
+  occurArgs = { regexp, targets, nlines };
+  const count = typeof nlines === "string" ? occurCollect(regexp, nlines, targets) : occurIn(regexp, targets, nlines);
   const live = targets.filter((t) => e8.bufferLiveP(t.buffer)).length;
   const killed = targets.length - live;
   e8.message(
@@ -929,48 +1115,58 @@ function runOccur(regexp: string, targets: OccurTarget[]): void {
   }
   e8.call("display-buffer", "*Occur*");
   e8.setVariable("next-error-last-buffer", e8.getBuffer("*Occur*") ?? null);
-  e8.withCurrentBuffer("*Occur*", () => e8.runHooks("occur-hook"));
-}
-
-/** Reads the regexp occur lists lines for, the last one by default, as occur-read-primary-args. */
-export async function readOccurRegexp(): Promise<string> {
-  const history = e8.variable("regexp-history");
-  const def = Array.isArray(history) && typeof history[0] === "string" ? history[0] : undefined;
-  const answer = await e8.readString(def === undefined ? "List lines matching regexp: " : `List lines matching regexp (default ${def}): `, {
-    history: "regexp-history",
+  e8.withCurrentBuffer("*Occur*", () => {
+    e8.setVariable("buffer-read-only", true);
+    e8.setBufferModified(false);
+    e8.runHooks("occur-hook");
   });
-  const regexp = answer === "" && def !== undefined ? def : answer;
+}
+
+/** Reads a regexp, the first of a history by default, as read-regexp does with a default from it. */
+async function readRegexpFrom(prompt: string, history: string): Promise<string> {
+  const past = e8.variable(history);
+  const def = Array.isArray(past) && typeof past[0] === "string" ? past[0] : undefined;
+  const answer = await e8.readString(def === undefined ? `${prompt}: ` : `${prompt} (default ${def}): `, { history });
+  return answer === "" && def !== undefined ? def : answer;
+}
+
+/**
+ * Reads what occur and its kin are asked, as occur-read-primary-args: the
+ * regexp, and how many lines of context a numeric prefix argument gives,
+ * or, with `C-u`, what to collect for each match, the whole match if the
+ * regexp has no groups.
+ */
+export async function readOccurArgs(prefix: e8.PrefixArg): Promise<[string, OccurLines | undefined]> {
+  const collect = Array.isArray(prefix);
+  const regexp = await readRegexpFrom(collect ? "Collect strings matching regexp" : "List lines matching regexp", "regexp-history");
   if (regexp === "") e8.userError("Empty regexp");
-  return regexp;
+  if (collect) return [regexp, regexpOptDepth(regexp) === 0 ? "\\&" : await readRegexpFrom("Regexp to collect", "occur-collect-regexp-history")];
+  return [regexp, prefix === null ? undefined : e8.prefixNumericValue(prefix)];
 }
 
-/** Lists the lines matching a regexp in several buffers in *Occur*, as multi-occur. */
-export function multiOccur(buffers: (string | e8.Buffer)[], regexp: string): void {
-  runOccur(
-    regexp,
-    // A buffer killed already counts as killed, as occur-1 counts it.
-    buffers.flatMap((b) => {
-      const buffer = typeof b === "string" ? e8.getBuffer(b) : b;
-      return buffer === undefined ? [] : [{ buffer }];
-    }),
-  );
+/** The buffers occur is given as targets, those killed already left out, so that they count as killed, as occur-1 counts them. */
+function targetsOf(buffers: (string | e8.Value)[]): OccurTarget[] {
+  return buffers.flatMap((b) => {
+    const buffer = typeof b === "string" ? e8.getBuffer(b) : (b as e8.Buffer);
+    return buffer === undefined ? [] : [{ buffer }];
+  });
 }
 
-// For code, as Emacs's occur-1: the regexp, context lines (not shown in E8) and the buffers.
-e8.defun("occur-1", (regexp: string, _nlines: e8.Value, buffers: e8.Value[]) =>
-  runOccur(
-    regexp,
-    buffers.flatMap((b) => {
-      const buffer = typeof b === "string" ? e8.getBuffer(b) : (b as e8.Buffer);
-      return buffer === undefined ? [] : [{ buffer }];
-    }),
-  ),
+/** Lists the lines matching a regexp in several buffers in *Occur*, as multi-occur, with `nlines` as occur-1 takes it. */
+export function multiOccur(buffers: (string | e8.Buffer)[], regexp: string, nlines?: OccurLines): void {
+  runOccur(regexp, targetsOf(buffers), nlines);
+}
+
+// For code, as Emacs's occur-1: the regexp, the lines of context or what to collect, and the buffers.
+e8.defun("occur-1", (regexp: string, nlines: e8.Value, buffers: e8.Value[]) =>
+  runOccur(regexp, targetsOf(buffers), typeof nlines === "number" || typeof nlines === "string" ? nlines : undefined),
 );
 
 e8.defineCommand({
   name: "multi-occur",
   doc: "Show all lines in buffers BUFS containing a match for REGEXP.\nThis function acts on multiple buffers; otherwise, it is exactly like\n`occur'.  When you invoke this command interactively, you must specify\nthe buffer names that you want, one by one.",
-  run: async () => {
+  params: [{ name: "arg", kind: "prefix" }],
+  run: async (arg: e8.PrefixArg) => {
     const bufs = [readBuffer("First buffer to search: ", e8.bufferName(), true)];
     // A buffer named twice is searched twice, as Emacs's cl-pushnew of new strings leaves it.
     for (;;) {
@@ -978,7 +1174,7 @@ e8.defineCommand({
       if (next === "") break;
       bufs.push(next);
     }
-    multiOccur(bufs, await readOccurRegexp());
+    multiOccur(bufs, ...(await readOccurArgs(arg)));
   },
 });
 
@@ -994,7 +1190,9 @@ e8.defineCommand({
       { history: "regexp-history" },
     );
     const bufregexp = input === "" ? def : input;
-    const regexp = await readOccurRegexp();
+    // Asked as occur asks, though what it gives for the lines is taken
+    // for ALLBUFS in Emacs, so it lists no context and collects nothing.
+    const [regexp] = await readOccurArgs(allbufs);
     if (bufregexp === undefined) return;
     const buffers = e8.bufferList().filter((b) => {
       const name = allbufs !== null ? b : e8.withCurrentBuffer(b, () => e8.bufferFileName());
@@ -1011,13 +1209,17 @@ e8.defineCommand({
   name: "occur",
   doc:
     "List the lines of the buffer, or of the region if it is active, that match a regexp, in *Occur*.\n\n" +
-    "There RET goes to a line's match, C-o shows it, n and p go through them, and M-g n does from anywhere.",
-  run: async () => {
-    const regexp = await readOccurRegexp();
+    "There RET goes to a line's match, C-o shows it, n and p go through them, and M-g n does from anywhere.\n\n" +
+    "A numeric prefix argument shows that many lines of context around each match, or before it only if negative; " +
+    "list-matching-lines-default-context-lines does without one. With C-u, each match is collected instead, " +
+    "as a regexp's replacement asked for, \\1 by default, or the whole match if the regexp has no groups.",
+  params: [{ name: "arg", kind: "prefix" }],
+  run: async (arg: e8.PrefixArg) => {
+    const [regexp, nlines] = await readOccurArgs(arg);
     const mark = e8.mark();
     const region: [number, number] | undefined =
       e8.regionActive() && mark !== undefined ? [Math.min(mark, e8.point()), Math.max(mark, e8.point())] : undefined;
-    runOccur(regexp, [{ buffer: e8.currentBuffer(), region }]);
+    runOccur(regexp, [{ buffer: e8.currentBuffer(), region }], nlines);
   },
 });
 e8.bindKey("M-s o", "occur");
@@ -1103,7 +1305,7 @@ e8.defineCommand({
   name: "occur-revert-buffer",
   doc: "Make *Occur* again, for the same regexp in the same buffer.",
   run: () => {
-    if (occurArgs !== undefined) runOccur(occurArgs.regexp, occurArgs.targets);
+    if (occurArgs !== undefined) runOccur(occurArgs.regexp, occurArgs.targets, occurArgs.nlines);
   },
 });
 

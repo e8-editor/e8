@@ -75,9 +75,13 @@ declare global {
       /**
        * Show all lines in marked buffers containing a match for a regexp.
        *
+       * The prefix argument is taken as occur takes it.
+       *
+       * @param arg raw prefix argument
+       *
        * Defined in packages/buff-menu.ts.
        */
-      "Buffer-menu-multi-occur": [];
+      "Buffer-menu-multi-occur": [arg?: PrefixArg | boolean];
       /**
        * Mark this line's buffer as not modified, or with a prefix argument as modified.
        *
@@ -4953,9 +4957,11 @@ declare global {
        * `occur'.  When you invoke this command interactively, you must specify
        * the buffer names that you want, one by one.
        *
+       * @param arg raw prefix argument
+       *
        * Defined in packages/replace.ts.
        */
-      "multi-occur": [];
+      "multi-occur": [arg?: PrefixArg | boolean];
       /**
        * Show all lines matching REGEXP in buffers specified by BUFREGEXP.
        * Normally BUFREGEXP matches against each buffer's visited file name,
@@ -5080,9 +5086,13 @@ declare global {
        *
        * There RET goes to a line's match, C-o shows it, n and p go through them, and M-g n does from anywhere.
        *
+       * A numeric prefix argument shows that many lines of context around each match, or before it only if negative; list-matching-lines-default-context-lines does without one. With C-u, each match is collected instead, as a regexp's replacement asked for, \1 by default, or the whole match if the regexp has no groups.
+       *
+       * @param arg raw prefix argument
+       *
        * Defined in packages/replace.ts.
        */
-      "occur": [];
+      "occur": [arg?: PrefixArg | boolean];
       /**
        * The mode of *Occur*: the lines matching a regexp. RET goes to one, o in another window, C-o shows it, n and p and M-n and M-p move, g lists them again.
        *
@@ -15012,6 +15022,14 @@ declare global {
        */
       "list-matching-lines-buffer-name-face": Value;
       /**
+       * Default number of context lines included around `list-matching-lines' matches.
+       * A negative number means to include that many lines before the match.
+       * A positive number means to include that many lines both before and after.
+       *
+       * Defined in packages/replace.ts.
+       */
+      "list-matching-lines-default-context-lines": Value;
+      /**
        * The face occur shows matches in.
        *
        * Defined in packages/replace.ts.
@@ -15252,6 +15270,12 @@ declare global {
        * Defined in packages/nsm.ts.
        */
       "nsm-temporary-host-settings": Value;
+      /**
+       * The replacements answered at occur's prompt for what to collect, newest first.
+       *
+       * Defined in packages/replace.ts.
+       */
+      "occur-collect-regexp-history": Value;
       /**
        * Functions run after occur makes *Occur*.
        *

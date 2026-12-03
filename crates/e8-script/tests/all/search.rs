@@ -494,6 +494,47 @@ fn multi_occur_lists_the_buffers_as_emacs_does() {
     );
 }
 
+/// multi-occur with lines of context, and collecting what a replacement
+/// makes of each match, as Emacs 30.2's occur-1 gives them for the same
+/// two buffers (asked of it in batch).
+#[test]
+fn multi_occur_shows_context_and_collects_as_emacs_does() {
+    let (mut ed, s) = setup("");
+    let got = s
+        .eval_expression(
+            &mut ed,
+            r#"(() => {
+  e8.withCurrentBuffer(e8.getBufferCreate("alpha"), () => e8.insert("one apple\ntwo pear\nthree\napple apple pie\n"));
+  e8.withCurrentBuffer(e8.getBufferCreate("beta"), () => e8.insert("no fruit\nan apple a day\nend\n"));
+  e8.funcall("occur-1", "apple", 1, ["alpha", "beta"]);
+  const context = e8.withCurrentBuffer("*Occur*", () => e8.bufferText());
+  e8.funcall("occur-1", "a\\(p+\\)le", "<\\1>", ["alpha", "beta"]);
+  return JSON.stringify([context, ...e8.withCurrentBuffer("*Occur*", () => [e8.bufferText(), e8.variable("major-mode")])]);
+})()"#,
+        )
+        .unwrap();
+    let got: String = serde_json::from_str(&got).unwrap();
+    assert_eq!(
+        got,
+        serde_json::to_string(&serde_json::json!([
+            "4 matches in 3 lines total for \"apple\":\n1 match in buffer: beta\n       :no fruit\n      2:an apple a day\n       :end\n3 matches in 2 lines in buffer: alpha\n      1:one apple\n       :two pear\n-------\n       :three\n      4:apple apple pie\n",
+            "<pp>\n<pp>\n<pp>\n<pp>\n",
+            "fundamental-mode"
+        ]))
+        .unwrap()
+    );
+}
+
+/// Collecting a regexp that matches the empty string goes on past each
+/// empty match, where Emacs's would find it again for ever.
+#[test]
+fn occur_collecting_empty_matches_ends() {
+    let (mut ed, s) = setup("ab\ncd\n");
+    let got = s.eval_expression(&mut ed, r#"(e8.funcall("occur-1", "^", "x", [e8.currentBuffer()]), e8.withCurrentBuffer("*Occur*", () => e8.bufferText()))"#).unwrap();
+    // At each line's start and at the end of the buffer.
+    assert_eq!(got, r#""x\nx\nx\n""#);
+}
+
 /// g in *Occur* after a buffer it listed was killed lists the live one as
 /// one buffer and counts the killed one, as Emacs's occur-1 does; *Occur*
 /// itself searched keeps its lines under another name.
