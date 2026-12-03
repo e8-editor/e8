@@ -1963,12 +1963,25 @@
       native.maybeQuit();
     },
     withLocalQuit(fn) {
-      // As with-local-quit: inhibit-quit off for the body, and a quit
-      // deferred before it signalled once the body is done.
-      return e8.letBind({ "inhibit-quit": false }, () => {
-        e8.maybeQuit();
-        return fn();
-      });
+      // As with-local-quit: inhibit-quit off for the body, so a quit
+      // asked for before or during it signals there. The quit ends the
+      // body only: quit-flag is set again, and the code around it goes
+      // on, given undefined, quitting once quitting is not inhibited, at
+      // once if it is not now.
+      return e8.conditionCase(
+        () =>
+          e8.letBind({ "inhibit-quit": false }, () => {
+            e8.maybeQuit();
+            return fn();
+          }),
+        {
+          quit: () => {
+            e8.setQuitFlag(true);
+            e8.maybeQuit();
+            return undefined;
+          },
+        },
+      );
     },
     fontSpec: (...plist) => native.fontSpec(plist),
     fontGet: (font, property) => native.fontGet(font, String(property)) ?? undefined,

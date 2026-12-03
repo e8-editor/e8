@@ -26138,8 +26138,8 @@ declare global {
     function colorSupportedP(color: string): boolean;
     /** Signal quit if C-g was typed and inhibit-quit is nil, as maybe_quit. Loops check it themselves every 1024 iterations, and every call into the editor does. */
     function maybeQuit(): void;
-    /** Run fn with inhibit-quit nil, so C-g quits it even where quitting is inhibited, as with-local-quit. */
-    function withLocalQuit<T>(fn: () => T): T;
+    /** Run fn with inhibit-quit nil, so C-g quits it even where quitting is inhibited, as with-local-quit: the quit ends fn only, giving undefined, and quit-flag is left set for the code around it, which quits once quitting is not inhibited. */
+    function withLocalQuit<T>(fn: () => T): T | undefined;
     /**
      * A font spec, as font-spec: properties and values in turn, such as
      * `fontSpec(":family", "Menlo", ":size", 12, ":weight", Symbol.for("bold"))`.

@@ -69,14 +69,21 @@ fn inhibit_quit_defers_it_to_the_first_call_after() {
         .expect_err("quit after");
     assert!(err.to_string().contains("Quit"), "{err}");
     assert_eq!(ed.variable("done"), Some(Value::Bool(true)), "the inhibited part ran to its end");
-    // with-local-quit quits inside where it is inhibited outside.
+    // with-local-quit quits inside where it is inhibited outside, and the
+    // quit ends only its body: the code around it goes on, given nil, with
+    // quit-flag set again, as Emacs's macro catches quit and sets it.
     let got = s
         .eval_expression(
             &mut ed,
-            "e8.letBind({ 'inhibit-quit': true }, () => e8.conditionCase(() => e8.withLocalQuit(() => { e8.setQuitFlag(true); e8.point(); return 'no'; }), { quit: () => 'quit inside' }))",
+            "e8.letBind({ 'inhibit-quit': true }, () => { const got = e8.conditionCase(() => e8.withLocalQuit(() => { e8.setQuitFlag(true); e8.point(); return 'no'; }), { quit: () => 'quit around' }); const flag = e8.quitFlag(); e8.setQuitFlag(false); return JSON.stringify([got ?? null, flag]); })",
         )
         .unwrap();
-    assert_eq!(got, "\"quit inside\"");
+    assert_eq!(got, r#""[null,true]""#);
+    // Where quitting is not inhibited around it, the quit goes on out.
+    let got = s
+        .eval_expression(&mut ed, "e8.conditionCase(() => e8.withLocalQuit(() => { e8.setQuitFlag(true); e8.point(); return 'no'; }), { quit: () => 'quit around' })")
+        .unwrap();
+    assert_eq!(got, "\"quit around\"");
 }
 
 #[test]
