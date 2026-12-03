@@ -224,9 +224,12 @@ fn run_as_agent(ed: &mut Editor, scripting: Option<&Scripting>, name: &str, args
     let mut requested = None;
     let (text, failed, now) = in_window(ed, &is_agent_buffer, target, |ed| {
         let action = ed.begin_agent_action(&allowed);
-        let (mut text, failed) = run_tool(ed, scripting, name, args);
-        // Keys nothing read yet would run later, as the user's and past the permission check.
+        let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run_tool(ed, scripting, name, args)));
+        // Keys nothing read yet would run later, as the user's and past the
+        // permission check. Ended even if the tool panicked, so the user's
+        // keys come back and the agent no longer acts.
         let end = ed.end_agent_action(action);
+        let (mut text, failed) = ran.unwrap_or_else(|panic| std::panic::resume_unwind(panic));
         requested = end.requested;
         if end.unused > 0 {
             text.push_str(&format!("\n{} of the keys were not used: nothing was reading them.", end.unused));
@@ -249,7 +252,8 @@ fn run_as_agent(ed: &mut Editor, scripting: Option<&Scripting>, name: &str, args
     // What the user typed before the question was there is no answer to
     // it: keys kept while the tool's command slept would be read first.
     ed.discard_input();
-    let answer = ed.read_char_choice(&format!("Let {who} {effect}? (y, ! for always or n) "), &['y', '!', 'n']).unwrap_or_default();
+    let question = format!("Let {who} {effect}? (y, ! for always or n) ");
+    let answer = ed.without_macro_recording(|ed| ed.read_char_choice(&question, &['y', '!', 'n'])).unwrap_or_default();
     ed.take_error();
     let said = match answer.as_str() {
         "y" => {

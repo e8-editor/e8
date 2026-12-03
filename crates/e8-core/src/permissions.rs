@@ -19,6 +19,8 @@ use std::collections::VecDeque;
 use crate::editor::Editor;
 use crate::error::{Error, Result};
 use crate::key::{Key, format_keys};
+use crate::keymap::KeymapId;
+use crate::prefix::PrefixArg;
 
 #[derive(Default)]
 pub(crate) struct Permissions {
@@ -42,6 +44,8 @@ pub struct AgentAction {
     unread: VecDeque<Key>,
     prefix: Vec<Key>,
     esc_prefix: bool,
+    prefix_arg: Option<PrefixArg>,
+    transient_map: Option<KeymapId>,
 }
 
 /// How an agent's action ended, from [`Editor::end_agent_action`].
@@ -70,29 +74,42 @@ impl Editor {
             unread: std::mem::take(&mut self.keyboard.unread_keys),
             prefix: std::mem::take(&mut self.keyboard.pending_keys),
             esc_prefix: std::mem::take(&mut self.keyboard.esc_prefix),
+            prefix_arg: self.prefix_arg.take(),
+            transient_map: self.transient_map.take(),
         }
     }
 
     /// Ends an agent's action, putting back what
     /// [`Editor::begin_agent_action`] set aside. The keys it left for
     /// someone to read, typed ahead, given back as `unread-command-events`
-    /// or a prefix still open, are thrown away and counted: read later,
-    /// they would run as the user's, past the permission check.
+    /// or a prefix still open, are thrown away and counted, as is a prefix
+    /// argument it left for the next command, with the keymap that would
+    /// have read its next key: read later, they would run as the user's,
+    /// past the permission check, as `C-u C-x s` saves without asking.
     pub fn end_agent_action(&mut self, before: AgentAction) -> AgentActionEnd {
         let requested = self.permissions.requested.take();
         let left = std::mem::take(&mut self.keyboard.pending_keys);
         let esc = std::mem::take(&mut self.keyboard.esc_prefix);
-        let unused = self.keyboard.typeahead.len() + self.keyboard.unread_keys.len() + left.len() + esc as usize;
-        // The prefix's echo goes with it.
+        let argument = self.prefix_arg.take().is_some();
+        let map = self.transient_map.take().is_some();
+        let unused = self.keyboard.typeahead.len() + self.keyboard.unread_keys.len() + left.len() + esc as usize + argument as usize;
+        // The prefix's echo goes with it, as `C-x-` or `C-u-`.
         if (!left.is_empty() && self.message.as_deref() == Some(format!("{}-", format_keys(&left)).as_str()))
             || (esc && self.message.as_deref() == Some("ESC-"))
+            || ((argument || map) && self.message.as_deref().is_some_and(|m| m.ends_with('-')))
         {
             self.message = None;
+        }
+        // And the user's comes back.
+        if !before.prefix.is_empty() {
+            self.message = Some(format!("{}-", format_keys(&before.prefix)));
         }
         self.keyboard.typeahead = before.typeahead;
         self.keyboard.unread_keys = before.unread;
         self.keyboard.pending_keys = before.prefix;
         self.keyboard.esc_prefix = before.esc_prefix;
+        self.prefix_arg = before.prefix_arg;
+        self.transient_map = before.transient_map;
         self.permissions = Permissions { agent_acting: before.acting, allowed: before.allowed, requested: before.requested };
         AgentActionEnd { unused, requested }
     }

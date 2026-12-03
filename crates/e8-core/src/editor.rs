@@ -2050,9 +2050,12 @@ impl Editor {
         // Movement is not kept in macros, as Emacs keeps it out, nor in the
         // lossage, where Emacs keeps a window's first and last.
         let movement = key.code == KeyCode::MouseMovement;
-        // While a keyboard macro is being defined, record the keys typed.
+        // While a keyboard macro is being defined, record the keys typed,
+        // but not an agent's: replayed by the user, they would run as the
+        // user's, past the permission check.
         if self.executing_macro == 0
             && !movement
+            && !self.agent_acting()
             && let Some(keys) = &mut self.defining_macro
         {
             let starts_sequence =

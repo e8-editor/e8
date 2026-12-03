@@ -806,3 +806,46 @@ fn a_prefix_a_tool_leaves_does_not_run_as_the_users() {
     assert!(file.exists(), "the user's own C-c w ran");
     assert_eq!(driven_text(&d), "wU", "as theirs");
 }
+
+#[test]
+fn a_prefix_argument_passes_neither_way() {
+    // A client's C-u would give the user's next command its argument, as
+    // C-u C-x s saves without asking; the user's C-u is theirs, not the
+    // client's.
+    let dir = tempfile::tempdir().unwrap();
+    let d = sleeping_editor(&dir.path().join("out.txt"));
+    let client = Default::default();
+    let said = tool_said(&send_tool(&d, &client, "press_keys", json!({ "keys": "C-u" }))).expect("the tool ended");
+    assert!(said.contains("1 of the keys were not used"), "{said}");
+    user_key(&d, "x");
+    assert_eq!(driven_text(&d), "x", "x typed once");
+
+    user_key(&d, "C-u");
+    send_tool(&d, &client, "type_text", json!({ "text": "a" }));
+    user_key(&d, "b");
+    assert_eq!(driven_text(&d), "xabbbb", "the client's a once, the user's b four times");
+}
+
+#[test]
+fn a_clients_keys_are_not_recorded_in_the_users_macro() {
+    // Replayed by the user, the client's W would run as theirs and write
+    // the file unasked; nor is the user's answer to the client's question
+    // a key of the macro.
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("out.txt");
+    let d = sleeping_editor(&file);
+    let client = Default::default();
+    user_key(&d, "C-x");
+    user_key(&d, "(");
+    user_key(&d, "a");
+    let reply = send_tool(&d, &client, "press_keys", json!({ "keys": "W" }));
+    assert!(d.with(|ed| ed.prompt().is_some_and(|p| p.contains("Let"))), "the client's W asks");
+    user_key(&d, "n");
+    assert!(tool_said(&reply).is_some_and(|s| s.contains("declined")));
+    user_key(&d, "C-x");
+    user_key(&d, ")");
+    user_key(&d, "C-x");
+    user_key(&d, "e");
+    assert!(!file.exists(), "W did not run when the macro did");
+    assert_eq!(driven_text(&d), "aa", "the macro is the user's a alone");
+}

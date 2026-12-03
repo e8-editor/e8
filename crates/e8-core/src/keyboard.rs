@@ -726,6 +726,18 @@ impl Editor {
         }
     }
 
+    /// Runs `f`, keeping the keys it reads out of the keyboard macro being
+    /// defined, as an agent's approval question does: its answer is the
+    /// user's to the agent, not a key of the macro.
+    pub fn without_macro_recording<T>(&mut self, f: impl FnOnce(&mut Editor) -> T) -> T {
+        let recorded = self.defining_macro.as_ref().map(Vec::len);
+        let result = f(self);
+        if let (Some(n), Some(keys)) = (recorded, &mut self.defining_macro) {
+            keys.truncate(n);
+        }
+        result
+    }
+
     /// Puts an event into the keyboard macro being defined, as
     /// `store-kbd-macro-event`; it is ignored when none is.
     pub fn store_kbd_macro_event(&mut self, key: &str) -> Result<()> {
