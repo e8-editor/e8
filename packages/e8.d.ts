@@ -2447,7 +2447,9 @@ declare global {
        */
       "dired-toggle-marks": [];
       /**
-       * Undo marks and flags, as far as the buffer remembers them. Changes to files stay.
+       * Undo in a Dired buffer.
+       *
+       * This doesn't recover lost files, it just undoes changes in the buffer itself. You can use it to recover marks, killed lines or subdirs.
        *
        * Defined in packages/dired.ts.
        */
