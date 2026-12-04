@@ -259,6 +259,23 @@ impl Editor {
         ((x * cw as f64).trunc() as f32, (y * lh as f64).trunc() as f32)
     }
 
+    /// Whether the pointer is over `window`'s header line, and if so the
+    /// column of its text it is at, counted from the text's start: none
+    /// in the space before the text.
+    pub(crate) fn header_line_column_at_pointer(&self, window: WindowId) -> Option<Option<usize>> {
+        let p = self.pointer()?;
+        if self.window_frame(window) != Some(p.frame) || self.part_at(window, p.x, p.y) != Some(WindowPart::HeaderLine) {
+            return None;
+        }
+        let rect = self.window_pixel_rect(window)?;
+        let (cw, _) = self.cell();
+        // A graphical front end starts the header line's text a fringe in,
+        // as the GUI draws it, half the fringes it reports; a terminal at once.
+        let inset = self.text_metrics().window_chrome().fringes / 2.0;
+        let x = p.x - rect.x - inset;
+        Some((x >= 0.0).then(|| (x / cw).floor() as usize))
+    }
+
     /// The part of a window at a place in its frame's units, as window.c's
     /// coordinates_in_window: E8 has no window dividers or scroll bars, its
     /// fringes are outside its margins, and on a terminal a window with one

@@ -4892,6 +4892,12 @@ declare global {
        */
       "mouse-select-line": [];
       /**
+       * Select the window clicked on, as a click on its header line does.
+       *
+       * Defined in packages/mouse.ts.
+       */
+      "mouse-select-window": [];
+      /**
        * Select the word double-clicked on, or the run of spaces or the character.
        *
        * Emacs does this inside mouse-drag-region when it counts two clicks; E8 binds it to <double-mouse-1>.
@@ -10306,6 +10312,12 @@ declare global {
        * Defined in packages/simple.ts.
        */
       "tabify": [arg?: PrefixArg | boolean];
+      /**
+       * Sort the list by the column whose title the mouse clicked on the header line; again to reverse it.
+       *
+       * Defined in packages/tabulated-list.ts.
+       */
+      "tabulated-list-col-sort": [];
       /**
        * The parent of modes that list entries in columns, titled in the header line. S sorts by the column point is in, n and p move by lines, M-<left> and M-<right> by columns, and { and } narrow and widen a column.
        *
@@ -26192,12 +26204,14 @@ declare global {
     function splitWindow(window?: WindowLike, side?: "below" | "right" | "above" | "left", size?: number): Window;
     /**
      * Where the last mouse event happened: its window, the buffer position
-     * under the mouse if there is text there, and for a drag where it started.
+     * under the mouse if there is text there, and for a drag where it started;
+     * on a tab bar the column clicked, and on a header line, where the key
+     * comes after <header-line>, the column clicked counted from its start.
      * Commands bound to mouse keys such as "<mouse-1>" read it, as Emacs
      * commands read their event.
      */
     function lastMouseEvent():
-      | { window: Window; position?: number; start?: { window: Window; position?: number }; tabBar?: number }
+      | { window: Window; position?: number; start?: { window: Window; position?: number }; tabBar?: number; headerLine?: number }
       | undefined;
     /** The name of the buffer a window shows, the selected one by default. */
     function windowBuffer(window?: WindowLike): string | undefined;
