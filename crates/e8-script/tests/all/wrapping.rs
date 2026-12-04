@@ -162,6 +162,20 @@ fn screen_line_ends_take_a_count_and_select_with_shift() {
 }
 
 #[test]
+fn orgs_line_keys_count_screen_lines_in_visual_line_mode() {
+    // As Org's (beginning-of-visual-line n): C-u 2 C-a and C-u 2 C-e on a
+    // long heading go to its second screen line, as Emacs 30.2 does in a
+    // window 20 wide, not to the next line of text.
+    let (mut ed, _scripting) = setup("* the quick brown fox jumps over the lazy dog\nsecond line\n");
+    ed.call("org-mode", vec![]).unwrap();
+    ed.call("visual-line-mode", vec![]).unwrap();
+    ed.press("M-< C-u 2 C-a").unwrap();
+    assert_eq!(point(&ed), 18);
+    ed.press("M-< C-u 2 C-e").unwrap();
+    assert_eq!(point(&ed), 36);
+}
+
+#[test]
 fn point_stays_visible_among_continued_lines() {
     let text: Vec<String> = (0..10).map(|n| format!("{n}{}", &LONG[1..])).collect();
     let (mut ed, _scripting) = setup(&text.join("\n"));

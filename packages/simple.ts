@@ -262,9 +262,11 @@ const beginningOfVisualLine = e8.defineCommand({
   params: [{ name: "n", kind: "count" }],
   shiftSelect: true,
   run: (n) => {
-    // As Emacs's line-move by screen lines, then vertical-motion 0.
+    const opoint = e8.point();
+    // As Emacs's line-move by screen lines, then vertical-motion 0, kept
+    // to the field point was in, as move-beginning-of-line keeps it.
     if (n !== 1) e8.verticalMotion(n - 1);
-    e8.gotoChar(e8.screenLine(e8.point()).start);
+    e8.gotoChar(e8.constrainToField(e8.screenLine(e8.point()).start, opoint, n !== 1));
   },
 });
 

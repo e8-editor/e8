@@ -4360,8 +4360,8 @@ const orgBeginningOfLine = e8.defineCommand({
     const origin = e8.point();
     const special = specialCtrlAE(true);
     if (visualLineMode()) {
-      if (n !== 1) forwardLine(n - 1);
-      e8.call("beginning-of-visual-line", 1);
+      // N - 1 screen lines, as Org's (beginning-of-visual-line n).
+      e8.call("beginning-of-visual-line", n);
     } else {
       e8.call("move-beginning-of-line", n);
       e8.gotoChar(e8.lineStart(lineAt()));
@@ -4397,8 +4397,7 @@ e8.defineCommand({
     const origin = e8.point();
     const special = specialCtrlAE(false);
     if (visualLineMode()) {
-      if (n !== 1) forwardLine(n - 1);
-      e8.call("beginning-of-visual-line", 1);
+      e8.call("beginning-of-visual-line", n);
     } else e8.call("move-beginning-of-line", n);
     const line = lineAt();
     const h = special ? complexHeading(line) : undefined;
