@@ -1885,7 +1885,10 @@ function openSession(shell: Shell, done: (error?: acp.RpcError) => void): void {
   const server = e8McpServer();
   const mcpServers = server ? [server] : [];
   const meta = server ? { systemPrompt: { append: E8_TOOLS_PROMPT } } : undefined;
+  // The session to resume is forgotten only once one is open: a restart
+  // that fails, as one that needs a login, resumes it the next time.
   const opened = (result: any, sessionId: string) => {
+    shell.lastSessionId = undefined;
     shell.sessionId = sessionId;
     shell.options = sessionOptions(result);
     done();
@@ -1899,7 +1902,6 @@ function openSession(shell: Shell, done: (error?: acp.RpcError) => void): void {
     });
   };
   const previous = shell.lastSessionId;
-  shell.lastSessionId = undefined;
   if (previous !== undefined) {
     if (!shell.canResume) {
       note(shell, `Starting ${shell.agent} again, in a new session.`);
