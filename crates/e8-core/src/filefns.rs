@@ -845,7 +845,8 @@ pub fn file_name_concat(parts: &[&str]) -> String {
 /// it, and so is a `${` with no closing brace.
 pub fn substitute_in_file_name(name: &str, getenv: impl Fn(&str) -> Option<String>) -> String {
     let rest: Vec<char> = crate::files::start_over(name).chars().collect();
-    let word = |c: char| c.is_alphanumeric() || c == '_';
+    // A name's characters, as env--substitute-vars-regexp's [[:alnum:]_].
+    let word = |c: char| crate::regexp::alnump(c) || c == '_';
     let mut out = String::new();
     let mut i = 0;
     while i < rest.len() {

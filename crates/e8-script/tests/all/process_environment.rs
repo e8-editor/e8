@@ -113,7 +113,10 @@ fn environment_lists_are_read_and_changed_as_env_el_does() {
     // env--substitute-vars-regexp does not match, with no closing brace or
     // an empty or nested name.
     assert_eq!(value(&mut ed, &s, r#"e8.substituteInFileName("/a/$E8_NOT_SET/b")"#), "/a/$E8_NOT_SET/b");
-    assert_eq!(value(&mut ed, &s, r#"e8.substituteInFileName("/a/${E8_NOT_SET}x/$E8DIR")"#), "/opt/e8");
+    assert_eq!(value(&mut ed, &s, r#"e8.substituteInFileName("/a/${E8_NOT_SET}x")"#), "/a/${E8_NOT_SET}x");
+    // A name is what [[:alnum:]_] takes: not ², but a combining accent.
+    assert_eq!(value(&mut ed, &s, r#"e8.substituteInFileName("/a/$E8DIR²")"#), "/opt/e8²");
+    assert_eq!(value(&mut ed, &s, r#"e8.substituteInFileName("/a/$E8DIŔ/b")"#), "/a/$E8DIR\u{301}/b");
     assert_eq!(value(&mut ed, &s, r#"e8.substituteInFileName("/a/${E8DIR/b ${} ${a{b} $.x $")"#), "/a/${E8DIR/b ${} ${a{b} $.x $");
     assert_eq!(value(&mut ed, &s, r#"e8.substituteInFileName("/a/$E8_NOT_SET$E8DIR")"#), "/a/$E8_NOT_SET/opt/e8");
 }
