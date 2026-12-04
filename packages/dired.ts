@@ -259,6 +259,21 @@ function insertListing(dir: string): void {
   e8.insert([header, ...lines].join("\n") + "\n");
 }
 
+/**
+ * Lists the directory in the buffer, after erasing what it held, as
+ * dired-readin: writable, and with no undo entries, so undo never takes
+ * the listing away.
+ */
+function readinListing(dir: string): void {
+  // The history of the listing before goes too, as its positions are not
+  // the new one's.
+  if (Array.isArray(e8.variable("buffer-undo-list"))) e8.setVariable("buffer-undo-list", null);
+  e8.letBind({ "inhibit-read-only": true, "buffer-undo-list": true }, () => {
+    eraseBuffer();
+    insertListing(dir);
+  });
+}
+
 /** Lists the directory in the current buffer again, as dired-revert: marks and point stay with their files. */
 /** Keeps the directory's time as the buffer's, as dired-readin does, for dired-buffer-stale-p. */
 function keepDirectoryTime(dir: string): void {
@@ -278,10 +293,7 @@ export function readin(keepState: boolean): void {
     }
     pointFile = fileLine(pointLine)?.name;
   }
-  writable(() => {
-    eraseBuffer();
-    insertListing(dir);
-  });
+  readinListing(dir);
   keepDirectoryTime(dir);
   e8.runHooks("dired-after-readin-hook");
   // As dired-revert does once the listing is back.
@@ -356,7 +368,7 @@ function diredNoselect(input: string): string {
     e8.setVariable("dired-directory", short);
     // As dired-mode does before listing: the directory's .dir-locals.el applies.
     e8.funcall("hack-dir-local-variables-non-file-buffer");
-    writable(() => insertListing(dir));
+    readinListing(dir);
     keepDirectoryTime(dir);
     e8.runHooks("dired-after-readin-hook");
     e8.setBufferModified(false);
@@ -1389,8 +1401,13 @@ e8.defineCommand({
 
 e8.defineCommand({
   name: "dired-undo",
-  doc: "Undo marks and flags, as far as the buffer remembers them. Changes to files stay.",
-  run: () => writable(() => e8.call("undo")),
+  doc:
+    "Undo in a Dired buffer.\n\n" +
+    "This doesn't recover lost files, it just undoes changes in the buffer itself. You can use it to recover marks, killed lines or subdirs.",
+  run: () => {
+    writable(() => e8.call("undo"));
+    e8.message("Change in Dired buffer undone.\nActual changes in files cannot be undone by Emacs.");
+  },
 });
 
 // The mode.
@@ -1484,6 +1501,8 @@ e8.defineMajorMode({
     e8.addToInvisibilitySpec("dired", { ellipsis: true });
   },
 });
+// Whatever key runs undo, as dired-mode-map's [remap undo].
+e8.remapCommand("dired-mode-map", "undo", "dired-undo");
 
 e8.bindKey("C-x d", "dired");
 e8.bindKey("C-x 4 d", "dired-other-window");

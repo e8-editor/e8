@@ -1176,6 +1176,10 @@ fn editing(ed: &mut Editor) {
         |ed, _| {
             ed.claim_undo(ed.current);
             let mut continuing = ed.last_command() == Some("undo") && ed.buffer().undo_continues();
+            // As Emacs's undo: a failure leaves the next undo a fresh one,
+            // and success makes it go on from here, whichever command
+            // called undo, as dired-undo does.
+            ed.set_this_command("undo-start");
             let mut redid = false;
             // Whether undo-only asked: taken here and given to the buffer
             // for the one step that looks for an undo to pass over.
@@ -1253,6 +1257,7 @@ fn editing(ed: &mut Editor) {
             // undo-only says "Undo" even where it redid, as Emacs's does.
             let message = if redid && !no_redo { "Redo" } else { "Undo" };
             ed.message(if in_region { format!("{message} in region") } else { message.to_string() });
+            ed.set_this_command("undo");
             Ok(())
         },
     );
