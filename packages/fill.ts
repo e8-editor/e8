@@ -789,13 +789,17 @@ function deleteHorizontalSpace(): void {
   if (b > a) e8.deleteRegion(a, b);
 }
 
-e8.defineCommand({
-  name: "do-auto-fill",
-  doc: "Break the line before point at whitespace if it passes fill-column, as many times as it takes. Auto Fill mode runs it as you type a space or newline.",
-  run: () => {
+/**
+ * Breaks the line before point at whitespace if it passes fill-column, as
+ * many times as it takes, as do-auto-fill, the default auto-fill-function,
+ * which Auto Fill mode runs as you type a space or newline. A function, not
+ * a command, as Emacs's: it says whether it did any work, which ends the
+ * run of typing undo takes as one step.
+ */
+e8.defun("do-auto-fill", (): boolean => {
     const justify = currentJustification();
     const fc = fillColumn();
-    if (justify === undefined || (justify === "left" && e8.currentColumn() <= fc)) return;
+    if (justify === undefined || (justify === "left" && e8.currentColumn() <= fc)) return false;
     // Spaces a full justification spread go first, as unjustify-current-line.
     if (justify === "full") saveExcursion(unjustifyCurrentLine);
     let prefix = e8.variable("fill-prefix") as string | null | undefined;
@@ -857,7 +861,7 @@ e8.defineCommand({
     }
     // And the last line, which a full justification leaves as it is.
     justifyCurrentLine(justify, true, pfx);
-  },
+    return true;
 });
 
 e8.defineMinorMode({

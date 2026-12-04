@@ -714,6 +714,131 @@
       "error": null
     },
     {
+      "name": "auto-fill-justify-full-undo-each-word",
+      "input": {
+        "text": "",
+        "point": 0,
+        "keys": "a SPC b SPC c C-/",
+        "modes": [
+          "auto-fill-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "vars": {
+          "fill-column": 20,
+          "default-justification": "'full"
+        }
+      },
+      "text": "a b ",
+      "visible": "a b ",
+      "point": 4,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "auto-fill-justify-full-undo-words",
+      "input": {
+        "text": "",
+        "point": 0,
+        "keys": "a b SPC c d SPC C-/",
+        "modes": [
+          "auto-fill-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "vars": {
+          "fill-column": 20,
+          "default-justification": "'full"
+        }
+      },
+      "text": "ab ",
+      "visible": "ab ",
+      "point": 3,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "auto-fill-justify-full-undo-past-the-column",
+      "input": {
+        "text": "",
+        "point": 0,
+        "keys": "t h e SPC q u i c k SPC b r o w n SPC f o x SPC j u m p s SPC C-/",
+        "modes": [
+          "auto-fill-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "vars": {
+          "fill-column": 20,
+          "default-justification": "'full"
+        }
+      },
+      "text": "the quick brown fox ",
+      "visible": "the quick brown fox ",
+      "point": 20,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "auto-fill-left-undo-words",
+      "input": {
+        "text": "",
+        "point": 0,
+        "keys": "a b SPC c d SPC C-/",
+        "modes": [
+          "auto-fill-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "vars": {
+          "fill-column": 20
+        }
+      },
+      "text": "",
+      "visible": "",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "auto-fill-org-undo-words",
+      "input": {
+        "text": "",
+        "point": 0,
+        "keys": "a b SPC c d SPC C-/",
+        "modes": [
+          "org-mode",
+          "auto-fill-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "vars": {
+          "fill-column": 20,
+          "default-justification": "'full"
+        }
+      },
+      "text": "",
+      "visible": "",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
       "name": "auto-fill-off-no-break",
       "input": {
         "text": "",

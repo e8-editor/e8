@@ -3101,17 +3101,18 @@ function adaptiveFillPrefix(): string | undefined {
   });
 }
 
-e8.defineCommand({
-  name: "org-auto-fill-function",
-  doc: "Break the line past fill-column as Auto Fill does, but only where Org fills: never in a heading, a table, a keyword or a block.",
-  run: () => {
-    const fc = e8.variable("fill-column");
-    if (typeof fc !== "number" || e8.currentColumn() <= fc) return;
-    const prefix = adaptiveFillPrefix();
-    if (prefix === undefined) return;
-    // An empty prefix is kept as it is rather than worked out again.
-    e8.letBind({ "fill-prefix": prefix, "adaptive-fill-mode": prefix !== "" ? true : null }, () => e8.call("do-auto-fill"));
-  },
+/**
+ * Breaks the line past fill-column as Auto Fill does, but only where Org
+ * fills: never in a heading, a table, a keyword or a block. A function, as
+ * Org's, saying whether do-auto-fill did any work.
+ */
+e8.defun("org-auto-fill-function", (): boolean => {
+  const fc = e8.variable("fill-column");
+  if (typeof fc !== "number" || e8.currentColumn() <= fc) return false;
+  const prefix = adaptiveFillPrefix();
+  if (prefix === undefined) return false;
+  // An empty prefix is kept as it is rather than worked out again.
+  return truthy(e8.letBind({ "fill-prefix": prefix, "adaptive-fill-mode": prefix !== "" ? true : null }, () => e8.funcall("do-auto-fill")) ?? null);
 });
 
 /**
@@ -4198,7 +4199,7 @@ function orgReturnWith(electric: boolean, prefixless: boolean): void {
     const fill = e8.variable("auto-fill-function");
     if (typeof fill === "string" && (prefixless || e8.prefixArg() === null) && !onProperty) {
       e8.gotoChar(e8.point() - 1);
-      if (autoFillAllowed()) e8.call(fill as e8.CommandName);
+      if (autoFillAllowed()) e8.funcall(fill);
       if (e8.point() < e8.bufferSize()) e8.gotoChar(e8.point() + 1);
     }
     if (electric) electricIndentNewline();

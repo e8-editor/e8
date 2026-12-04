@@ -1051,12 +1051,14 @@ fn after_self_insert(ed: &mut Editor, c: char, fill: bool) -> Result<()> {
             ed.buffer_mut().set_point(p - 1);
         }
         let tick = ed.buffer().modified_tick();
-        if auto_fill_allowed(ed) {
-            ed.call(&function, Vec::new())?;
-        }
-        // As Emacs's self-insert-command, a character that filled the line
-        // ends the run of typing that undo takes as one step.
-        if ed.buffer().modified_tick() != tick {
+        // A function, as Emacs's do-auto-fill, or a command; a function
+        // says whether it did any work.
+        let worked = if auto_fill_allowed(ed) { !ed.funcall(&Value::Str(function), &[])?.is_nil() } else { false };
+        // As Emacs's self-insert-command, a character the auto-fill function
+        // worked on ends the run of typing that undo takes as one step:
+        // after every space with full justification, which unjustifies the
+        // line even below fill-column.
+        if worked || ed.buffer().modified_tick() != tick {
             ed.undo_auto_stop_amalgamating();
         }
         let b = ed.buffer_mut();

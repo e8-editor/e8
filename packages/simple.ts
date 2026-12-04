@@ -623,7 +623,7 @@ e8.defineCommand({
     const fill = e8.variable("auto-fill-function");
     if (typeof fill === "string" && e8.prefixArg() === null) {
       e8.gotoChar(e8.point() - 1);
-      if (autoFillAllowed()) e8.call(fill as e8.CommandName);
+      if (autoFillAllowed()) e8.funcall(fill);
       if (e8.point() < e8.bufferSize()) e8.gotoChar(e8.point() + 1);
     }
     // As electric-indent-post-self-insert-function, which runs late in
