@@ -108,6 +108,14 @@ fn environment_lists_are_read_and_changed_as_env_el_does() {
     // substitute-in-file-name reads process-environment too.
     eval(&mut ed, &s, r#"env.setenv("E8DIR", "/opt/e8");"#);
     assert_eq!(value(&mut ed, &s, r#"e8.substituteInFileName("$E8DIR/lib")"#), "/opt/e8/lib");
+    // Emacs 30: a variable that is not set is left as written, as
+    // substitute-env-in-file-name passes only-defined, and so is a ${ that
+    // env--substitute-vars-regexp does not match, with no closing brace or
+    // an empty or nested name.
+    assert_eq!(value(&mut ed, &s, r#"e8.substituteInFileName("/a/$E8_NOT_SET/b")"#), "/a/$E8_NOT_SET/b");
+    assert_eq!(value(&mut ed, &s, r#"e8.substituteInFileName("/a/${E8_NOT_SET}x/$E8DIR")"#), "/opt/e8");
+    assert_eq!(value(&mut ed, &s, r#"e8.substituteInFileName("/a/${E8DIR/b ${} ${a{b} $.x $")"#), "/a/${E8DIR/b ${} ${a{b} $.x $");
+    assert_eq!(value(&mut ed, &s, r#"e8.substituteInFileName("/a/$E8_NOT_SET$E8DIR")"#), "/a/$E8_NOT_SET/opt/e8");
 }
 
 /// Emacs 30: (call-process "no-such-program-x") and, with exec-path
