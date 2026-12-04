@@ -133,7 +133,7 @@ impl Editor {
         if let Some(result) = self.handled("substitute-in-file-name", name, vec![s(name)]) {
             return result.map(|v| v.as_str().map_or_else(|| name.to_string(), str::to_string));
         }
-        substitute_in_file_name(name, |var| self.getenv(var))
+        Ok(substitute_in_file_name(name, |var| self.getenv(var)))
     }
 
     /// A file name made absolute, as the primitives take it before looking
@@ -840,40 +840,55 @@ pub fn file_name_concat(parts: &[&str]) -> String {
 /// by `$`, and starting again after `//` or at `/~`, as Emacs's
 /// `substitute-in-file-name`, with `getenv` giving each variable's value.
 /// It starts over again in what the variables gave, as Emacs does, so
-/// `/a/$HOME/b` is the home directory's `b`.
-pub fn substitute_in_file_name(name: &str, getenv: impl Fn(&str) -> Option<String>) -> Result<String> {
-    let rest = crate::files::start_over(name);
+/// `/a/$HOME/b` is the home directory's `b`. A variable that is not set is
+/// left as it was written, as Emacs's `substitute-env-in-file-name` leaves
+/// it, and so is a `${` with no closing brace.
+pub fn substitute_in_file_name(name: &str, getenv: impl Fn(&str) -> Option<String>) -> String {
+    let rest: Vec<char> = crate::files::start_over(name).chars().collect();
+    // A name's characters, as env--substitute-vars-regexp's [[:alnum:]_].
+    let word = |c: char| crate::regexp::alnump(c) || c == '_';
     let mut out = String::new();
-    let mut it = rest.chars().peekable();
-    while let Some(c) = it.next() {
-        if c != '$' {
-            out.push(c);
+    let mut i = 0;
+    while i < rest.len() {
+        if rest[i] != '$' {
+            out.push(rest[i]);
+            i += 1;
             continue;
         }
-        match it.peek() {
+        // The variable's name, as env.el's env--substitute-vars-regexp reads
+        // it, and where what was written ends.
+        let (var, end) = match rest.get(i + 1) {
             Some('$') => {
-                it.next();
                 out.push('$');
+                i += 2;
+                continue;
             }
             Some('{') => {
-                it.next();
-                let var: String = it.by_ref().take_while(|&c| c != '}').collect();
-                out.push_str(&env_value(&var, &getenv)?);
-            }
-            Some(c) if c.is_alphanumeric() || *c == '_' => {
-                let mut var = String::new();
-                while let Some(&c) = it.peek().filter(|c| c.is_alphanumeric() || **c == '_') {
-                    var.push(c);
-                    it.next();
+                let close = rest[i + 2..].iter().position(|&c| c == '{' || c == '}').map(|n| i + 2 + n);
+                match close {
+                    Some(close) if rest[close] == '}' && close > i + 2 => (rest[i + 2..close].iter().collect::<String>(), close + 1),
+                    _ => {
+                        out.push('$');
+                        i += 1;
+                        continue;
+                    }
                 }
-                out.push_str(&env_value(&var, &getenv)?);
             }
-            _ => out.push('$'),
+            Some(&c) if word(c) => {
+                let end = rest[i + 1..].iter().position(|&c| !word(c)).map_or(rest.len(), |n| i + 1 + n);
+                (rest[i + 1..end].iter().collect::<String>(), end)
+            }
+            _ => {
+                out.push('$');
+                i += 1;
+                continue;
+            }
+        };
+        match getenv(&var) {
+            Some(value) => out.push_str(&value),
+            None => out.extend(&rest[i..end]),
         }
+        i = end;
     }
-    Ok(crate::files::start_over(&out).to_string())
-}
-
-fn env_value(var: &str, getenv: &impl Fn(&str) -> Option<String>) -> Result<String> {
-    getenv(var).ok_or_else(|| Error::new(format!("Substituting nonexistent environment variable \"{var}\"")))
+    crate::files::start_over(&out).to_string()
 }

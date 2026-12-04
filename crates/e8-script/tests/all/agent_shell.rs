@@ -1229,6 +1229,56 @@ fn an_agent_that_stops_is_started_again_in_the_same_session() {
 }
 
 #[test]
+fn a_restart_that_fails_still_resumes_the_same_session_on_the_next_request() {
+    let initialized = json!({"send": {"id": 1, "result": {"protocolVersion": 1, "authMethods": [{"id": "claude-login", "name": "Log in"}],
+        "agentCapabilities": {"loadSession": true, "sessionCapabilities": {"list": {}, "resume": {}}}}}});
+    let first = vec![
+        json!({"expect": {"method": "initialize", "id": 1}}),
+        json!({"send": {"id": 1, "result": {"protocolVersion": 1, "authMethods": [],
+            "agentCapabilities": {"sessionCapabilities": {"resume": {}}}}}}),
+        json!({"expect": {"method": "session/new", "id": 2}}),
+        json!({"send": {"id": 2, "result": {"sessionId": "s1"}}}),
+        json!({"expect": {"method": "session/prompt", "id": 3}}),
+        json!({"sleep": 0.2}),
+        json!({"exit": 1}),
+    ];
+    // Started again, it needs a login: it can neither resume s1 nor start a session.
+    let second = vec![
+        json!({"expect": {"method": "initialize", "id": 1}}),
+        initialized.clone(),
+        json!({"expect": {"method": "session/resume", "id": 2, "params": {"sessionId": "s1"}}}),
+        json!({"send": {"id": 2, "error": {"code": -32000, "message": "Authentication required"}}}),
+        json!({"expect": {"method": "session/new", "id": 3}}),
+        json!({"send": {"id": 3, "error": {"code": -32000, "message": "Authentication required"}}}),
+    ];
+    // Logged in since, it resumes s1, rather than asking which session to load.
+    let third = vec![
+        json!({"expect": {"method": "initialize", "id": 1}}),
+        initialized,
+        json!({"expect": {"method": "session/resume", "id": 2, "params": {"sessionId": "s1"}}}),
+        json!({"send": {"id": 2, "result": {}}}),
+        json!({"expect": {"method": "session/prompt", "id": 3, "params": {"sessionId": "s1", "prompt": [{"type": "text", "text": "third"}]}}}),
+        update(json!({"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "Still here."}})),
+        json!({"send": {"id": 3, "result": {"stopReason": "end_turn"}}}),
+    ];
+    let Some(s) = open(vec![first, second, third], "") else { return };
+    s.d.type_text("first");
+    s.d.press("C-c RET");
+    s.finished();
+    s.d.press("M->");
+    s.d.type_text("second");
+    s.d.press("C-c RET");
+    s.d.until(|t| t.matches("* You\n").count() == 3);
+    let text = s.d.text();
+    assert!(text.contains("[Error: fake needs you to log in: log in with "), "{text}");
+    s.d.press("M->");
+    s.d.type_text("third");
+    s.d.press("C-c RET");
+    s.d.until(|t| t.contains("Still here."));
+    assert!(s.d.text().contains("[Starting fake again, in the same session.]\nStill here."), "{}", s.d.text());
+}
+
+#[test]
 fn slash_commands_complete_at_the_start_of_a_request_and_say_what_they_do() {
     let mut steps = session_opening(json!({}));
     steps.push(update(json!({"sessionUpdate": "available_commands_update", "availableCommands": [
