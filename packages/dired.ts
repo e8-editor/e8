@@ -265,6 +265,9 @@ function insertListing(dir: string): void {
  * the listing away.
  */
 function readinListing(dir: string): void {
+  // The history of the listing before goes too, as its positions are not
+  // the new one's.
+  if (Array.isArray(e8.variable("buffer-undo-list"))) e8.setVariable("buffer-undo-list", null);
   e8.letBind({ "inhibit-read-only": true, "buffer-undo-list": true }, () => {
     eraseBuffer();
     insertListing(dir);
