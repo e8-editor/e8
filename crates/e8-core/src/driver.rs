@@ -420,9 +420,11 @@ impl<D: FnMut(&mut Editor) -> Vec<FrameDescription>> CommandLoop<D> {
             // Unless a quit stopped code since this C-g was pressed, which
             // was this C-g answered, it is a key: the flag alone cannot say,
             // as each command starts by clearing it, so a key queued before
-            // the C-g would lose it.
+            // the C-g would lose it. A flag still set, as with-local-quit
+            // leaves it in a timer or filter run while idle, is read as the
+            // C-g, as Emacs's reader takes a set quit-flag for one.
             Input::Quit(taken) => {
-                if ed.quit_state().taken() == taken {
+                if ed.quit_state().taken() == taken || ed.quit_state().requested() {
                     ed.quit_state().clear();
                     guarded(ed, |ed| ed.handle_key(Key { code: KeyCode::Char('g'), ctrl: true, meta: false, shift: false }));
                 }
