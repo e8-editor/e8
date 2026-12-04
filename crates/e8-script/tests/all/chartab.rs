@@ -71,6 +71,13 @@ fn a_buffers_case_table_steers_case_and_search() {
     );
     assert_eq!(eval(&mut ed, &s, "globalThis.turkish"), "true");
     assert_eq!(eval(&mut ed, &s, r#"(e8.gotoChar(0), e8.reSearchForward("ıst", { noerror: true }))"#), "3");
+    // Literal searches fold by it too, as search-forward does in Emacs 30.2:
+    // ist is not IST here, ıst is, and İST is ist.
+    let literal = |ed: &mut Editor, pattern: &str| eval(ed, &s, &format!("JSON.stringify((({{ start, end }}) => ({{ start, end }}))(e8.search({pattern:?}, {{ from: 0, caseFold: true }}) ?? {{}}))"));
+    assert_eq!(literal(&mut ed, "ist"), r#""{\"start\":9,\"end\":12}""#);
+    assert_eq!(literal(&mut ed, "ıst"), r#""{\"start\":0,\"end\":3}""#);
+    assert_eq!(literal(&mut ed, "İST"), r#""{\"start\":9,\"end\":12}""#);
+    assert_eq!(literal(&mut ed, "I.T"), r#""{}""#, "the pattern is literal");
     ed.call("downcase-region", vec![e8_core::Arg::Int(0), e8_core::Arg::Int(8)]).unwrap();
     ed.call("upcase-region", vec![e8_core::Arg::Int(9), e8_core::Arg::Int(17)]).unwrap();
     assert_eq!(text(&ed), "ıstanbul İSTANBUL");

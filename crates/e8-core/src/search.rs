@@ -3,7 +3,8 @@
 //!
 //! Regular expressions are Emacs's, matched by [`crate::regexp`] over the
 //! buffer with its syntax table; literal searches use the `regex` crate,
-//! which is fast at them.
+//! which is fast at them, except where they fold case by a case table of
+//! the buffer's own, which only Emacs's regexps follow.
 
 use regex::Regex;
 
@@ -188,6 +189,19 @@ impl Haystack for BufferHaystack<'_> {
             None
         }
     }
+}
+
+/// The Emacs regexp matching `text` literally, as Emacs's `regexp-quote`:
+/// `[`, `*`, `.`, `\`, `?`, `+`, `^` and `$` each after a backslash.
+fn regexp_quote(text: &str) -> String {
+    let mut quoted = String::with_capacity(text.len());
+    for c in text.chars() {
+        if matches!(c, '[' | '*' | '.' | '\\' | '?' | '+' | '^' | '$') {
+            quoted.push('\\');
+        }
+        quoted.push(c);
+    }
+    quoted
 }
 
 fn to_match(groups: Groups) -> Match {
@@ -435,11 +449,22 @@ impl Editor {
     /// a regexp is Emacs's, and a match searching forward reads nothing
     /// past the bound, and searching backward nothing past `from`.
     pub fn search(&self, pattern: &str, from: usize, options: &SearchOptions) -> Result<Option<Match>> {
-        crate::regexp::with_tables(self.search_tables(), || {
+        let tables = self.search_tables();
+        let own_case = tables.as_ref().is_some_and(|t| t.case.is_some());
+        crate::regexp::with_tables(tables, || {
             let b = self.buffer();
-            if !options.regexp {
+            // Folding case by a case table of the buffer's own, a literal
+            // search is the pattern quoted as a regexp, as Emacs's search.c
+            // folds both by case-canon-table; else the faster literal search.
+            let quoted;
+            let pattern = if options.regexp {
+                pattern
+            } else if options.case_fold && own_case {
+                quoted = regexp_quote(pattern);
+                &quoted
+            } else {
                 return search_literal(b, pattern, from, options);
-            }
+            };
             let re = Regexp::cached(pattern, options.case_fold)?;
             let (class, fixed) = self.syntax_classes(b);
             let h = BufferHaystack::new(b, &class, fixed).quitting(&self.quitting);
