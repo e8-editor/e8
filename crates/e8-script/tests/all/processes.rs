@@ -445,3 +445,29 @@ fn a_quit_asked_for_in_a_filter_or_sentinel_comes_after_it_has_run() {
     );
     assert!(!ed.echo().unwrap_or_default().contains("error in process"), "{:?}", ed.echo());
 }
+
+#[test]
+fn a_filters_with_local_quit_ends_its_body_and_the_waiting_code_quits_after() {
+    // A filter quitting inside with-local-quit: the quit ends that body
+    // only, the filter runs on to its end, and quit-flag, set again, quits
+    // the code that waited, as batch Emacs 30.2 gives for with-local-quit.
+    let (mut ed, s) = setup();
+    eval(
+        &mut ed,
+        &s,
+        r#"globalThis.ran = [];
+        const p = e8.makeProcess({ name: "cat", command: ["cat"], connectionType: "pipe", filter: () => {
+          const got = e8.withLocalQuit(() => { ran.push("body"); e8.setQuitFlag(true); e8.maybeQuit(); ran.push("body end"); return "done"; });
+          ran.push(["filter end", got ?? null]);
+        } });
+        e8.processSendString(p, "hi\\n");
+        const waited = e8.conditionCase(() => { for (let i = 0; i < 20 && ran.length < 2; i++) e8.acceptProcessOutput(p, 0.1); e8.maybeQuit(); return "no quit"; }, { quit: () => "quit" });
+        e8.deleteProcess(p);
+        e8.setDefault("ran-quit", JSON.stringify([waited, ran]));"#,
+    );
+    assert_eq!(
+        ed.variable("ran-quit").and_then(|v| v.as_str().map(str::to_string)).as_deref(),
+        Some(r#"["quit",["body",["filter end",null]]]"#)
+    );
+    assert!(!ed.echo().unwrap_or_default().contains("error in process"), "{:?}", ed.echo());
+}
