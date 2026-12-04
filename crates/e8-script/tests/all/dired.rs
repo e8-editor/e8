@@ -330,6 +330,23 @@ fn wdired_starts_and_ends_with_no_undo_history() {
     ed.press("C-x C-q C-x C-q C-/").unwrap();
     assert_eq!(ed.echo(), Some("No further undo information"));
     assert!(line_of(&ed, "a.txt").starts_with('*'), "{}", line_of(&ed, "a.txt"));
+    // An edit undone in Wdired leaves it unmodified, so C-x C-q leaves
+    // without asking: undo in Dired then has no edit to put back.
+    let listed = text(&ed);
+    ed.press("C-x C-q C-e x C-/ C-x C-q").unwrap();
+    assert_eq!(ed.mode_name(), "Dired by name");
+    ed.press("C-/").unwrap();
+    assert_eq!(ed.echo(), Some("No further undo information"));
+    assert_eq!(text(&ed), listed, "no name the files do not have");
+    // Finished with C-c C-c: the marks put back stay under undo.
+    goto(&mut ed, dir.path(), "longer-name.org");
+    ed.press("m").unwrap();
+    goto(&mut ed, dir.path(), "longer-name.org");
+    ed.press("C-x C-q C-e x C-c C-c").unwrap();
+    assert!(line_of(&ed, "longer-name.orgx").starts_with('*'), "{}", text(&ed));
+    ed.press("C-/").unwrap();
+    assert_eq!(ed.echo(), Some("No further undo information"));
+    assert!(line_of(&ed, "longer-name.orgx").starts_with('*'), "the mark stays: {}", text(&ed));
 }
 
 /// g in a narrowed Dired buffer lists the directory again, the narrowing

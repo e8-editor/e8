@@ -246,10 +246,11 @@ e8.defineCommand({
 /**
  * Forgets the buffer's undo history, as Wdired does when it starts and
  * when it goes back to Dired: undo in Wdired takes back only edits made
- * there, and undo in Dired after it never reaches into them.
+ * there, and undo in Dired after it never reaches into them. As wdired.el
+ * sets it to nil, this turns undo on where it was off.
  */
 function forgetUndo(): void {
-  if (Array.isArray(e8.variable("buffer-undo-list"))) e8.setVariable("buffer-undo-list", null);
+  e8.setVariable("buffer-undo-list", null);
 }
 
 /** Goes back to Dired, as wdired-change-to-dired-mode. */
