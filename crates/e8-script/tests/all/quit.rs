@@ -105,3 +105,23 @@ fn a_script_that_never_checks_is_stopped_and_its_bindings_restored() {
     // The editor carries on.
     assert_eq!(s.eval_expression(&mut ed, "1 + 1").unwrap(), "2");
 }
+
+#[test]
+fn a_quit_with_local_quit_caught_in_an_idle_timer_is_then_read_as_c_g() {
+    // A timer run while no command runs, quit inside its with-local-quit:
+    // the timer runs on, and the flag it leaves set is read as the C-g, so
+    // keyboard-quit says Quit and clears it, as Emacs 30.2 does, rather
+    // than quitting whatever comes next.
+    let d = crate::driven::Driven::new("");
+    d.eval(r#"e8.callWithPrefix(-1, "show-paren-mode");"#);
+    d.eval(r#"e8.runWithTimer(5, undefined, () => { e8.withLocalQuit(() => { for (;;) e8.point(); }); e8.setDefault("after", true); });"#);
+    d.0.run(|ed| ed.advance_clock(Duration::from_secs(5)));
+    // The timer loops on the editor's thread meanwhile.
+    std::thread::sleep(Duration::from_millis(300));
+    d.0.key(e8_core::Key::parse("C-g").unwrap());
+    d.0.settle();
+    assert_eq!(d.variable("after").as_deref(), Some("true"), "the timer ran on");
+    assert_eq!(d.message().as_deref(), Some("Quit"));
+    assert_eq!(d.eval_expression("e8.quitFlag()"), "false");
+    assert_eq!(d.eval_expression("e8.point()"), "0", "nothing after is quit");
+}
