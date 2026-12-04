@@ -350,3 +350,48 @@ fn prefix_arguments_pick_the_files_at_point() {
     assert!(!dir.path().join("d").exists(), "the file at point");
     assert!(dir.path().join("c").exists(), "not the one above");
 }
+
+#[test]
+fn undo_in_dired_undoes_marks_and_says_files_stay_as_they_are() {
+    // As Emacs's dired-undo, on every key that runs undo: the mark goes,
+    // and it says changes to files cannot be undone; with nothing to undo,
+    // undo's own error, as batch Emacs 30.2 gives.
+    let (mut ed, s) = setup();
+    let dir = sample();
+    dired(&mut ed, dir.path());
+    let found = s.eval_expression(&mut ed, &format!("e8.call(\"dired-goto-file\", {:?})", dir.path().join("a.txt").display().to_string()));
+    assert!(found.is_ok(), "{found:?}");
+    let listed = text(&ed);
+    ed.press("C-/").unwrap();
+    assert_eq!(text(&ed), listed, "the listing is not undone");
+    assert_eq!(ed.echo(), Some("No further undo information"));
+    ed.press("m").unwrap();
+    assert!(line_of(&ed, "a.txt").starts_with('*'), "{}", line_of(&ed, "a.txt"));
+    ed.call("undo-boundary", vec![]).ok();
+    s.eval_expression(&mut ed, r#"e8.defineKey("global-map", "<f9>", "undo")"#).unwrap();
+    ed.press("<f9>").unwrap();
+    assert!(line_of(&ed, "a.txt").starts_with(' '), "{}", line_of(&ed, "a.txt"));
+    assert_eq!(ed.echo(), Some("Change in Dired buffer undone.\nActual changes in files cannot be undone by Emacs."));
+
+    // Undone again, it goes on undoing, as Emacs's undo makes the command
+    // that called it an undo, rather than redoing.
+    let goto_a = format!("e8.call(\"dired-goto-file\", {:?})", dir.path().join("a.txt").display().to_string());
+    s.eval_expression(&mut ed, &goto_a).unwrap();
+    ed.press("m m").unwrap();
+    assert!(line_of(&ed, "longer-name.org").starts_with('*'), "{}", line_of(&ed, "longer-name.org"));
+    ed.press("C-/ C-/").unwrap();
+    assert!(line_of(&ed, "a.txt").starts_with(' ') && line_of(&ed, "longer-name.org").starts_with(' '), "{}", text(&ed));
+
+    // A new listing forgets the history of the old, whose places it no
+    // longer has: only the marks put back can be undone, as in Emacs.
+    s.eval_expression(&mut ed, &goto_a).unwrap();
+    ed.press("m").unwrap();
+    std::fs::write(dir.path().join("0-a-much-longer-name-first.txt"), "x").unwrap();
+    ed.press("g").unwrap();
+    assert!(line_of(&ed, "a.txt").starts_with('*'), "{}", line_of(&ed, "a.txt"));
+    ed.press("C-/").unwrap();
+    assert!(line_of(&ed, "a.txt").starts_with(' '), "{}", line_of(&ed, "a.txt"));
+    ed.press("C-/").unwrap();
+    assert_eq!(ed.echo(), Some("No further undo information"));
+    assert!(text(&ed).contains("0-a-much-longer-name-first.txt"), "{}", text(&ed));
+}
