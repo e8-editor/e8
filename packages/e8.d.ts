@@ -12584,7 +12584,7 @@ declare global {
        */
       "default-input-method": Value;
       /**
-       * How filling lines lines up: left, full (both edges), or none.
+       * How filling lines up lines: left, right, center, full (both edges), or none, which does not fill. Text with a justification property is justified as it says.
        *
        * Defined in packages/fill.ts.
        */
