@@ -559,6 +559,31 @@ fn occur_collects_read_only_text_and_runs_no_hooks_for_it() {
     assert_eq!(got, serde_json::to_string(&serde_json::json!(["prompt> \nhello\nprompt> \n", []])).unwrap());
 }
 
+/// occur numbers the lines from the start of the buffer's own narrowing,
+/// whatever the region, as batch Emacs 30.2 gives.
+#[test]
+fn occur_counts_lines_from_the_narrowing() {
+    let (mut ed, s) = setup("one x\ntwo\nthree x\nfour x\nfive\n");
+    let occur = |ed: &mut Editor| -> String {
+        ed.press("M-s o x RET").unwrap();
+        let text = s.eval_expression(ed, r#"e8.withCurrentBuffer("*Occur*", () => e8.bufferText())"#).unwrap();
+        let text: String = serde_json::from_str(&text).unwrap();
+        text.lines().skip(1).map(|l| l.trim_start().to_string()).collect::<Vec<_>>().join("|")
+    };
+    // Narrowed from the third line.
+    s.eval_expression(&mut ed, "e8.narrowToRegion(10, e8.bufferSize())").unwrap();
+    ed.press("M-<").unwrap();
+    assert_eq!(occur(&mut ed), "1:three x|2:four x");
+    // A region from the third line, not narrowed.
+    s.eval_expression(&mut ed, "e8.widen()").unwrap();
+    ed.press("M-< C-n C-n C-SPC M->").unwrap();
+    assert_eq!(occur(&mut ed), "3:three x|4:four x");
+    // Narrowed from the second line, a region from the third.
+    s.eval_expression(&mut ed, "(e8.deactivateMark(), e8.narrowToRegion(6, e8.bufferSize()))").unwrap();
+    ed.press("M-< C-n C-SPC M->").unwrap();
+    assert_eq!(occur(&mut ed), "2:three x|3:four x");
+}
+
 /// g in *Occur* after a buffer it listed was killed lists the live one as
 /// one buffer and counts the killed one, as Emacs's occur-1 does; *Occur*
 /// itself searched keeps its lines under another name.

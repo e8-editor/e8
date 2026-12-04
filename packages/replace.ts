@@ -853,9 +853,11 @@ function occurSection(regexp: string, { buffer: bufferObject, region }: OccurTar
           const [b, e] = [e8.matchBeginning(0)!, e8.matchEnd(0)!];
           const bol = e8.lineBeginningPosition(b);
           const eol = e8.lineEndPosition(b);
+          // Counted from the start of the buffer's own narrowing, not of
+          // the region, as occur-engine counts.
           const line = e8.saveRestriction(() => {
             e8.widen();
-            return e8.lineOf(b) + 1;
+            return e8.lineOf(b) - e8.lineOf(outerMin) + 1;
           });
           // Every match on the line, highlighted, as occur-engine-line.
           const text = e8.bufferSubstringNoProperties(bol, eol);
