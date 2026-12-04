@@ -149,10 +149,33 @@ fn expr(ed: &mut Editor, scripting: &Scripting, code: &str) -> String {
     scripting.eval_expression(ed, code).unwrap_or_else(|e| panic!("{code}: {e}"))
 }
 
+/// A graphical frame's sizes: characters 8 pixels wide and 16 high.
+struct Pixels;
+
+impl e8_core::layout::TextMetrics for Pixels {
+    fn advance(&self, _font: &e8_core::layout::FontSpec, _c: char) -> f32 {
+        8.0
+    }
+    fn line_height(&self, _font: &e8_core::layout::FontSpec) -> f32 {
+        16.0
+    }
+    fn char_width(&self) -> f32 {
+        8.0
+    }
+    fn char_height(&self) -> f32 {
+        16.0
+    }
+    fn uniform(&self) -> bool {
+        true
+    }
+}
+
 #[test]
 fn text_scale_adjust_remaps_the_default_face() {
-    // As Emacs 30.2's face-remap.el leaves face-remapping-alist.
+    // As Emacs 30.2's face-remap.el leaves face-remapping-alist, in a
+    // graphical frame, where the text can be made smaller.
     let (mut ed, s) = setup("some text");
+    ed.set_text_metrics(std::sync::Arc::new(Pixels));
     let remapping = |ed: &mut Editor| expr(ed, &s, r#"JSON.stringify(e8.variable("face-remapping-alist"), (k, v) => typeof v === "symbol" ? v.description : v)"#);
     ed.press("C-x C-+").unwrap();
     assert_eq!(remapping(&mut ed), r#""[[\"default\",[\":height\",1.2],\"default\"]]""#);
@@ -168,6 +191,33 @@ fn text_scale_adjust_remaps_the_default_face() {
     assert_eq!(remapping(&mut ed), "\"null\"");
     assert_eq!(expr(&mut ed, &s, r#"e8.variable("text-scale-mode")"#), "false");
     assert_eq!(ed.window_rows(1, true)[0].segments[0].style.scale, 1.0);
+    // As small as characters a pixel high, 15 steps of 1.2 for 16 pixels.
+    ed.press("C-u 1 5 C-x C--").unwrap();
+    assert_eq!(expr(&mut ed, &s, r#"e8.variable("text-scale-mode-lighter")"#), "\"-15\"");
+    ed.press("C-x C--").unwrap();
+    assert_eq!(ed.echo(), Some("Cannot decrease the font size any further"));
+    assert_eq!(expr(&mut ed, &s, r#"e8.variable("text-scale-mode-lighter")"#), "\"-15\"");
+}
+
+#[test]
+fn text_scale_stops_where_the_frame_can_show_no_more() {
+    // On a terminal, as in batch Emacs 30.2, a character is a pixel high:
+    // the text cannot be made smaller, and the display, 80 wide, takes up
+    // to 24 steps.
+    let (mut ed, s) = setup("some text");
+    ed.press("C-x C--").unwrap();
+    assert_eq!(ed.echo(), Some("Cannot decrease the font size any further"));
+    assert_eq!(expr(&mut ed, &s, r#"e8.variable("text-scale-mode")"#), "false");
+    ed.press("C-u 3 0 C-x C-+").unwrap();
+    assert_eq!(ed.echo(), Some("Cannot increase the font size any further"));
+    // text-scale-set takes a level past them as the furthest it can.
+    let set = |ed: &mut Editor, level: i32| expr(ed, &s, &format!("(e8.call(\"text-scale-set\", {level}), e8.variable(\"text-scale-mode-amount\"))"));
+    assert_eq!(set(&mut ed, -5), "0");
+    assert!(set(&mut ed, 50).starts_with("24.03"), "{}", set(&mut ed, 50));
+    // The mode line shows whole steps, as Emacs's lighter does.
+    assert_eq!(expr(&mut ed, &s, r#"e8.variable("text-scale-mode-lighter")"#), "\"+24\"");
+    ed.press("C-x C--").unwrap();
+    assert_eq!(expr(&mut ed, &s, r#"e8.variable("text-scale-mode-lighter")"#), "\"+23\"");
 }
 
 #[test]

@@ -86,7 +86,10 @@ const textScaleMode = e8.defineMinorMode({
     const old = e8.variable("text-scale-mode-remapping");
     if (Array.isArray(old)) faceRemapRemoveRelative(old as Cookie);
     const amount = Number(e8.variable("text-scale-mode-amount") ?? 0);
-    e8.setVariable("text-scale-mode-lighter", amount >= 0 ? `+${amount}` : `${amount}`);
+    // A whole number of steps, as Emacs's (format "+%d" ...) cuts the
+    // fraction text-scale-set leaves at a limit.
+    const shown = Math.trunc(amount);
+    e8.setVariable("text-scale-mode-lighter", amount >= 0 ? `+${shown}` : `${shown}`);
     const step = Number(e8.variable("text-scale-mode-step") ?? 1.2);
     e8.setVariable("text-scale-mode-remapping", on ? faceRemapAddRelative("default", [e8.intern(":height"), step ** amount]) : null);
   },
@@ -97,7 +100,24 @@ const textScaleMode = e8.defineMinorMode({
   e8.setDefault("minor-mode-alist", [...alist, [e8.intern("text-scale-mode"), [" ", e8.intern("text-scale-mode-lighter")]]]);
 }
 
-/** Sets the buffer's text scale to `level` steps, as text-scale-set. */
+/** How many steps of text-scale-mode-step a number is, as (log N text-scale-mode-step). */
+function steps(n: number): number {
+  return Math.log(n) / Math.log(Number(e8.variable("text-scale-mode-step") ?? 1.2));
+}
+
+/** The fewest steps the text may be scaled by, as text-scale-min-amount: characters no smaller than a pixel. */
+function textScaleMinAmount(): number {
+  return steps(1 / e8.frameCharHeight());
+}
+
+/** The most steps the text may be scaled by, as text-scale-max-amount: characters no wider than the display. */
+function textScaleMaxAmount(): number {
+  return steps(Math.min(Number(e8.funcall("display-pixel-width")), 0xffff) / e8.frameCharWidth());
+}
+e8.defun("text-scale-min-amount", textScaleMinAmount);
+e8.defun("text-scale-max-amount", textScaleMaxAmount);
+
+/** Sets the buffer's text scale to `level` steps, as text-scale-set does after keeping it within the limits. */
 function textScaleSet(level: number): void {
   e8.setVariable("text-scale-mode-amount", level);
   e8.callWithPrefix(level === 0 ? -1 : 1, textScaleMode);
@@ -105,9 +125,17 @@ function textScaleSet(level: number): void {
 
 e8.defineCommand({
   name: "text-scale-increase",
-  doc: "Make the buffer's text a step bigger, or with a prefix argument that many; 0 goes back to its usual size.",
+  doc:
+    "Make the buffer's text a step bigger, or with a prefix argument that many; 0 goes back to its usual size.\n\n" +
+    "It goes no smaller than characters a pixel high, nor bigger than characters as wide as the display.",
   params: [{ name: "inc", kind: "count" }],
-  run: (inc) => textScaleSet(inc === 0 ? 0 : Number(e8.variable("text-scale-mode-amount") ?? 0) + inc),
+  run: (inc) => {
+    const level = inc === 0 ? 0 : Number(e8.variable("text-scale-mode-amount") ?? 0) + inc;
+    if (level > textScaleMaxAmount() || level < textScaleMinAmount()) {
+      e8.userError(`Cannot ${inc > 0 ? "increase" : "decrease"} the font size any further`);
+    }
+    textScaleSet(level);
+  },
 });
 
 e8.defineCommand({
@@ -119,9 +147,9 @@ e8.defineCommand({
 
 e8.defineCommand({
   name: "text-scale-set",
-  doc: "Scale the buffer's text by a number of steps of text-scale-mode-step; 0 is its usual size.",
+  doc: "Scale the buffer's text by a number of steps of text-scale-mode-step; 0 is its usual size. A level past what the frame can show is taken as the furthest it can.",
   params: [{ name: "level", kind: "count" }],
-  run: (level) => textScaleSet(level),
+  run: (level) => textScaleSet(Math.max(Math.min(level, textScaleMaxAmount()), textScaleMinAmount())),
 });
 
 const textScaleAdjust = e8.defineCommand({
@@ -137,7 +165,8 @@ const textScaleAdjust = e8.defineCommand({
     const again: Record<string, "text-scale-adjust"> = {};
     for (const k of ["+", "=", "-", "0"]) again[k] = again[`C-${k}`] = "text-scale-adjust";
     e8.setTransientMap(again);
-    e8.message("Use +, =, -, 0 for further adjustment");
+    // As set-transient-map words its "Use %k for further adjustment".
+    e8.message("Use +, =, -, 0, C-+, C-=, C--, C-0 for further adjustment");
   },
 });
 for (const key of ["C-x C-+", "C-x C-=", "C-x C--", "C-x C-0"]) e8.bindKey(key, textScaleAdjust);

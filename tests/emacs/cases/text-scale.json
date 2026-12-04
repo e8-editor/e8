@@ -1,0 +1,20 @@
+[
+  {
+    "name": "decrease-below-a-pixel",
+    "text": "some text",
+    "keys": "C-x C--",
+    "message": true
+  },
+  {
+    "name": "increase-past-the-display",
+    "text": "some text",
+    "keys": "C-u 3 0 C-x C-+",
+    "message": true
+  },
+  {
+    "name": "increase-and-go-on",
+    "text": "some text",
+    "keys": "C-x C-+ +",
+    "message": true
+  }
+]
