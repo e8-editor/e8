@@ -558,6 +558,498 @@
       "modified": false,
       "error": null,
       "message": "Searched 1 buffer; 3 matches for \"al[a-z]+\""
+    },
+    {
+      "name": "occur-match-spanning-lines",
+      "input": {
+        "text": "alpha one\nbeta two\ngamma\nbeta\n",
+        "point": 0,
+        "keys": "M-s o C-x o",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "one[^q]beta"
+        ]
+      },
+      "text": "1 match for \"one[^q]beta\" in buffer: *e8-oracle*\n      1:alpha one\n       :beta two\n",
+      "visible": "1 match for \"one[^q]beta\" in buffer: *e8-oracle*\n      1:alpha one\n       :beta two\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-match-spanning-three-lines",
+      "input": {
+        "text": "x\nalpha one\nbeta\ngamma two\ny\n",
+        "point": 0,
+        "keys": "M-s o C-x o",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "one[^q]*two"
+        ],
+        "message": true
+      },
+      "text": "1 match for \"one[^q]*two\" in buffer: *e8-oracle*\n      2:alpha one\n       :beta\n       :gamma two\n",
+      "visible": "1 match for \"one[^q]*two\" in buffer: *e8-oracle*\n      2:alpha one\n       :beta\n       :gamma two\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null,
+      "message": "Searched 1 buffer; 1 match for \"one[^q]*two\""
+    },
+    {
+      "name": "occur-match-spanning-lines-skips-the-rest-of-its-last",
+      "input": {
+        "text": "xa\nbyb a\nbz\na\nb\n",
+        "point": 0,
+        "keys": "M-s o C-x o",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "a[^q]b"
+        ],
+        "message": true
+      },
+      "text": "2 matches for \"a[^q]b\" in buffer: *e8-oracle*\n      1:xa\n       :byb a\n      4:a\n       :b\n",
+      "visible": "2 matches for \"a[^q]b\" in buffer: *e8-oracle*\n      1:xa\n       :byb a\n      4:a\n       :b\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null,
+      "message": "Searched 1 buffer; 2 matches for \"a[^q]b\""
+    },
+    {
+      "name": "occur-match-spanning-lines-counts-every-match",
+      "input": {
+        "text": "a\nbxa b\nc\n",
+        "point": 0,
+        "keys": "M-s o C-x o",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "a[^q]b"
+        ],
+        "message": true
+      },
+      "text": "2 matches in 1 line for \"a[^q]b\" in buffer: *e8-oracle*\n      1:a\n       :bxa b\n",
+      "visible": "2 matches in 1 line for \"a[^q]b\" in buffer: *e8-oracle*\n      1:a\n       :bxa b\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null,
+      "message": "Searched 1 buffer; 2 matches for \"a[^q]b\""
+    },
+    {
+      "name": "occur-match-spanning-lines-with-context",
+      "input": {
+        "text": "a\nb\nalpha one\nbeta\nc\nd\ne\n",
+        "point": 0,
+        "keys": "C-u 1 M-s o C-x o",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "one[^q]beta"
+        ]
+      },
+      "text": "1 match for \"one[^q]beta\" in buffer: *e8-oracle*\n       :b\n      3:alpha one\n       :beta\n       :c\n",
+      "visible": "1 match for \"one[^q]beta\" in buffer: *e8-oracle*\n       :b\n      3:alpha one\n       :beta\n       :c\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-match-spanning-lines-ret-from-its-second-line",
+      "input": {
+        "text": "x\nalpha one\nbeta\ny\n",
+        "point": 0,
+        "keys": "M-s o C-x o C-n C-n C-e RET",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "one[^q]beta"
+        ]
+      },
+      "text": "x\nalpha one\nbeta\ny\n",
+      "visible": "x\nalpha one\nbeta\ny\n",
+      "point": 8,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-match-spanning-lines-then-n-twice",
+      "input": {
+        "text": "alpha one\nbeta\nc\none more\nbeta\n",
+        "point": 0,
+        "keys": "M-s o C-x o n n",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "one[^q]*?beta"
+        ]
+      },
+      "text": "2 matches for \"one[^q]*?beta\" in buffer: *e8-oracle*\n      1:alpha one\n       :beta\n      4:one more\n       :beta\n",
+      "visible": "2 matches for \"one[^q]*?beta\" in buffer: *e8-oracle*\n      1:alpha one\n       :beta\n      4:one more\n       :beta\n",
+      "point": 83,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-match-spanning-lines-n-once",
+      "input": {
+        "text": "alpha one\nbeta\nc\none more\nbeta\n",
+        "point": 0,
+        "keys": "M-s o C-x o n",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "one[^q]*?beta"
+        ]
+      },
+      "text": "2 matches for \"one[^q]*?beta\" in buffer: *e8-oracle*\n      1:alpha one\n       :beta\n      4:one more\n       :beta\n",
+      "visible": "2 matches for \"one[^q]*?beta\" in buffer: *e8-oracle*\n      1:alpha one\n       :beta\n      4:one more\n       :beta\n",
+      "point": 70,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-match-spanning-lines-n-three-times",
+      "input": {
+        "text": "alpha one\nbeta\nc\none more\nbeta\n",
+        "point": 0,
+        "keys": "M-s o C-x o n n n",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "one[^q]*?beta"
+        ]
+      },
+      "text": "2 matches for \"one[^q]*?beta\" in buffer: *e8-oracle*\n      1:alpha one\n       :beta\n      4:one more\n       :beta\n",
+      "visible": "2 matches for \"one[^q]*?beta\" in buffer: *e8-oracle*\n      1:alpha one\n       :beta\n      4:one more\n       :beta\n",
+      "point": 100,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-n-goes-to-the-end-of-a-match",
+      "input": {
+        "text": "alpha one\nbeta\nalpha two alpha\ngamma\n",
+        "point": 0,
+        "keys": "M-s o C-x o n",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "alpha"
+        ]
+      },
+      "text": "3 matches in 2 lines for \"alpha\" in buffer: *e8-oracle*\n      1:alpha one\n      3:alpha two alpha\n",
+      "visible": "3 matches in 2 lines for \"alpha\" in buffer: *e8-oracle*\n      1:alpha one\n      3:alpha two alpha\n",
+      "point": 69,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-n-twice",
+      "input": {
+        "text": "alpha one\nbeta\nalpha two alpha\ngamma\n",
+        "point": 0,
+        "keys": "M-s o C-x o n n",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "alpha"
+        ]
+      },
+      "text": "3 matches in 2 lines for \"alpha\" in buffer: *e8-oracle*\n      1:alpha one\n      3:alpha two alpha\n",
+      "visible": "3 matches in 2 lines for \"alpha\" in buffer: *e8-oracle*\n      1:alpha one\n      3:alpha two alpha\n",
+      "point": 87,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-n-past-the-last",
+      "input": {
+        "text": "alpha one\nbeta\nalpha two alpha\ngamma\n",
+        "point": 0,
+        "keys": "M-s o C-x o n n n n",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "alpha"
+        ]
+      },
+      "text": "3 matches in 2 lines for \"alpha\" in buffer: *e8-oracle*\n      1:alpha one\n      3:alpha two alpha\n",
+      "visible": "3 matches in 2 lines for \"alpha\" in buffer: *e8-oracle*\n      1:alpha one\n      3:alpha two alpha\n",
+      "point": 97,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": "No more matches"
+    },
+    {
+      "name": "occur-n-then-p",
+      "input": {
+        "text": "alpha one\nbeta\nalpha two alpha\ngamma\n",
+        "point": 0,
+        "keys": "M-s o C-x o n n p",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "alpha"
+        ]
+      },
+      "text": "3 matches in 2 lines for \"alpha\" in buffer: *e8-oracle*\n      1:alpha one\n      3:alpha two alpha\n",
+      "visible": "3 matches in 2 lines for \"alpha\" in buffer: *e8-oracle*\n      1:alpha one\n      3:alpha two alpha\n",
+      "point": 69,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-n-stops-once-a-line",
+      "input": {
+        "text": "alpha one\nbeta\nalpha two alpha\ngamma\n",
+        "point": 0,
+        "keys": "M-s o C-x o n n n",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "alpha"
+        ]
+      },
+      "text": "3 matches in 2 lines for \"alpha\" in buffer: *e8-oracle*\n      1:alpha one\n      3:alpha two alpha\n",
+      "visible": "3 matches in 2 lines for \"alpha\" in buffer: *e8-oracle*\n      1:alpha one\n      3:alpha two alpha\n",
+      "point": 97,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": "No more matches"
+    },
+    {
+      "name": "occur-m-n-stops-at-each-match",
+      "input": {
+        "text": "alpha one\nbeta\nalpha two alpha\ngamma\n",
+        "point": 0,
+        "keys": "M-s o C-x o M-n M-n M-n",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "alpha"
+        ]
+      },
+      "text": "3 matches in 2 lines for \"alpha\" in buffer: *e8-oracle*\n      1:alpha one\n      3:alpha two alpha\n",
+      "visible": "3 matches in 2 lines for \"alpha\" in buffer: *e8-oracle*\n      1:alpha one\n      3:alpha two alpha\n",
+      "point": 97,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-m-n-past-the-last",
+      "input": {
+        "text": "alpha one\nbeta\nalpha two alpha\ngamma\n",
+        "point": 0,
+        "keys": "M-s o C-x o M-n M-n M-n M-n",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "alpha"
+        ]
+      },
+      "text": "3 matches in 2 lines for \"alpha\" in buffer: *e8-oracle*\n      1:alpha one\n      3:alpha two alpha\n",
+      "visible": "3 matches in 2 lines for \"alpha\" in buffer: *e8-oracle*\n      1:alpha one\n      3:alpha two alpha\n",
+      "point": 97,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": "No more matches"
+    },
+    {
+      "name": "occur-m-n-then-m-p",
+      "input": {
+        "text": "alpha one\nbeta\nalpha two alpha\ngamma\n",
+        "point": 0,
+        "keys": "M-s o C-x o M-n M-n M-n M-p",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "alpha"
+        ]
+      },
+      "text": "3 matches in 2 lines for \"alpha\" in buffer: *e8-oracle*\n      1:alpha one\n      3:alpha two alpha\n",
+      "visible": "3 matches in 2 lines for \"alpha\" in buffer: *e8-oracle*\n      1:alpha one\n      3:alpha two alpha\n",
+      "point": 87,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-m-n-through-a-match-spanning-lines",
+      "input": {
+        "text": "alpha one\nbeta\nc\none more\nbeta\n",
+        "point": 0,
+        "keys": "M-s o C-x o M-n M-n M-n",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "one[^q]*?beta"
+        ]
+      },
+      "text": "2 matches for \"one[^q]*?beta\" in buffer: *e8-oracle*\n      1:alpha one\n       :beta\n      4:one more\n       :beta\n",
+      "visible": "2 matches for \"one[^q]*?beta\" in buffer: *e8-oracle*\n      1:alpha one\n       :beta\n      4:one more\n       :beta\n",
+      "point": 100,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-in-a-region-ending-mid-line",
+      "input": {
+        "text": "a1 a2\nb a3 a4\nc\n",
+        "point": 0,
+        "keys": "C-SPC C-n C-f C-f C-f C-f M-s o C-x o",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "a[0-9]"
+        ]
+      },
+      "text": "4 matches in 2 lines for \"a[0-9]\" in buffer: *e8-oracle* within region: 1-11\n      1:a1 a2\n      2:b a3 a4\n",
+      "visible": "4 matches in 2 lines for \"a[0-9]\" in buffer: *e8-oracle* within region: 1-11\n      1:a1 a2\n      2:b a3 a4\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-in-a-region-starting-mid-line",
+      "input": {
+        "text": "a1 x\nb\na2\n",
+        "point": 0,
+        "keys": "C-f C-f C-f C-SPC M-> M-s o C-x o",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "a[0-9]"
+        ]
+      },
+      "text": "2 matches for \"a[0-9]\" in buffer: *e8-oracle* within region: 4-11\n      1:a1 x\n      3:a2\n",
+      "visible": "2 matches for \"a[0-9]\" in buffer: *e8-oracle* within region: 4-11\n      1:a1 x\n      3:a2\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-in-a-region-a-match-spanning-past-its-end",
+      "input": {
+        "text": "x one\nbeta two\nc\n",
+        "point": 0,
+        "keys": "C-SPC C-n C-f C-f C-f C-f C-f M-s o C-x o",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "one[^q]beta"
+        ]
+      },
+      "text": "1 match for \"one[^q]beta\" in buffer: *e8-oracle* within region: 1-12\n      1:x one\n       :beta two\n",
+      "visible": "1 match for \"one[^q]beta\" in buffer: *e8-oracle* within region: 1-12\n      1:x one\n       :beta two\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "occur-counts-empty-matches",
+      "input": {
+        "text": "abc\nx\n",
+        "point": 0,
+        "keys": "M-s o C-x o",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "x*"
+        ],
+        "message": true
+      },
+      "text": "4 matches in 2 lines for \"x*\" in buffer: *e8-oracle*\n      1:abc\n      2:x\n",
+      "visible": "4 matches in 2 lines for \"x*\" in buffer: *e8-oracle*\n      1:abc\n      2:x\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null,
+      "message": "Searched 1 buffer; 4 matches for \"x*\""
     }
   ]
 }
