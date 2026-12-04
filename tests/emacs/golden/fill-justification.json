@@ -452,6 +452,176 @@
       "kill_ring": [],
       "modified": true,
       "error": null
+    },
+    {
+      "name": "fill-left-margin-twice",
+      "input": {
+        "text": "the quick brown fox jumps over the lazy dog and keeps running\n",
+        "point": 0,
+        "keys": "M-q M-q",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "vars": {
+          "fill-column": 30,
+          "left-margin": 4
+        }
+      },
+      "text": "    the quick brown fox jumps\n    over the lazy dog and\n    keeps running\n",
+      "visible": "    the quick brown fox jumps\n    over the lazy dog and\n    keeps running\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "fill-left-margin-already-there",
+      "input": {
+        "text": "    the quick brown fox\n    jumps over the\n    lazy dog and keeps running far away\n",
+        "point": 0,
+        "keys": "M-q",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "vars": {
+          "fill-column": 30,
+          "left-margin": 4
+        }
+      },
+      "text": "    the quick brown fox jumps\n    over the lazy dog and\n    keeps running far away\n",
+      "visible": "    the quick brown fox jumps\n    over the lazy dog and\n    keeps running far away\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "fill-left-margin-region",
+      "input": {
+        "text": "    the quick brown fox jumps over\n\n    the lazy dog and keeps running far away\n",
+        "point": 0,
+        "keys": "C-x h M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "fill-region"
+        ],
+        "vars": {
+          "fill-column": 25,
+          "left-margin": 4
+        }
+      },
+      "text": "    the quick brown fox\n    jumps over\n\n    the lazy dog and\n    keeps running far\n    away\n",
+      "visible": "    the quick brown fox\n    jumps over\n\n    the lazy dog and\n    keeps running far\n    away\n",
+      "point": 0,
+      "mark": 92,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "fill-left-margin-with-a-prefix",
+      "input": {
+        "text": "    > the quick brown fox jumps over the lazy dog\n",
+        "point": 0,
+        "keys": "M-q",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "vars": {
+          "fill-column": 25,
+          "left-margin": 4
+        }
+      },
+      "text": "    > the quick brown fox\n      jumps over the lazy\n      dog\n",
+      "visible": "    > the quick brown fox\n      jumps over the lazy\n      dog\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "fill-right-left-margin-twice",
+      "input": {
+        "text": "the quick brown fox jumps over the lazy dog and keeps running\n",
+        "point": 0,
+        "keys": "M-q M-q",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "vars": {
+          "fill-column": 30,
+          "left-margin": 4,
+          "default-justification": "'right"
+        }
+      },
+      "text": "     the quick brown fox jumps\n    \t over the lazy dog and\n    \t \t keeps running\n",
+      "visible": "     the quick brown fox jumps\n    \t over the lazy dog and\n    \t \t keeps running\n",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "auto-fill-left-margin-and-a-fill-prefix",
+      "input": {
+        "text": "    > ",
+        "point": 6,
+        "keys": "t h e SPC q u i c k SPC b r o w n SPC f o x SPC j u m p s SPC o v e r SPC t h e SPC l a z y SPC",
+        "modes": [
+          "auto-fill-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "vars": {
+          "fill-column": 20,
+          "left-margin": 4,
+          "fill-prefix": "> "
+        }
+      },
+      "text": "    > the quick\n    > brown fox\n    > jumps over the\n    > lazy ",
+      "visible": "    > the quick\n    > brown fox\n    > jumps over the\n    > lazy ",
+      "point": 64,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "auto-fill-left-margin",
+      "input": {
+        "text": "    ",
+        "point": 4,
+        "keys": "t h e SPC q u i c k SPC b r o w n SPC f o x SPC j u m p s SPC o v e r SPC t h e SPC l a z y SPC",
+        "modes": [
+          "auto-fill-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "vars": {
+          "fill-column": 20,
+          "left-margin": 4
+        }
+      },
+      "text": "    the quick brown\n    fox jumps over\n    the lazy ",
+      "visible": "    the quick brown\n    fox jumps over\n    the lazy ",
+      "point": 52,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
     }
   ]
 }

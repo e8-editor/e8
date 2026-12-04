@@ -17,5 +17,12 @@
  { "name": "auto-fill-right", "text": "", "keys": "t h e SPC q u i c k SPC b r o w n SPC f o x SPC j u m p s SPC o v e r SPC t h e SPC l a z y SPC d o g SPC", "modes": ["auto-fill-mode"], "vars": { "fill-column": 20, "default-justification": "'right" } },
  { "name": "auto-fill-center-short-line", "text": "", "keys": "o n e SPC t w o SPC", "modes": ["auto-fill-mode"], "vars": { "fill-column": 20, "default-justification": "'center" } },
  { "name": "auto-fill-right-in-a-centred-line", "text": "        one two", "point": 15, "keys": "SPC t h r e e SPC", "modes": ["auto-fill-mode"], "vars": { "fill-column": 20, "default-justification": "'right" } },
- { "name": "auto-fill-center-undo", "text": "", "keys": "o n e SPC t w o SPC C-/", "modes": ["auto-fill-mode"], "vars": { "fill-column": 20, "default-justification": "'center" } }
+ { "name": "auto-fill-center-undo", "text": "", "keys": "o n e SPC t w o SPC C-/", "modes": ["auto-fill-mode"], "vars": { "fill-column": 20, "default-justification": "'center" } },
+ { "name": "fill-left-margin-twice", "text": "the quick brown fox jumps over the lazy dog and keeps running\n", "keys": "M-q M-q", "vars": { "fill-column": 30, "left-margin": 4 } },
+ { "name": "fill-left-margin-already-there", "text": "    the quick brown fox\n    jumps over the\n    lazy dog and keeps running far away\n", "keys": "M-q", "vars": { "fill-column": 30, "left-margin": 4 } },
+ { "name": "fill-left-margin-region", "text": "    the quick brown fox jumps over\n\n    the lazy dog and keeps running far away\n", "keys": "C-x h M-x", "answers": ["fill-region"], "vars": { "fill-column": 25, "left-margin": 4 } },
+ { "name": "fill-left-margin-with-a-prefix", "text": "    > the quick brown fox jumps over the lazy dog\n", "keys": "M-q", "vars": { "fill-column": 25, "left-margin": 4 } },
+ { "name": "fill-right-left-margin-twice", "text": "the quick brown fox jumps over the lazy dog and keeps running\n", "keys": "M-q M-q", "vars": { "fill-column": 30, "left-margin": 4, "default-justification": "'right" } },
+ { "name": "auto-fill-left-margin-and-a-fill-prefix", "text": "    > ", "point": 6, "keys": "t h e SPC q u i c k SPC b r o w n SPC f o x SPC j u m p s SPC o v e r SPC t h e SPC l a z y SPC", "modes": ["auto-fill-mode"], "vars": { "fill-column": 20, "left-margin": 4, "fill-prefix": "> " } },
+ { "name": "auto-fill-left-margin", "text": "    ", "point": 4, "keys": "t h e SPC q u i c k SPC b r o w n SPC f o x SPC j u m p s SPC o v e r SPC t h e SPC l a z y SPC", "modes": ["auto-fill-mode"], "vars": { "fill-column": 20, "left-margin": 4 } }
 ]

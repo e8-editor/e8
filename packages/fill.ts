@@ -56,6 +56,12 @@ e8.defineVariable({
   value: false,
 });
 e8.defineVariable({
+  name: "left-margin",
+  doc: "The column filling and Auto Fill indent a paragraph's lines to, before any fill prefix.",
+  value: 0,
+  local: true,
+});
+e8.defineVariable({
   name: "default-justification",
   doc: "How filling lines up lines: left, right, center, full (both edges), or none, which does not fill. Text with a justification property is justified as it says.",
   value: "left",
@@ -183,11 +189,14 @@ export function fillContextPrefix(from: number, to: number): string | undefined 
   return saveExcursion(() => {
     e8.gotoChar(from);
     if (eolp()) forwardLine(1);
-    e8.gotoChar(bolAt(e8.point()));
+    // Each line's prefix is read from its left margin, so the margin is
+    // not part of it, as fill-context-prefix moves to it.
+    moveToLeftMargin(false);
     let first = matchAdaptivePrefix();
     forwardLine(1);
     const paragraphStart = e8.variable("paragraph-start");
     if (e8.point() < to) {
+      moveToLeftMargin(false);
       // None from a line that starts a paragraph.
       const second = typeof paragraphStart === "string" && e8.lookingAt(paragraphStart) ? undefined : matchAdaptivePrefix();
       if (second === undefined) return undefined;
@@ -389,15 +398,19 @@ function fillNewline(prefix: string | undefined): void {
   if (prefix !== undefined && prefix !== "") e8.insertBeforeMarkers(prefix);
 }
 
-/** Moves to the left margin of the line at point, indenting to it if short, as move-to-left-margin with force. */
-function moveToLeftMargin(): void {
+/**
+ * Moves to the left margin of the line at point, as move-to-left-margin:
+ * with `force`, indenting a line short of it and splitting a tab across
+ * it; without, stopping where the line's text starts if short of it.
+ */
+function moveToLeftMargin(force = true): void {
   e8.gotoChar(bolAt(e8.point()));
   skipForward(" \t");
   const lm = currentLeftMargin();
   const cc = e8.currentColumn();
   if (cc > lm) {
-    if (moveToColumn(lm, true) > lm) e8.gotoChar(e8.point() - 1);
-  } else if (cc < lm) indentToLeftMargin();
+    if (moveToColumn(lm, force) > lm) e8.gotoChar(e8.point() - 1);
+  } else if (cc < lm && force) indentToLeftMargin();
 }
 
 /**
@@ -889,8 +902,11 @@ function defaultIndentNewLine(prefix: string | undefined): void {
     deleteHorizontalSpace();
   });
   deleteHorizontalSpace();
-  if (prefix !== undefined && prefix !== null) e8.insertAndInherit(prefix);
-  else e8.call("indent-according-to-mode");
+  // The prefix after the left margin, as indent-to-left-margin puts it.
+  if (prefix !== undefined && prefix !== null) {
+    indentToLeftMargin();
+    e8.insertAndInherit(prefix);
+  } else e8.call("indent-according-to-mode");
 }
 
 function deleteHorizontalSpace(): void {
