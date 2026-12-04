@@ -842,7 +842,9 @@ function occurSection(regexp: string, { buffer: bufferObject, region }: OccurTar
             e8.narrowToRegion(outerMin, outerMax);
             return f();
           });
-        if (region !== undefined) e8.narrowToRegion(region[0], region[1]);
+        // A region is searched from the start of its first line, as
+        // occur-engine goes to it with forward-line 0.
+        if (region !== undefined) e8.narrowToRegion(e8.lineBeginningPosition(region[0]), region[1]);
         e8.gotoChar(e8.pointMin());
         let lastLine = -1;
         // The last line of the match before, and the context after it,
@@ -851,47 +853,48 @@ function occurSection(regexp: string, { buffer: bufferObject, region }: OccurTar
         let prevAfter: string[] = [];
         while (e8.point() < e8.pointMax() && e8.reSearchForward(regexp, { noerror: true, caseFold }) !== undefined) {
           const [b, e] = [e8.matchBeginning(0)!, e8.matchEnd(0)!];
-          const bol = e8.lineBeginningPosition(b);
-          const eol = e8.lineEndPosition(b);
+          // The match's lines, from the start of its first to the end of
+          // its last, which may be past the region, as occur-engine takes them.
+          const [bol, eol, text] = outside(() => {
+            const [bol, eol] = [e8.lineBeginningPosition(b), e8.lineEndPosition(e)];
+            return [bol, eol, e8.bufferSubstringNoProperties(bol, eol)] as const;
+          });
           // Counted from the start of the buffer's own narrowing, not of
           // the region, as occur-engine counts.
           const line = e8.saveRestriction(() => {
             e8.widen();
             return e8.lineOf(b) - e8.lineOf(outerMin) + 1;
           });
-          // Every match on the line, highlighted, as occur-engine-line.
-          const text = e8.bufferSubstringNoProperties(bol, eol);
+          // Every match in the lines, empty ones too, counted and
+          // highlighted as occur-engine does: an empty match at where it
+          // looks from moves it on a character, an empty line is a match.
           const spans: [number, number][] = [];
+          let count = text.length === 0 ? 1 : 0;
           let from = 0;
-          while (from <= text.length) {
+          while (from < text.length) {
             const st = e8.stringMatch(regexp, text, { caseFold, start: from });
             if (st === undefined) break;
             const f = e8.matchEnd(0)!;
-            if (f === st) {
-              from = st + 1;
-              continue;
-            }
             spans.push([st, f]);
-            from = f;
+            count++;
+            from = from === f ? from + 1 : f;
           }
           if (spans.length === 0) spans.push([b - bol, b - bol]);
-          matches += spans.filter(([a, f]) => f > a).length || 1;
+          matches += count;
           if (line !== lastLine) {
             const id = nextOccurTarget++;
             occurTargets.set(id, { buffer, matches: spans.map(([a, f]) => [e8.makeMarker(bol + a), e8.makeMarker(bol + f)]) });
             lines++;
             const item = { line, text, spans, target: id };
-            // Where the match's lines start and end, and the last of them.
-            const [begpt, endpt] = outside(() => [e8.lineBeginningPosition(b), e8.lineEndPosition(e)]);
             if (nlines === 0) items.push(item);
             else {
               // As occur-context-lines: the context before and after the
               // match, but not again what the match before showed, with a
               // line of dashes where the context does not meet.
-              let before = outside(() => accumulateLines(-(1 + Math.abs(nlines)), begpt))
+              let before = outside(() => accumulateLines(-(1 + Math.abs(nlines)), bol))
                 .slice(1)
                 .reverse();
-              const after = outside(() => accumulateLines(1 + nlines, endpt)).slice(1);
+              const after = outside(() => accumulateLines(1 + nlines, eol)).slice(1);
               let separator = false;
               if (prevLine !== undefined && prevAfter.length > 0) {
                 if (prevLine + prevAfter.length >= line - before.length) prevAfter = prevAfter.slice(0, Math.max(0, line - prevLine - before.length - 1));
@@ -910,11 +913,12 @@ function occurSection(regexp: string, { buffer: bufferObject, region }: OccurTar
             prevLine = e8.saveRestriction(() => {
               e8.widen();
               // Counted as `line` is, from the buffer's own narrowing.
-              return e8.lineOf(endpt) - e8.lineOf(outerMin) + 1;
+              return e8.lineOf(eol) - e8.lineOf(outerMin) + 1;
             });
             lastLine = line;
           }
-          e8.gotoChar(Math.max(e, eol));
+          // On from the line after the match's last, as occur-engine goes.
+          e8.gotoChar(Math.min(eol, e8.pointMax()));
           if (e8.point() < e8.pointMax()) e8.gotoChar(e8.point() + 1);
         }
         // The context after the last match.
@@ -1080,19 +1084,32 @@ function occurIn(regexp: string, targets: OccurTarget[], nlines: number | undefi
           const { line, text, spans, target: id } = item;
           const start = e8.point();
           e8.insert(e8.propertize(String(line).padStart(7) + ":", { face: prefixFace, "occur-prefix": true, "read-only": true }));
-          // The line, its matches in list-matching-lines-face.
+          // The lines, their matches in list-matching-lines-face and marked
+          // occur-match, for n and p. A match's lines after its first start
+          // with a prefix of their own, without the mouse highlight, as
+          // occur-engine replaces their newlines.
           const face = String(e8.variable("list-matching-lines-face") ?? "match");
+          let highlightFrom = start;
+          const put = (str: string, props?: Record<string, e8.Value>) =>
+            str.split("\n").forEach((part, i) => {
+              if (i > 0) {
+                e8.putTextProperty(highlightFrom, e8.point(), "mouse-face", "highlight");
+                e8.insert(e8.propertize("\n       :", { face: prefixFace }));
+                highlightFrom = e8.point();
+              }
+              if (part !== "") e8.insert(props === undefined ? part : e8.propertize(part, props));
+            });
           let at = 0;
           for (const [b, f] of spans) {
             if (f <= b) continue;
-            e8.insert(text.slice(at, b));
-            e8.insert(e8.propertize(text.slice(b, f), { face }));
+            put(text.slice(at, b));
+            put(text.slice(b, f), { face, "occur-match": true });
             at = f;
           }
-          e8.insert(text.slice(at));
-          e8.putTextProperty(start, e8.point(), "occur-target", id);
-          e8.putTextProperty(start, e8.point(), "mouse-face", "highlight");
+          put(text.slice(at));
+          e8.putTextProperty(highlightFrom, e8.point(), "mouse-face", "highlight");
           e8.insert("\n");
+          e8.putTextProperty(start, e8.point(), "occur-target", id);
         }
       }
     });
@@ -1264,14 +1281,19 @@ e8.defineCommand({ name: "occur-mode-goto-occurrence", doc: "Go to the occurrenc
 e8.defineCommand({ name: "occur-mode-goto-occurrence-other-window", doc: "Go to the occurrence on this line, in another window.", run: () => gotoOccurrence("other") });
 e8.defineCommand({ name: "occur-mode-display-occurrence", doc: "Show the occurrence on this line in another window, staying in *Occur*.", run: () => gotoOccurrence("display") });
 
-/** Moves to the `n`th next line with an occurrence, back if negative, as occur-find-match. */
+/**
+ * Moves to the end of the `n`th next highlighted match, back if negative,
+ * as occur-find-match: from where the occur-match property next changes,
+ * on to where it changes again if that is a match's start.
+ */
 function occurFindMatch(n: number, message: string): void {
+  const search = (pos: number) =>
+    n > 0 ? e8.nextSinglePropertyChange(pos, "occur-match") : e8.previousSinglePropertyChange(pos, "occur-match");
   for (let i = 0; i < Math.abs(n); i++) {
-    const line = e8.lineOf(e8.point());
-    let l = line + (n > 0 ? 1 : -1);
-    while (l >= 0 && l < e8.lineCount() && e8.getTextProperty(e8.lineStart(l), "occur-target") === undefined) l += n > 0 ? 1 : -1;
-    if (l < 0 || l >= e8.lineCount() || e8.getTextProperty(e8.lineStart(l), "occur-target") === undefined) throw new Error(message);
-    e8.gotoChar(e8.lineStart(l) + 8);
+    let r = search(e8.point());
+    if (r !== undefined && e8.getTextProperty(r, "occur-match") !== undefined) r = search(r);
+    if (r === undefined) throw new Error(message);
+    e8.gotoChar(r);
   }
 }
 
