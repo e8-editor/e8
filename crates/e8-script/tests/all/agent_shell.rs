@@ -519,6 +519,26 @@ fn an_agent_that_needs_a_login_says_so() {
 }
 
 #[test]
+fn an_agent_that_needed_a_login_when_the_shell_opened_is_started_again_for_the_request() {
+    let steps = vec![
+        json!({"expect": {"method": "initialize"}}),
+        json!({"send": {"id": 1, "result": {"protocolVersion": 1, "authMethods": [{"id": "claude-login", "name": "Log in"}]}}}),
+        json!({"expect": {"method": "session/new"}}),
+        json!({"send": {"id": 2, "error": {"code": -32000, "message": "Authentication required"}}}),
+    ];
+    let Some(s) = setup(steps, "hi") else { return };
+    // The session the shell starts on opening has failed before the request
+    // is sent: the request starts the agent again, which asks again, rather
+    // than sending initialize to the one that answered it already.
+    wait_for("the opening's failure", || s.d.message().is_some_and(|m| m.contains("needs you to log in")));
+    s.d.press("C-c RET");
+    let text = s.finished();
+    assert!(text.contains("[Error: fake needs you to log in: log in with "), "{text}");
+    let runs = std::fs::read_to_string(s.dir.path().join("script0.json.runs")).unwrap();
+    assert_eq!(runs, "2", "the fake was started again");
+}
+
+#[test]
 fn an_agent_that_is_not_installed_says_so() {
     let d = Driven::new(
         r#"e8.setVariable("agent-shell-agents", [["claude", ["no-such-claude-agent-acp"]]]);

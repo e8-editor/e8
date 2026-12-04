@@ -1821,17 +1821,20 @@ e8.defineCommand({
  * Starts the agent and a session in the project, if it has none running,
  * then calls `ready`; `failed` if either fails. A shell starts its session
  * when it opens, so its settings can be picked before the first request,
- * and again when a request finds its agent stopped.
+ * and again when a request finds its agent stopped or its start failed.
  */
 function startSession(shell: Shell, ready: () => void, failed: (error: acp.RpcError) => void): void {
   if (shell.sessionId !== undefined && acp.clientStartedP(shell.client)) return ready();
   shell.waiting.push({ ready, failed });
   if (shell.starting) return;
-  // An agent that stopped: start it again, in a new session.
-  if (shell.sessionId !== undefined) {
+  // An agent that stopped: start it again, in a new session. One still
+  // running whose start failed, as one that needs a login, is started
+  // again too: it has answered initialize once, and a new one reads a
+  // login made since.
+  if (shell.sessionId !== undefined || shell.client.process !== undefined) {
     acp.shutdown({ client: shell.client });
     shell.client = makeShellClient(shell);
-    shell.lastSessionId = shell.sessionId;
+    if (shell.sessionId !== undefined) shell.lastSessionId = shell.sessionId;
     shell.sessionId = undefined;
     shell.options = [];
   }
