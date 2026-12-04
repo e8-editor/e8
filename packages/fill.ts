@@ -359,6 +359,31 @@ function fillNewline(prefix: string | undefined): void {
   if (prefix !== undefined && prefix !== "") e8.insertBeforeMarkers(prefix);
 }
 
+/**
+ * Takes out the spaces a full justification spread on the line at point,
+ * from where its text begins, as unjustify-current-line does for full.
+ */
+function unjustifyCurrentLine(): void {
+  // As beginning-of-line-text: past indentation, and the fill prefix or
+  // what adaptive-fill-regexp matches.
+  e8.gotoChar(bolAt(e8.point()));
+  skipForward(" \t");
+  const fp = e8.variable("fill-prefix");
+  if (typeof fp === "string" && fp !== "") {
+    if (e8.bufferText(e8.point(), Math.min(e8.pointMax(), e8.point() + fp.length)) === fp) e8.gotoChar(e8.point() + fp.length);
+  } else if (truthy(e8.variable("adaptive-fill-mode"))) {
+    const re = e8.variable("adaptive-fill-regexp");
+    const end = typeof re === "string" ? lookingAt(re, e8.point()) : undefined;
+    if (end !== undefined) e8.gotoChar(end);
+  }
+  const eol = marker(eolAt(e8.point()), true);
+  try {
+    canonicallySpaceRegion(e8.point(), eol);
+  } finally {
+    free(eol);
+  }
+}
+
 /** Spreads the spaces of the line at point so it ends at the fill column, as justify-current-line does for full. */
 function justifyCurrentLine(how: string | undefined, eop: boolean, prefix: string | undefined): void {
   if (how !== "full") return;
@@ -771,6 +796,8 @@ e8.defineCommand({
     const justify = currentJustification();
     const fc = fillColumn();
     if (justify === undefined || (justify === "left" && e8.currentColumn() <= fc)) return;
+    // Spaces a full justification spread go first, as unjustify-current-line.
+    if (justify === "full") saveExcursion(unjustifyCurrentLine);
     let prefix = e8.variable("fill-prefix") as string | null | undefined;
     if (truthy(e8.variable("adaptive-fill-mode")) && (prefix === null || prefix === undefined || prefix === "")) {
       const from = saveExcursion(() => {
@@ -818,8 +845,18 @@ e8.defineCommand({
           defaultIndentNewLine(pfx);
         });
       }
+      // The line broken off is justified, as do-auto-fill does.
+      if (justify !== "left") {
+        saveExcursion(() => {
+          forwardLine(-1);
+          e8.gotoChar(eolAt(e8.point()));
+          justifyCurrentLine(justify, false, pfx);
+        });
+      }
       if (e8.currentColumn() >= prev) giveUp = true;
     }
+    // And the last line, which a full justification leaves as it is.
+    justifyCurrentLine(justify, true, pfx);
   },
 });
 
