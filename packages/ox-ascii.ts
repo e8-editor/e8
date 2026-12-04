@@ -114,7 +114,9 @@ function fillString(s: string | undefined, width: number, info: Info, how?: stri
   const filled = parts.map((part) => {
     const out = inFillBuffer(part, () =>
       e8.letBind({ "fill-column": width, "sentence-end-double-space": doubleSpace ?? true, "fill-prefix": null, "left-margin": 0 }, () => {
-        fillRegionAsParagraph(e8.pointMin(), e8.pointMax());
+        // As Org passes the element's justification to fill-region; right
+        // and center are filled left, then justified line by line below.
+        fillRegionAsParagraph(e8.pointMin(), e8.pointMax(), how === "center" || how === "right" ? "left" : how);
         return e8.bufferText();
       }),
     );

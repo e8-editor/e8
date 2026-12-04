@@ -9,6 +9,7 @@
 
 import { commentNormalizeVars, commentSearchForward, commentStringStrip, otherLineBreak } from "newcomment";
 import { forwardParagraph as paragraphsForward } from "paragraphs";
+import { moveToColumn } from "rect";
 import { allMatches, barfIfBufferReadOnly, forwardLine, regexpQuote, truthy, escapeRegExp } from "subr";
 
 e8.defineVariable({
@@ -55,8 +56,14 @@ e8.defineVariable({
   value: false,
 });
 e8.defineVariable({
+  name: "left-margin",
+  doc: "The column filling and Auto Fill indent a paragraph's lines to, before any fill prefix.",
+  value: 0,
+  local: true,
+});
+e8.defineVariable({
   name: "default-justification",
-  doc: "How filling lines lines up: left, full (both edges), or none.",
+  doc: "How filling lines up lines: left, right, center, full (both edges), or none, which does not fill. Text with a justification property is justified as it says.",
   value: "left",
   local: true,
 });
@@ -119,10 +126,33 @@ function barfIfReadOnly(): void {
   barfIfBufferReadOnly();
 }
 
-/** How to justify, as current-justification: undefined for none. */
+/** A symbol's or string's name, as justification values are either. */
+const named = (v: e8.Value | undefined): string | undefined =>
+  typeof v === "string" ? v : typeof v === "symbol" ? e8.symbolName(v) : undefined;
+
+/**
+ * How to justify the line at point, as current-justification: its text's
+ * justification property, else default-justification; undefined for none.
+ */
 function currentJustification(): string | undefined {
-  const j = e8.variable("default-justification");
-  return j === "none" || typeof j !== "string" ? undefined : j;
+  const p = saveExcursion(() => {
+    skipForward(" \t");
+    return e8.point() >= e8.pointMax() && e8.point() > e8.pointMin() ? e8.point() - 1 : e8.point();
+  });
+  const j = named(e8.getTextProperty(p, "justification") ?? undefined) ?? named(e8.variable("default-justification"));
+  return j === "none" || j === undefined ? undefined : j;
+}
+
+/** The column the line at point's text starts at, as current-left-margin: left-margin, plus its text's left-margin property. */
+function currentLeftMargin(): number {
+  return saveExcursion(() => {
+    e8.gotoChar(bolAt(e8.point()));
+    skipForward(" \t");
+    const p = e8.point() >= e8.pointMax() && e8.point() > e8.pointMin() ? e8.point() - 1 : e8.point();
+    const prop = e8.getTextProperty(p, "left-margin");
+    const lm = e8.variable("left-margin");
+    return Math.max(0, (typeof lm === "number" ? lm : 0) + (typeof prop === "number" ? prop : 0));
+  });
 }
 
 // --- The fill prefix -------------------------------------------------------
@@ -159,11 +189,14 @@ export function fillContextPrefix(from: number, to: number): string | undefined 
   return saveExcursion(() => {
     e8.gotoChar(from);
     if (eolp()) forwardLine(1);
-    e8.gotoChar(bolAt(e8.point()));
+    // Each line's prefix is read from its left margin, so the margin is
+    // not part of it, as fill-context-prefix moves to it.
+    moveToLeftMargin(false);
     let first = matchAdaptivePrefix();
     forwardLine(1);
     const paragraphStart = e8.variable("paragraph-start");
     if (e8.point() < to) {
+      moveToLeftMargin(false);
       // None from a line that starts a paragraph.
       const second = typeof paragraphStart === "string" && e8.lookingAt(paragraphStart) ? undefined : matchAdaptivePrefix();
       if (second === undefined) return undefined;
@@ -343,10 +376,16 @@ function fillMoveToBreakPoint(linebeg: number): void {
   }
 }
 
-/** Indents the current line to the left margin, column 0, as fill-indent-to-left-margin. */
+/** Indents the current line to the left margin, as fill-indent-to-left-margin. */
 function indentToLeftMargin(): void {
   const start = bolAt(e8.point());
   const ws = /^[ \t]*/.exec(e8.lineText(e8.lineOf(start)))![0].length;
+  const lm = currentLeftMargin();
+  if (lm > 0) {
+    e8.gotoChar(start);
+    e8.indentLineTo(lm);
+    return;
+  }
   if (ws > 0) e8.deleteRegion(start, start + ws);
   e8.gotoChar(start);
 }
@@ -360,10 +399,40 @@ function fillNewline(prefix: string | undefined): void {
 }
 
 /**
- * Takes out the spaces a full justification spread on the line at point,
- * from where its text begins, as unjustify-current-line does for full.
+ * Moves to the left margin of the line at point, as move-to-left-margin:
+ * with `force`, indenting a line short of it and splitting a tab across
+ * it; without, stopping where the line's text starts if short of it.
+ */
+function moveToLeftMargin(force = true): void {
+  e8.gotoChar(bolAt(e8.point()));
+  skipForward(" \t");
+  const lm = currentLeftMargin();
+  const cc = e8.currentColumn();
+  if (cc > lm) {
+    if (moveToColumn(lm, force) > lm) e8.gotoChar(e8.point() - 1);
+  } else if (cc < lm && force) indentToLeftMargin();
+}
+
+/**
+ * Takes out the justification of the line at point, as
+ * unjustify-current-line: for full, the spaces it spread, from where its
+ * text begins; for center and right, the indentation past the left margin
+ * and the fill prefix.
  */
 function unjustifyCurrentLine(): void {
+  const justify = currentJustification();
+  if (justify === "center" || justify === "right") {
+    moveToLeftMargin();
+    const fp = e8.variable("fill-prefix");
+    if (typeof fp === "string" && fp !== "" && e8.bufferText(e8.point(), Math.min(e8.pointMax(), e8.point() + fp.length)) === fp) {
+      e8.gotoChar(e8.point() + fp.length);
+    }
+    const from = e8.point();
+    skipForward(" \t");
+    if (e8.point() > from) e8.deleteRegion(from, e8.point());
+    return;
+  }
+  if (justify !== "full") return;
   // As beginning-of-line-text: past indentation, and the fill prefix or
   // what adaptive-fill-regexp matches.
   e8.gotoChar(bolAt(e8.point()));
@@ -384,8 +453,59 @@ function unjustifyCurrentLine(): void {
   }
 }
 
-/** Spreads the spaces of the line at point so it ends at the fill column, as justify-current-line does for full. */
+/**
+ * Indents the line at point so its text ends at the fill column, for right,
+ * or sits midway between the left margin and the fill column, for center,
+ * as justify-current-line does: the indentation after the fill prefix
+ * grows or shrinks, and point at the start of the text stays there.
+ */
+function indentToJustify(how: "right" | "center", prefix: string | undefined): void {
+  const fc = fillColumn();
+  const pos = marker(e8.point());
+  try {
+    e8.gotoChar(eolAt(e8.point()));
+    skipBackward(" \t");
+    if (bolp() || (how === "right" && e8.currentColumn() === fc)) return;
+    const end = e8.point();
+    e8.gotoChar(bolAt(end));
+    skipForward(" \t");
+    if (prefix !== undefined && prefix !== "" && e8.bufferText(e8.point(), Math.min(e8.pointMax(), e8.point() + prefix.length)) === prefix) {
+      e8.gotoChar(e8.point() + prefix.length);
+    } else if (truthy(e8.variable("adaptive-fill-mode"))) {
+      const re = e8.variable("adaptive-fill-regexp");
+      const e = typeof re === "string" ? lookingAt(re, e8.point()) : undefined;
+      if (e !== undefined) e8.gotoChar(e);
+    }
+    const fpEnd = e8.point();
+    skipForward(" \t");
+    const indent = e8.currentColumn();
+    const beg = e8.point();
+    e8.gotoChar(end);
+    const endcol = e8.currentColumn();
+    // The column the text should start at; Lisp's / truncates towards zero.
+    const lm = how === "center" ? currentLeftMargin() : 0;
+    const want = how === "right" ? fc - endcol + indent : lm + Math.trunc((fc - lm - (endcol - indent)) / 2);
+    if (want < indent) {
+      // Too much indentation: some goes, though not the fill prefix.
+      e8.gotoChar(fpEnd);
+      if (e8.currentColumn() < want) moveToColumn(want, true);
+      const from = e8.point();
+      moveToColumn(indent);
+      e8.deleteRegion(from, e8.point());
+    } else {
+      e8.gotoChar(beg);
+      e8.indentTo(want);
+      if (at(pos) === beg) e8.setMarker(pos, e8.point());
+    }
+  } finally {
+    e8.gotoChar(at(pos));
+    free(pos);
+  }
+}
+
+/** Justifies the line at point as `how` says, as justify-current-line: full spreads its spaces so it ends at the fill column. */
 function justifyCurrentLine(how: string | undefined, eop: boolean, prefix: string | undefined): void {
+  if (how === "right" || how === "center") return indentToJustify(how, prefix);
   if (how !== "full") return;
   saveExcursion(() => {
     const fc = fillColumn();
@@ -460,6 +580,10 @@ export function fillRegionAsParagraph(fromIn: number, toIn: number, justifyIn?: 
       prefix = fillContextPrefix(from, at(to));
     }
     if (justify === undefined) return prefix;
+    // Right or center justification indents the first line afresh, from
+    // the left margin, as fill-region-as-paragraph does.
+    e8.gotoChar(from);
+    if (justify === "right" || justify === "center" || e8.currentIndentation() < currentLeftMargin()) indentToLeftMargin();
     const start = fillDeletePrefix(from, to, prefix);
     fillDeleteNewlines(start, to, justify, squeezeAfter);
     e8.gotoChar(start);
@@ -475,7 +599,8 @@ export function fillRegionAsParagraph(fromIn: number, toIn: number, justifyIn?: 
       }
       if (cut) {
         fillNewline(prefix);
-        if (justify === "full") {
+        // The line just ended is justified, as fill-region-as-paragraph does.
+        if (justify !== "left") {
           saveExcursion(() => {
             forwardLine(-1);
             justifyCurrentLine(justify, false, prefix);
@@ -777,8 +902,11 @@ function defaultIndentNewLine(prefix: string | undefined): void {
     deleteHorizontalSpace();
   });
   deleteHorizontalSpace();
-  if (prefix !== undefined && prefix !== null) e8.insertAndInherit(prefix);
-  else e8.call("indent-according-to-mode");
+  // The prefix after the left margin, as indent-to-left-margin puts it.
+  if (prefix !== undefined && prefix !== null) {
+    indentToLeftMargin();
+    e8.insertAndInherit(prefix);
+  } else e8.call("indent-according-to-mode");
 }
 
 function deleteHorizontalSpace(): void {
@@ -800,8 +928,8 @@ e8.defun("do-auto-fill", (): boolean => {
   const justify = currentJustification();
   const fc = fillColumn();
   if (justify === undefined || (justify === "left" && e8.currentColumn() <= fc)) return false;
-  // Spaces a full justification spread go first, as unjustify-current-line.
-  if (justify === "full") saveExcursion(unjustifyCurrentLine);
+  // Spaces a justification spread or indented with go first, as unjustify-current-line.
+  if (justify === "full" || justify === "center" || justify === "right") saveExcursion(unjustifyCurrentLine);
   let prefix = e8.variable("fill-prefix") as string | null | undefined;
   if (truthy(e8.variable("adaptive-fill-mode")) && (prefix === null || prefix === undefined || prefix === "")) {
     const from = saveExcursion(() => {

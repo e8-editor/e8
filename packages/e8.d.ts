@@ -12584,7 +12584,7 @@ declare global {
        */
       "default-input-method": Value;
       /**
-       * How filling lines lines up: left, full (both edges), or none.
+       * How filling lines up lines: left, right, center, full (both edges), or none, which does not fill. Text with a justification property is justified as it says.
        *
        * Defined in packages/fill.ts.
        */
@@ -15014,6 +15014,12 @@ declare global {
        * Defined in packages/isearch.ts.
        */
       "lazy-highlight-max-at-a-time": Value;
+      /**
+       * The column filling and Auto Fill indent a paragraph's lines to, before any fill prefix.
+       *
+       * Defined in packages/fill.ts.
+       */
+      "left-margin": Value;
       /**
        * Columns of left margin a window showing the buffer has, beside its text, for `(margin left-margin)` display strings.
        */
