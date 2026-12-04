@@ -220,7 +220,10 @@ interface Shell {
   canLoad: boolean;
   canList: boolean;
   canResume: boolean;
-  /** The session the agent had when it stopped, resumed when it starts again if it can. */
+  /**
+   * The session the agent had when it stopped, resumed when it starts again
+   * if it can; kept until a session opens, through starts that fail.
+   */
   lastSessionId?: string;
   /** Whether a session being loaded is replaying its conversation into the buffer. */
   loading: boolean;
@@ -1827,7 +1830,8 @@ function startSession(shell: Shell, ready: () => void, failed: (error: acp.RpcEr
   if (shell.sessionId !== undefined && acp.clientStartedP(shell.client)) return ready();
   shell.waiting.push({ ready, failed });
   if (shell.starting) return;
-  // An agent that stopped: start it again, in a new session. One still
+  // An agent that stopped: start it again, resuming its session if it can
+  // (openSession). One still
   // running whose start failed, as one that needs a login, is started
   // again too: it has answered initialize once, and a new one reads a
   // login made since.
@@ -1885,7 +1889,10 @@ function openSession(shell: Shell, done: (error?: acp.RpcError) => void): void {
   const server = e8McpServer();
   const mcpServers = server ? [server] : [];
   const meta = server ? { systemPrompt: { append: E8_TOOLS_PROMPT } } : undefined;
+  // The session to resume is forgotten only once one is open: a restart
+  // that fails, as one that needs a login, resumes it the next time.
   const opened = (result: any, sessionId: string) => {
+    shell.lastSessionId = undefined;
     shell.sessionId = sessionId;
     shell.options = sessionOptions(result);
     done();
@@ -1899,7 +1906,6 @@ function openSession(shell: Shell, done: (error?: acp.RpcError) => void): void {
     });
   };
   const previous = shell.lastSessionId;
-  shell.lastSessionId = undefined;
   if (previous !== undefined) {
     if (!shell.canResume) {
       note(shell, `Starting ${shell.agent} again, in a new session.`);
