@@ -909,7 +909,8 @@ function occurSection(regexp: string, { buffer: bufferObject, region }: OccurTar
             }
             prevLine = e8.saveRestriction(() => {
               e8.widen();
-              return e8.lineOf(endpt) + 1;
+              // Counted as `line` is, from the buffer's own narrowing.
+              return e8.lineOf(endpt) - e8.lineOf(outerMin) + 1;
             });
             lastLine = line;
           }
