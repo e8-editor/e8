@@ -639,6 +639,81 @@
       "error": null
     },
     {
+      "name": "auto-fill-justify-full",
+      "input": {
+        "text": "",
+        "point": 0,
+        "keys": "t h e SPC q u i c k SPC b r o w n SPC f o x SPC j u m p s SPC o v e r SPC t h e SPC l a z y SPC d o g SPC a n d SPC k e e p s SPC r u n n i n g SPC f a r SPC a w a y SPC",
+        "modes": [
+          "auto-fill-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "vars": {
+          "fill-column": 20,
+          "default-justification": "'full"
+        }
+      },
+      "text": "the quick  brown fox\njumps over  the lazy\ndog     and    keeps\nrunning far away ",
+      "visible": "the quick  brown fox\njumps over  the lazy\ndog     and    keeps\nrunning far away ",
+      "point": 80,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "auto-fill-justify-full-unjustifies-first",
+      "input": {
+        "text": "one   two  three",
+        "point": 16,
+        "keys": "SPC f o u r SPC",
+        "modes": [
+          "auto-fill-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "vars": {
+          "fill-column": 30,
+          "default-justification": "'full"
+        }
+      },
+      "text": "one two three four ",
+      "visible": "one two three four ",
+      "point": 19,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "auto-fill-justify-full-quoted",
+      "input": {
+        "text": "> ",
+        "point": 2,
+        "keys": "t h e SPC q u i c k SPC b r o w n SPC f o x SPC j u m p s SPC o v e r SPC t h e SPC l a z y SPC d o g SPC",
+        "modes": [
+          "auto-fill-mode"
+        ],
+        "call": [],
+        "platform": null,
+        "vars": {
+          "fill-column": 20,
+          "default-justification": "'full"
+        }
+      },
+      "text": "> the   quick  brown\n  fox jumps over the\n  lazy dog ",
+      "visible": "> the   quick  brown\n  fox jumps over the\n  lazy dog ",
+      "point": 53,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
       "name": "auto-fill-off-no-break",
       "input": {
         "text": "",
