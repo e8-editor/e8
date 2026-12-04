@@ -142,6 +142,26 @@ fn visual_line_mode_breaks_between_words() {
 }
 
 #[test]
+fn screen_line_ends_take_a_count_and_select_with_shift() {
+    // As Emacs's beginning-of-visual-line and end-of-visual-line, which are
+    // ^p: N - 1 screen lines down first, and selecting with Shift.
+    let (mut ed, _scripting) = setup("the quick brown fox jumps over the lazy dog");
+    ed.call("visual-line-mode", vec![]).unwrap();
+    assert_eq!(rows(&ed), ["the quick brown ", "fox jumps over the ", "lazy dog"]);
+    ed.press("C-u 2 C-e").unwrap();
+    assert_eq!(point(&ed), 34, "the end of the second screen line");
+    ed.press("C-S-a").unwrap();
+    assert_eq!(point(&ed), 16);
+    let b = ed.window_buffer();
+    assert!(b.is_mark_active() && b.mark() == Some(34), "Shift selects: {:?}", b.mark());
+    ed.press("C-g M-< C-u 3 C-a").unwrap();
+    assert_eq!(point(&ed), 35, "the start of the third screen line");
+    ed.press("M-< C-S-e").unwrap();
+    assert_eq!(point(&ed), 15);
+    assert!(ed.window_buffer().is_mark_active());
+}
+
+#[test]
 fn point_stays_visible_among_continued_lines() {
     let text: Vec<String> = (0..10).map(|n| format!("{n}{}", &LONG[1..])).collect();
     let (mut ed, _scripting) = setup(&text.join("\n"));

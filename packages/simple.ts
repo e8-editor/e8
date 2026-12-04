@@ -256,8 +256,14 @@ e8.defineCommand({
 
 const beginningOfVisualLine = e8.defineCommand({
   name: "beginning-of-visual-line",
-  doc: "Move point to the start of the screen line it is on, which is not the start of its line where a long line continues.",
-  run: () => {
+  doc:
+    "Move point to the start of the screen line it is on, which is not the start of its line where a long line continues.\n\n" +
+    "With argument N not 1, move N - 1 screen lines down first.",
+  params: [{ name: "n", kind: "count" }],
+  shiftSelect: true,
+  run: (n) => {
+    // As Emacs's line-move by screen lines, then vertical-motion 0.
+    if (n !== 1) e8.verticalMotion(n - 1);
     e8.gotoChar(e8.screenLine(e8.point()).start);
   },
 });
@@ -266,8 +272,12 @@ const endOfVisualLine = e8.defineCommand({
   name: "end-of-visual-line",
   doc:
     "Move point to the end of the screen line it is on.\n\n" +
-    "Where the line continues on the next screen line, point stops before the last character, which shows where the line breaks.",
-  run: () => {
+    "Where the line continues on the next screen line, point stops before the last character, which shows where the line breaks. " +
+    "With argument N not 1, move N - 1 screen lines down first.",
+  params: [{ name: "n", kind: "count" }],
+  shiftSelect: true,
+  run: (n) => {
+    if (n !== 1) e8.verticalMotion(n - 1);
     const line = e8.screenLine(e8.point());
     e8.gotoChar(line.continued ? Math.max(line.start, line.end - 1) : line.end);
   },

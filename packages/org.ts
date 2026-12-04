@@ -4361,7 +4361,7 @@ const orgBeginningOfLine = e8.defineCommand({
     const special = specialCtrlAE(true);
     if (visualLineMode()) {
       if (n !== 1) forwardLine(n - 1);
-      e8.call("beginning-of-visual-line");
+      e8.call("beginning-of-visual-line", 1);
     } else {
       e8.call("move-beginning-of-line", n);
       e8.gotoChar(e8.lineStart(lineAt()));
@@ -4398,7 +4398,7 @@ e8.defineCommand({
     const special = specialCtrlAE(false);
     if (visualLineMode()) {
       if (n !== 1) forwardLine(n - 1);
-      e8.call("beginning-of-visual-line");
+      e8.call("beginning-of-visual-line", 1);
     } else e8.call("move-beginning-of-line", n);
     const line = lineAt();
     const h = special ? complexHeading(line) : undefined;
@@ -4408,7 +4408,7 @@ e8.defineCommand({
       const le = e8.lineEnd(line);
       const visualEnd = visualLineMode()
         ? e8.saveExcursion(() => {
-            e8.call("end-of-visual-line");
+            e8.call("end-of-visual-line", 1);
             return e8.point();
           })
         : undefined;
@@ -4419,7 +4419,7 @@ e8.defineCommand({
     }
     if (visualLineMode()) {
       const bol = e8.lineStart(lineAt());
-      e8.call("end-of-visual-line");
+      e8.call("end-of-visual-line", 1);
       if (bol !== e8.lineStart(lineAt())) e8.gotoChar(e8.lineEnd(lineAt(bol)));
       return;
     }

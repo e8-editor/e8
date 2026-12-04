@@ -777,9 +777,13 @@ declare global {
       /**
        * Move point to the start of the screen line it is on, which is not the start of its line where a long line continues.
        *
+       * With argument N not 1, move N - 1 screen lines down first.
+       *
+       * @param n prefix count
+       *
        * Defined in packages/simple.ts.
        */
-      "beginning-of-visual-line": [];
+      "beginning-of-visual-line": [n?: number];
       /**
        * Replace text rather than insert it, character for character: each typed character replaces the one after point, even a newline or a tab, and C-q reads a character's octal code, as binary-overwrite-mode does.
        *
@@ -2868,11 +2872,13 @@ declare global {
       /**
        * Move point to the end of the screen line it is on.
        *
-       * Where the line continues on the next screen line, point stops before the last character, which shows where the line breaks.
+       * Where the line continues on the next screen line, point stops before the last character, which shows where the line breaks. With argument N not 1, move N - 1 screen lines down first.
+       *
+       * @param n prefix count
        *
        * Defined in packages/simple.ts.
        */
-      "end-of-visual-line": [];
+      "end-of-visual-line": [n?: number];
       /**
        * Make the selected window DELTA lines taller, the prefix argument's, or shorter for a negative one, taking them from the windows around.
        *
