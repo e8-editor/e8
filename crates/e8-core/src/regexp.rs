@@ -177,8 +177,7 @@ impl Named {
         match self {
             Named::Alpha if c.is_ascii() => c.is_ascii_alphabetic(),
             Named::Alpha => matches!(gc(), "Lu" | "Ll" | "Lt" | "Lm" | "Lo" | "Mn" | "Mc" | "Me" | "Nl"),
-            Named::Alnum if c.is_ascii() => c.is_ascii_alphanumeric(),
-            Named::Alnum => matches!(gc(), "Lu" | "Ll" | "Lt" | "Lm" | "Lo" | "Mn" | "Mc" | "Me" | "Nl" | "Nd"),
+            Named::Alnum => alnump(c),
             Named::Digit => c.is_ascii_digit(),
             Named::Xdigit => c.is_ascii_hexdigit(),
             // Under case folding either matches any character with case, as in Emacs.
@@ -229,6 +228,15 @@ fn script(c: char) -> u8 {
     let table = crate::chartab_data::SCRIPT;
     let i = table.partition_point(|&(_, last, _)| last < u);
     table.get(i).map_or(0, |&(_, _, s)| s)
+}
+
+/// Whether a character is `[[:alnum:]]` to Emacs, as character.c's
+/// alphanumericp: a letter, mark or decimal or letter number past ASCII.
+pub(crate) fn alnump(c: char) -> bool {
+    if c.is_ascii() {
+        return c.is_ascii_alphanumeric();
+    }
+    matches!(general_category(c), "Lu" | "Ll" | "Lt" | "Lm" | "Lo" | "Mn" | "Mc" | "Me" | "Nl" | "Nd")
 }
 
 /// A character's Unicode general category, such as "Lu", as Emacs's tables have it.

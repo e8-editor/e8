@@ -24357,7 +24357,7 @@ declare global {
     function addNameToFile(file: string, newname: string, ok_if_exists?: boolean): void;
     /** A file's name with the symbolic links in it followed, as file-truename. */
     function fileTruename(file: string): string;
-    /** A file name with $VAR and ${VAR} from process-environment, and starting again after // or /~, as substitute-in-file-name. */
+    /** A file name with $VAR and ${VAR} from process-environment, one not set left as written, and starting again after // or /~, as substitute-in-file-name. */
     function substituteInFileName(file: string): string;
     /** Whose lock a file has, as file-locked-p: true for E8's own, the other process's user@host (pid N), or undefined. */
     function fileLockedP(file: string): true | string | undefined;

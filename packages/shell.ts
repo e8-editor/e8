@@ -84,8 +84,8 @@ function directoryTracker(input: string): void {
   for (const command of input.split(/[;&|]+/)) {
     const [word, ...args] = shellWords(command.trim());
     if (!["cd", "chdir", "pushd", "popd"].includes(word ?? "")) continue;
-    // $VAR and ${VAR} expanded, as comint-substitute-in-file-name does; a
-    // name it cannot expand is not followed.
+    // $VAR and ${VAR} expanded, as comint-substitute-in-file-name does, one
+    // not set left as written; a name a handler fails on is not followed.
     let arg: string | undefined;
     try {
       arg = args[0] === undefined ? undefined : e8.substituteInFileName(args[0]);
