@@ -302,6 +302,53 @@ fn wdired_lets_only_names_be_edited() {
     assert!(text(&ed).contains(" b-a.txt\n"), "{}", text(&ed));
 }
 
+#[test]
+fn wdired_starts_and_ends_with_no_undo_history() {
+    // As Emacs's Wdired clears buffer-undo-list when it starts and when it
+    // goes back to Dired: undo in it never takes back a mark made in
+    // Dired, nor undo in Dired after it an edit made in it.
+    let (mut ed, _scripting) = setup();
+    let dir = sample();
+    dired(&mut ed, dir.path());
+    goto(&mut ed, dir.path(), "a.txt");
+    ed.press("m").unwrap();
+    assert!(line_of(&ed, "a.txt").starts_with('*'), "{}", line_of(&ed, "a.txt"));
+    ed.press("C-x C-q").unwrap();
+    ed.press("C-/").unwrap();
+    assert_eq!(ed.echo(), Some("No further undo information"));
+    assert!(line_of(&ed, "a.txt").starts_with('*'), "the mark stays: {}", line_of(&ed, "a.txt"));
+    // Edited, at the end of a name, then taken back: Dired has no history
+    // of the edit.
+    let before = text(&ed);
+    ed.press("C-e x").unwrap();
+    assert_ne!(text(&ed), before, "a name was edited");
+    ed.press("C-c C-k").unwrap();
+    assert_eq!(ed.mode_name(), "Dired by name");
+    ed.press("C-/").unwrap();
+    assert_eq!(ed.echo(), Some("No further undo information"));
+    // Left with nothing edited, the same.
+    ed.press("C-x C-q C-x C-q C-/").unwrap();
+    assert_eq!(ed.echo(), Some("No further undo information"));
+    assert!(line_of(&ed, "a.txt").starts_with('*'), "{}", line_of(&ed, "a.txt"));
+    // An edit undone in Wdired leaves it unmodified, so C-x C-q leaves
+    // without asking: undo in Dired then has no edit to put back.
+    let listed = text(&ed);
+    ed.press("C-x C-q C-e x C-/ C-x C-q").unwrap();
+    assert_eq!(ed.mode_name(), "Dired by name");
+    ed.press("C-/").unwrap();
+    assert_eq!(ed.echo(), Some("No further undo information"));
+    assert_eq!(text(&ed), listed, "no name the files do not have");
+    // Finished with C-c C-c: the marks put back stay under undo.
+    goto(&mut ed, dir.path(), "longer-name.org");
+    ed.press("m").unwrap();
+    goto(&mut ed, dir.path(), "longer-name.org");
+    ed.press("C-x C-q C-e x C-c C-c").unwrap();
+    assert!(line_of(&ed, "longer-name.orgx").starts_with('*'), "{}", text(&ed));
+    ed.press("C-/").unwrap();
+    assert_eq!(ed.echo(), Some("No further undo information"));
+    assert!(line_of(&ed, "longer-name.orgx").starts_with('*'), "the mark stays: {}", text(&ed));
+}
+
 /// g in a narrowed Dired buffer lists the directory again, the narrowing
 /// gone, as Emacs's erase-buffer takes it off first.
 #[test]
