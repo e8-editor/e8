@@ -2557,12 +2557,6 @@ declare global {
        */
       "display-line-numbers-mode": [];
       /**
-       * Break the line before point at whitespace if it passes fill-column, as many times as it takes. Auto Fill mode runs it as you type a space or newline.
-       *
-       * Defined in packages/fill.ts.
-       */
-      "do-auto-fill": [];
-      /**
        * Auto-save every buffer that has changed since it was last saved or auto-saved.
        *
        * Defined in packages/files.ts.
@@ -6028,12 +6022,6 @@ declare global {
        * Defined in packages/org-loaddefs.ts.
        */
       "org-attach-dired-to-subtree": [];
-      /**
-       * Break the line past fill-column as Auto Fill does, but only where Org fills: never in a heading, a table, a keyword or a block.
-       *
-       * Defined in packages/org.ts.
-       */
-      "org-auto-fill-function": [];
       /**
        * Run the source block or call point is in, if it is in one.
        *
@@ -15274,7 +15262,7 @@ declare global {
        */
       "noninteractive": Value;
       /**
-       * The command Auto Fill mode puts in auto-fill-function. Some major modes set it.
+       * The function Auto Fill mode puts in auto-fill-function. Some major modes set it.
        *
        * Defined in packages/fill.ts.
        */

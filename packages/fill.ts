@@ -68,7 +68,7 @@ e8.defineVariable({
 });
 e8.defineVariable({
   name: "normal-auto-fill-function",
-  doc: "The command Auto Fill mode puts in auto-fill-function. Some major modes set it.",
+  doc: "The function Auto Fill mode puts in auto-fill-function. Some major modes set it.",
   value: "do-auto-fill",
 });
 e8.defineVariable({
@@ -789,75 +789,79 @@ function deleteHorizontalSpace(): void {
   if (b > a) e8.deleteRegion(a, b);
 }
 
-e8.defineCommand({
-  name: "do-auto-fill",
-  doc: "Break the line before point at whitespace if it passes fill-column, as many times as it takes. Auto Fill mode runs it as you type a space or newline.",
-  run: () => {
-    const justify = currentJustification();
-    const fc = fillColumn();
-    if (justify === undefined || (justify === "left" && e8.currentColumn() <= fc)) return;
-    // Spaces a full justification spread go first, as unjustify-current-line.
-    if (justify === "full") saveExcursion(unjustifyCurrentLine);
-    let prefix = e8.variable("fill-prefix") as string | null | undefined;
-    if (truthy(e8.variable("adaptive-fill-mode")) && (prefix === null || prefix === undefined || prefix === "")) {
-      const from = saveExcursion(() => {
-        forwardParagraph(-1);
-        return e8.point();
-      });
-      const to = saveExcursion(() => {
-        forwardParagraph(1);
-        return e8.point();
-      });
-      const p = fillContextPrefix(from, to);
-      if (p !== undefined && p !== "") prefix = p;
+/**
+ * Breaks the line before point at whitespace if it passes fill-column, as
+ * many times as it takes, as do-auto-fill, the default auto-fill-function,
+ * which Auto Fill mode runs as you type a space or newline. A function, not
+ * a command, as Emacs's: it says whether it did any work, which ends the
+ * run of typing undo takes as one step.
+ */
+e8.defun("do-auto-fill", (): boolean => {
+  const justify = currentJustification();
+  const fc = fillColumn();
+  if (justify === undefined || (justify === "left" && e8.currentColumn() <= fc)) return false;
+  // Spaces a full justification spread go first, as unjustify-current-line.
+  if (justify === "full") saveExcursion(unjustifyCurrentLine);
+  let prefix = e8.variable("fill-prefix") as string | null | undefined;
+  if (truthy(e8.variable("adaptive-fill-mode")) && (prefix === null || prefix === undefined || prefix === "")) {
+    const from = saveExcursion(() => {
+      forwardParagraph(-1);
+      return e8.point();
+    });
+    const to = saveExcursion(() => {
+      forwardParagraph(1);
+      return e8.point();
+    });
+    const p = fillContextPrefix(from, to);
+    if (p !== undefined && p !== "") prefix = p;
+  }
+  const pfx = prefix ?? undefined;
+  let giveUp = false;
+  while (!giveUp && e8.currentColumn() > fc) {
+    const fillPoint = saveExcursion(() => {
+      e8.gotoChar(bolAt(e8.point()));
+      if (pfx !== undefined) e8.moveToColumn(e8.stringWidth(pfx));
+      const afterPrefix = e8.point();
+      e8.moveToColumn(fc + 1);
+      fillMoveToBreakPoint(afterPrefix);
+      return e8.point();
+    });
+    // No use breaking at the start or end of the line.
+    const useless = saveExcursion(() => {
+      e8.gotoChar(fillPoint);
+      if (bolp()) return true;
+      skipForward(" ");
+      return eolp();
+    });
+    if (useless) {
+      giveUp = true;
+      continue;
     }
-    const pfx = prefix ?? undefined;
-    let giveUp = false;
-    while (!giveUp && e8.currentColumn() > fc) {
-      const fillPoint = saveExcursion(() => {
-        e8.gotoChar(bolAt(e8.point()));
-        if (pfx !== undefined) e8.moveToColumn(e8.stringWidth(pfx));
-        const afterPrefix = e8.point();
-        e8.moveToColumn(fc + 1);
-        fillMoveToBreakPoint(afterPrefix);
-        return e8.point();
-      });
-      // No use breaking at the start or end of the line.
-      const useless = saveExcursion(() => {
+    const prev = e8.currentColumn();
+    const atPoint = saveExcursion(() => {
+      skipBackward(" \t");
+      return e8.point() === fillPoint;
+    });
+    if (atPoint) defaultIndentNewLine(pfx);
+    else {
+      saveExcursion(() => {
         e8.gotoChar(fillPoint);
-        if (bolp()) return true;
-        skipForward(" ");
-        return eolp();
+        defaultIndentNewLine(pfx);
       });
-      if (useless) {
-        giveUp = true;
-        continue;
-      }
-      const prev = e8.currentColumn();
-      const atPoint = saveExcursion(() => {
-        skipBackward(" \t");
-        return e8.point() === fillPoint;
-      });
-      if (atPoint) defaultIndentNewLine(pfx);
-      else {
-        saveExcursion(() => {
-          e8.gotoChar(fillPoint);
-          defaultIndentNewLine(pfx);
-        });
-      }
-      // The line broken off is justified, as do-auto-fill does.
-      if (justify !== "left") {
-        saveExcursion(() => {
-          forwardLine(-1);
-          e8.gotoChar(eolAt(e8.point()));
-          justifyCurrentLine(justify, false, pfx);
-        });
-      }
-      if (e8.currentColumn() >= prev) giveUp = true;
     }
-    // And the last line, which a full justification leaves as it is.
-    justifyCurrentLine(justify, true, pfx);
-  },
+    // The line broken off is justified, as do-auto-fill does.
+    if (justify !== "left") {
+      saveExcursion(() => {
+        forwardLine(-1);
+        e8.gotoChar(eolAt(e8.point()));
+        justifyCurrentLine(justify, false, pfx);
+      });
+    }
+    if (e8.currentColumn() >= prev) giveUp = true;
+  }
+  // And the last line, which a full justification leaves as it is.
+  justifyCurrentLine(justify, true, pfx);
+  return true;
 });
 
 e8.defineMinorMode({

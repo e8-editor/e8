@@ -279,6 +279,66 @@
   }
  },
  {
+  "name": "auto-fill-justify-full-undo-each-word",
+  "text": "",
+  "keys": "a SPC b SPC c C-/",
+  "modes": [
+   "auto-fill-mode"
+  ],
+  "vars": {
+   "fill-column": 20,
+   "default-justification": "'full"
+  }
+ },
+ {
+  "name": "auto-fill-justify-full-undo-words",
+  "text": "",
+  "keys": "a b SPC c d SPC C-/",
+  "modes": [
+   "auto-fill-mode"
+  ],
+  "vars": {
+   "fill-column": 20,
+   "default-justification": "'full"
+  }
+ },
+ {
+  "name": "auto-fill-justify-full-undo-past-the-column",
+  "text": "",
+  "keys": "t h e SPC q u i c k SPC b r o w n SPC f o x SPC j u m p s SPC C-/",
+  "modes": [
+   "auto-fill-mode"
+  ],
+  "vars": {
+   "fill-column": 20,
+   "default-justification": "'full"
+  }
+ },
+ {
+  "name": "auto-fill-left-undo-words",
+  "text": "",
+  "keys": "a b SPC c d SPC C-/",
+  "modes": [
+   "auto-fill-mode"
+  ],
+  "vars": {
+   "fill-column": 20
+  }
+ },
+ {
+  "name": "auto-fill-org-undo-words",
+  "text": "",
+  "keys": "a b SPC c d SPC C-/",
+  "modes": [
+   "org-mode",
+   "auto-fill-mode"
+  ],
+  "vars": {
+   "fill-column": 20,
+   "default-justification": "'full"
+  }
+ },
+ {
   "name": "auto-fill-off-no-break",
   "text": "",
   "keys": "t h e SPC q u i c k SPC b r o w n SPC f o x SPC j u m p s SPC o v e r SPC t h e SPC l a z y SPC d o g SPC",
