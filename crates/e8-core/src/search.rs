@@ -3,7 +3,8 @@
 //!
 //! Regular expressions are Emacs's, matched by [`crate::regexp`] over the
 //! buffer with its syntax table; literal searches use the `regex` crate,
-//! which is fast at them.
+//! which is fast at them, except where they fold case by a case table of
+//! the buffer's own, which only Emacs's regexps follow.
 
 use regex::Regex;
 
