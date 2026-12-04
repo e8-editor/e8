@@ -1860,7 +1860,8 @@ natives! {
             let record = Record::new()
                 .with("window", EditorValue::Window(event.window))
                 .with("position", event.position)
-                .with("tabBar", ed.last_mouse_tab_bar_column());
+                .with("tabBar", ed.last_mouse_tab_bar_column())
+                .with("headerLine", ed.last_mouse_header_line_column());
             match event.start {
                 Some((window, position)) => record.with("start", Record::new().with("window", EditorValue::Window(window)).with("position", position)),
                 None => record,

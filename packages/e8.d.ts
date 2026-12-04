@@ -3025,15 +3025,15 @@ declare global {
        */
       "find-file": [file: string];
       /**
-       * Visit a file, starting from the name of the file at point, if there is one.
+       * Visit a file, starting from the name of the file at point, if there is one, or a URL.
        *
-       * The name may be relative to the buffer's directory, and a line number after a colon is left off.
+       * The name may be relative to the buffer's directory, and a line number after a colon is left off. A URL, wherever it starts in the answer, opens in a browser. Called from code, it visits FILENAME, if given, without asking.
        *
-       * @param file file name
+       * @param filename text
        *
        * Defined in packages/ffap.ts.
        */
-      "find-file-at-point": [file: string];
+      "find-file-at-point": [filename: string];
       /**
        * Visit a file in another frame and select it.
        *
@@ -4891,6 +4891,12 @@ declare global {
        * Defined in packages/mouse.ts.
        */
       "mouse-select-line": [];
+      /**
+       * Select the window clicked on, as a click on its header line does.
+       *
+       * Defined in packages/mouse.ts.
+       */
+      "mouse-select-window": [];
       /**
        * Select the word double-clicked on, or the run of spaces or the character.
        *
@@ -10307,6 +10313,12 @@ declare global {
        */
       "tabify": [arg?: PrefixArg | boolean];
       /**
+       * Sort the list by the column whose title the mouse clicked on the header line; again to reverse it.
+       *
+       * Defined in packages/tabulated-list.ts.
+       */
+      "tabulated-list-col-sort": [];
+      /**
        * The parent of modes that list entries in columns, titled in the header line. S sorts by the column point is in, n and p move by lines, M-<left> and M-<right> by columns, and { and } narrow and widen a column.
        *
        * Defined in packages/tabulated-list.ts.
@@ -13348,6 +13360,13 @@ declare global {
        * The remapping is a face name, an attribute list such as [":height", 1.2], or several of these, the first winning, where the face's own name means the face itself: ["default", [":height", 1.2], "default"] shows the buffer's text a fifth larger, as text-scale-adjust does. A remapped default face lies under all the buffer's text.
        */
       "face-remapping-alist": Value;
+      /**
+       * Regexp matching the beginning of a URI, for ffap.
+       * If the value is nil, disable URL-matching features in ffap.
+       *
+       * Defined in packages/ffap.ts.
+       */
+      "ffap-url-regexp": Value;
       /**
        * Whether Fido mode is on. Use the command fido-mode to change it.
        *
@@ -26185,12 +26204,14 @@ declare global {
     function splitWindow(window?: WindowLike, side?: "below" | "right" | "above" | "left", size?: number): Window;
     /**
      * Where the last mouse event happened: its window, the buffer position
-     * under the mouse if there is text there, and for a drag where it started.
+     * under the mouse if there is text there, and for a drag where it started;
+     * on a tab bar the column clicked, and on a header line, where the key
+     * comes after <header-line>, the column clicked counted from its start.
      * Commands bound to mouse keys such as "<mouse-1>" read it, as Emacs
      * commands read their event.
      */
     function lastMouseEvent():
-      | { window: Window; position?: number; start?: { window: Window; position?: number }; tabBar?: number }
+      | { window: Window; position?: number; start?: { window: Window; position?: number }; tabBar?: number; headerLine?: number }
       | undefined;
     /** The name of the buffer a window shows, the selected one by default. */
     function windowBuffer(window?: WindowLike): string | undefined;

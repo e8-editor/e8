@@ -195,12 +195,11 @@ fn find_file_at_point_guesses_the_file_named_there() {
     fs::write(&readme, "See notes.org:12, then the rest.").unwrap();
     visit(&mut ed, &readme);
     ed.press("M-f M-f").unwrap();
-    ed.press("M-x").unwrap();
-    ed.type_text("ffap\n");
-    assert_eq!(ed.prompt(), Some("Find file or URL: "));
-    assert_eq!(ed.minibuffer_input(), e8_core::abbreviate_path(&dir.path().join("notes.org")), "without its line number");
-    ed.press("RET").unwrap();
+    // Its prompt is read from code, so it is answered in the same keys: RET
+    // takes the name it starts with, which is the file, without its line number.
+    ed.press("M-x f f a p RET RET").unwrap();
     assert_eq!(ed.window_buffer().name, "notes.org");
+    assert_eq!(ed.window_buffer().path.as_deref(), Some(dir.path().join("notes.org").as_path()));
 }
 
 #[test]
@@ -212,9 +211,8 @@ fn find_file_at_point_counts_characters_beyond_the_bmp() {
     fs::write(&readme, "🙂🙂 notes.org").unwrap();
     visit(&mut ed, &readme);
     ed.press("C-a C-f C-f C-f").unwrap();
-    ed.press("M-x").unwrap();
-    ed.type_text("ffap\n");
-    assert_eq!(ed.minibuffer_input(), e8_core::abbreviate_path(&dir.path().join("notes.org")));
+    ed.press("M-x f f a p RET RET").unwrap();
+    assert_eq!(ed.window_buffer().path.as_deref(), Some(dir.path().join("notes.org").as_path()));
 }
 
 #[test]

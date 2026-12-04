@@ -1006,12 +1006,14 @@ const API: &str = r##"
   function splitWindow(window?: WindowLike, side?: "below" | "right" | "above" | "left", size?: number): Window;
   /**
    * Where the last mouse event happened: its window, the buffer position
-   * under the mouse if there is text there, and for a drag where it started.
+   * under the mouse if there is text there, and for a drag where it started;
+   * on a tab bar the column clicked, and on a header line, where the key
+   * comes after <header-line>, the column clicked counted from its start.
    * Commands bound to mouse keys such as "<mouse-1>" read it, as Emacs
    * commands read their event.
    */
   function lastMouseEvent():
-    | { window: Window; position?: number; start?: { window: Window; position?: number }; tabBar?: number }
+    | { window: Window; position?: number; start?: { window: Window; position?: number }; tabBar?: number; headerLine?: number }
     | undefined;
   /** The name of the buffer a window shows, the selected one by default. */
   function windowBuffer(window?: WindowLike): string | undefined;

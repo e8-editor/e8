@@ -1096,6 +1096,7 @@ e8.defineVariable({
 // A file name handler calls the primitive again with itself inhibited, as
 // TRAMP's do, so the primitives it answers for are functions by name too.
 e8.defun("expand-file-name", (name: string, dir?: string | null) => e8.expandFileName(name, dir ?? undefined));
+e8.defun("substitute-in-file-name", (name: string) => e8.substituteInFileName(name));
 e8.defun("file-attributes", (file: string) => (e8.fileAttributes(file) ?? null) as e8.Value);
 e8.defun("make-symbolic-link", (target: string, link: string, ok?: e8.Value) => e8.makeSymbolicLink(target, link, truthy(ok)));
 e8.defun("add-name-to-file", (file: string, newname: string, ok?: e8.Value) => e8.addNameToFile(file, newname, truthy(ok)));

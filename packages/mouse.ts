@@ -141,3 +141,15 @@ e8.bindKey("<double-mouse-1>", selectWord);
 e8.bindKey("<triple-mouse-1>", selectLine);
 e8.bindKey("S-<mouse-1>", extendRegion);
 e8.bindKey("S-<down-mouse-1>", "ignore");
+
+const selectWindow = e8.defineCommand({
+  name: "mouse-select-window",
+  doc: "Select the window clicked on, as a click on its header line does.",
+  run: () => {
+    e8.selectWindow(lastEvent().window);
+  },
+});
+// A click on a header line selects its window, as Emacs's global map has
+// it; a press there does nothing, where Emacs's drags the line to resize.
+e8.bindKey("<header-line> <mouse-1>", selectWindow);
+e8.bindKey("<header-line> <down-mouse-1>", "ignore");
