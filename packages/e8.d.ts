@@ -777,9 +777,13 @@ declare global {
       /**
        * Move point to the start of the screen line it is on, which is not the start of its line where a long line continues.
        *
+       * With argument N not 1, move N - 1 screen lines down first.
+       *
+       * @param n prefix count
+       *
        * Defined in packages/simple.ts.
        */
-      "beginning-of-visual-line": [];
+      "beginning-of-visual-line": [n?: number];
       /**
        * Replace text rather than insert it, character for character: each typed character replaces the one after point, even a newline or a tab, and C-q reads a character's octal code, as binary-overwrite-mode does.
        *
@@ -2862,11 +2866,13 @@ declare global {
       /**
        * Move point to the end of the screen line it is on.
        *
-       * Where the line continues on the next screen line, point stops before the last character, which shows where the line breaks.
+       * Where the line continues on the next screen line, point stops before the last character, which shows where the line breaks. With argument N not 1, move N - 1 screen lines down first.
+       *
+       * @param n prefix count
        *
        * Defined in packages/simple.ts.
        */
-      "end-of-visual-line": [];
+      "end-of-visual-line": [n?: number];
       /**
        * Make the selected window DELTA lines taller, the prefix argument's, or shorter for a negative one, taking them from the windows around.
        *
@@ -10389,6 +10395,8 @@ declare global {
       /**
        * Make the buffer's text a step bigger, or with a prefix argument that many; 0 goes back to its usual size.
        *
+       * It goes no smaller than characters a pixel high, nor bigger than characters as wide as the display.
+       *
        * @param inc prefix count
        *
        * Defined in packages/face-remap.ts.
@@ -10405,7 +10413,7 @@ declare global {
        */
       "text-scale-mode": [];
       /**
-       * Scale the buffer's text by a number of steps of text-scale-mode-step; 0 is its usual size.
+       * Scale the buffer's text by a number of steps of text-scale-mode-step; 0 is its usual size. A level past what the frame can show is taken as the furthest it can.
        *
        * @param level prefix count
        *
