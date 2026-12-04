@@ -10407,6 +10407,8 @@ declare global {
       /**
        * Make the buffer's text a step bigger, or with a prefix argument that many; 0 goes back to its usual size.
        *
+       * It goes no smaller than characters a pixel high, nor bigger than characters as wide as the display.
+       *
        * @param inc prefix count
        *
        * Defined in packages/face-remap.ts.
@@ -10423,7 +10425,7 @@ declare global {
        */
       "text-scale-mode": [];
       /**
-       * Scale the buffer's text by a number of steps of text-scale-mode-step; 0 is its usual size.
+       * Scale the buffer's text by a number of steps of text-scale-mode-step; 0 is its usual size. A level past what the frame can show is taken as the furthest it can.
        *
        * @param level prefix count
        *
