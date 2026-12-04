@@ -1,0 +1,69 @@
+{
+  "emacs_version": "30.2",
+  "system_type": "darwin",
+  "cases": [
+    {
+      "name": "decrease-below-a-pixel",
+      "input": {
+        "text": "some text",
+        "point": 0,
+        "keys": "C-x C--",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "message": true
+      },
+      "text": "some text",
+      "visible": "some text",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": "Cannot decrease the font size any further",
+      "message": null
+    },
+    {
+      "name": "increase-past-the-display",
+      "input": {
+        "text": "some text",
+        "point": 0,
+        "keys": "C-u 3 0 C-x C-+",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "message": true
+      },
+      "text": "some text",
+      "visible": "some text",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": "Cannot increase the font size any further",
+      "message": null
+    },
+    {
+      "name": "increase-and-go-on",
+      "input": {
+        "text": "some text",
+        "point": 0,
+        "keys": "C-x C-+ +",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "message": true
+      },
+      "text": "some text",
+      "visible": "some text",
+      "point": 0,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null,
+      "message": "Use +, =, -, 0, C-+, C-=, C--, C-0 for further adjustment [2 times]"
+    }
+  ]
+}
