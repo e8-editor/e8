@@ -361,8 +361,7 @@ function fillNewline(prefix: string | undefined): void {
 
 /**
  * Takes out the spaces a full justification spread on the line at point,
- * from where its text begins, as unjustify-current-line does for full,
- * leaving point there.
+ * from where its text begins, as unjustify-current-line does for full.
  */
 function unjustifyCurrentLine(): void {
   // As beginning-of-line-text: past indentation, and the fill prefix or
