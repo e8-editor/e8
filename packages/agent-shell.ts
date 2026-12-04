@@ -1821,7 +1821,7 @@ e8.defineCommand({
  * Starts the agent and a session in the project, if it has none running,
  * then calls `ready`; `failed` if either fails. A shell starts its session
  * when it opens, so its settings can be picked before the first request,
- * and again when a request finds its agent stopped.
+ * and again when a request finds its agent stopped or its start failed.
  */
 function startSession(shell: Shell, ready: () => void, failed: (error: acp.RpcError) => void): void {
   if (shell.sessionId !== undefined && acp.clientStartedP(shell.client)) return ready();
