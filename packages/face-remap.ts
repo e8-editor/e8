@@ -86,7 +86,10 @@ const textScaleMode = e8.defineMinorMode({
     const old = e8.variable("text-scale-mode-remapping");
     if (Array.isArray(old)) faceRemapRemoveRelative(old as Cookie);
     const amount = Number(e8.variable("text-scale-mode-amount") ?? 0);
-    e8.setVariable("text-scale-mode-lighter", amount >= 0 ? `+${amount}` : `${amount}`);
+    // A whole number of steps, as Emacs's (format "+%d" ...) cuts the
+    // fraction text-scale-set leaves at a limit.
+    const shown = Math.trunc(amount);
+    e8.setVariable("text-scale-mode-lighter", amount >= 0 ? `+${shown}` : `${shown}`);
     const step = Number(e8.variable("text-scale-mode-step") ?? 1.2);
     e8.setVariable("text-scale-mode-remapping", on ? faceRemapAddRelative("default", [e8.intern(":height"), step ** amount]) : null);
   },

@@ -214,6 +214,10 @@ fn text_scale_stops_where_the_frame_can_show_no_more() {
     let set = |ed: &mut Editor, level: i32| expr(ed, &s, &format!("(e8.call(\"text-scale-set\", {level}), e8.variable(\"text-scale-mode-amount\"))"));
     assert_eq!(set(&mut ed, -5), "0");
     assert!(set(&mut ed, 50).starts_with("24.03"), "{}", set(&mut ed, 50));
+    // The mode line shows whole steps, as Emacs's lighter does.
+    assert_eq!(expr(&mut ed, &s, r#"e8.variable("text-scale-mode-lighter")"#), "\"+24\"");
+    ed.press("C-x C--").unwrap();
+    assert_eq!(expr(&mut ed, &s, r#"e8.variable("text-scale-mode-lighter")"#), "\"+23\"");
 }
 
 #[test]
