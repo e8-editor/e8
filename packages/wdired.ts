@@ -237,10 +237,20 @@ e8.defineCommand({
     e8.setVariable("major-mode", "wdired-mode");
     e8.setVariable("mode-name", "Editable Dired");
     e8.setBufferModified(false);
+    forgetUndo();
     e8.runHooks("wdired-mode-hook");
     e8.message("Press C-c C-c when finished or C-c ESC to abort changes");
   },
 });
+
+/**
+ * Forgets the buffer's undo history, as Wdired does when it starts and
+ * when it goes back to Dired: undo in Wdired takes back only edits made
+ * there, and undo in Dired after it never reaches into them.
+ */
+function forgetUndo(): void {
+  if (Array.isArray(e8.variable("buffer-undo-list"))) e8.setVariable("buffer-undo-list", null);
+}
 
 /** Goes back to Dired, as wdired-change-to-dired-mode. */
 function changeToDired(): void {
@@ -267,6 +277,7 @@ e8.defineCommand({
     e8.gotoChar(before.point);
     changeToDired();
     e8.setBufferModified(false);
+    forgetUndo();
     e8.message("Changes aborted");
   },
 });
@@ -406,6 +417,7 @@ e8.defineCommand({
     }
     if (errors > 0) logSummary(`${errors} actions failed`, null);
     e8.setBufferModified(false);
+    forgetUndo();
   },
 });
 
@@ -420,6 +432,7 @@ e8.defineCommand({
     }
     changeToDired();
     e8.setBufferModified(false);
+    forgetUndo();
     e8.message("(No changes need to be saved)");
   },
 });
