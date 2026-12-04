@@ -15254,7 +15254,7 @@ declare global {
        */
       "noninteractive": Value;
       /**
-       * The command Auto Fill mode puts in auto-fill-function. Some major modes set it.
+       * The function Auto Fill mode puts in auto-fill-function. Some major modes set it.
        *
        * Defined in packages/fill.ts.
        */
