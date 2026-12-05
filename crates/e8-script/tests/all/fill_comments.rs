@@ -1,6 +1,8 @@
 //! Filling comments where the Emacs oracle does not look: the variables
 //! fill-paragraph binds while it fills are what they were afterwards, and
 //! comment-start-skip is made from comment-start when a mode gives none.
+//! Also set-justification called from code, with positions the oracle's
+//! keys cannot give.
 
 use e8_core::Editor;
 use e8_script::Scripting;
@@ -90,4 +92,43 @@ fn fill_region_in_org_takes_its_adaptive_prefix() {
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// set-justification called from code works on just the positions it is
+/// given, unless WHOLE-PAR asks for their paragraphs, and puts the
+/// justification property on the text as a symbol: what Emacs 30.2 gives
+/// for `(set-justification 6 21 'right WHOLE)` with point at 3.
+#[test]
+fn set_justification_from_code_takes_whole_paragraphs_only_when_asked() {
+    let start = "the quick brown fox jumps over the lazy dog\n\nand keeps running far away\n";
+    let cases = [
+        ("null", " the quick brown fox jumps over the lazy dog\n\nand keeps running far away\n"),
+        ("false", " the quick brown fox jumps over the lazy dog\n\nand keeps running far away\n"),
+        ("true", " the quick brown fox\n jumps over the lazy\n\t\t dog\n\nand keeps running far away\n"),
+    ];
+    for (whole, want) in cases {
+        let mut ed = Editor::new();
+        let s = Scripting::new(&mut ed).unwrap();
+        ed.window_buffer_mut().set_text(start);
+        eval(&s, &mut ed, "e8.setVariable('fill-column', 20), e8.gotoChar(2)");
+        eval(&s, &mut ed, &format!("e8.call('set-justification', 5, 20, 'right', {whole})"));
+        assert_eq!(ed.window_buffer().text(), want, "whole-par {whole:?}");
+        assert_eq!(eval(&s, &mut ed, "e8.point()"), "3", "whole-par {whole:?}");
+        let prop = eval(&s, &mut ed, "String(e8.symbolName(e8.getTextProperty(7, 'justification')))");
+        assert_eq!(prop, "\"right\"", "whole-par {whole:?}");
+        assert_eq!(eval(&s, &mut ed, "e8.getTextProperty(0, 'justification') ?? 'none'"), "\"none\"", "whole-par {whole:?}");
+    }
+}
+
+/// A style justify-current-line does not know is full justification, as
+/// Emacs 30.2 gives for `(set-justification 1 10 'bogus t)`.
+#[test]
+fn set_justification_with_an_unknown_style_justifies_fully() {
+    let mut ed = Editor::new();
+    let s = Scripting::new(&mut ed).unwrap();
+    ed.window_buffer_mut().set_text("> the quick brown fox jumps over the lazy dog and keeps running far away\n");
+    eval(&s, &mut ed, "e8.setVariable('fill-column', 30), e8.gotoChar(2)");
+    eval(&s, &mut ed, "e8.call('set-justification', 0, 9, 'bogus', true)");
+    assert_eq!(ed.window_buffer().text(), "> the  quick  brown fox  jumps\n  over the lazy  dog and keeps\n  running far away\n");
+    assert_eq!(eval(&s, &mut ed, "e8.point()"), "2");
 }

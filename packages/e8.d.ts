@@ -9799,6 +9799,72 @@ declare global {
        */
       "set-goal-column": [arg?: PrefixArg | boolean];
       /**
+       * Set the region's justification style to STYLE, which is asked for: left, right, full, center or none, as default-justification has them.
+       *
+       * If the mark is not active, it works on the current paragraph; if it is, on the paragraphs the region touches. Called from code, it works on just BEGIN to END, unless WHOLE-PAR is non-nil.
+       *
+       * @param begin number
+       * @param end number
+       * @param style text
+       * @param whole-par text
+       *
+       * Defined in packages/fill.ts.
+       */
+      "set-justification": [begin: number, end: number, style: string, wholePar: string];
+      /**
+       * Make paragraphs in the region centered.
+       * If the mark is not active, this applies to the current paragraph.
+       *
+       * @param begin number
+       * @param end number
+       *
+       * Defined in packages/fill.ts.
+       */
+      "set-justification-center": [begin: number, end: number];
+      /**
+       * Make paragraphs in the region fully justified.
+       * This makes lines be lined up on both margins by inserting spaces between words.
+       * If the mark is not active, this applies to the current paragraph.
+       *
+       * @param begin number
+       * @param end number
+       *
+       * Defined in packages/fill.ts.
+       */
+      "set-justification-full": [begin: number, end: number];
+      /**
+       * Make paragraphs in the region left-justified.
+       * This means lines are flush (lined up) at the left margin and ragged on the right. This is usually the default, but see the variable default-justification.
+       * If the mark is not active, this applies to the current paragraph.
+       *
+       * @param begin number
+       * @param end number
+       *
+       * Defined in packages/fill.ts.
+       */
+      "set-justification-left": [begin: number, end: number];
+      /**
+       * Disable automatic filling for paragraphs in the region.
+       * If the mark is not active, this applies to the current paragraph.
+       *
+       * @param begin number
+       * @param end number
+       *
+       * Defined in packages/fill.ts.
+       */
+      "set-justification-none": [begin: number, end: number];
+      /**
+       * Make paragraphs in the region right-justified.
+       * This means lines are flush (lined up) at the right margin and ragged on the left.
+       * If the mark is not active, this applies to the current paragraph.
+       *
+       * @param begin number
+       * @param end number
+       *
+       * Defined in packages/fill.ts.
+       */
+      "set-justification-right": [begin: number, end: number];
+      /**
        * Set up the editor for a language environment: the coding systems its files are read and written in, its charsets and its input method. Latin-1 is for Western Europe's languages, Japanese for Japanese.
        *
        * @param language text
