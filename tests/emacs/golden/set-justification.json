@@ -1,0 +1,563 @@
+{
+  "emacs_version": "30.2",
+  "system_type": "darwin",
+  "cases": [
+    {
+      "name": "set-justification-right",
+      "input": {
+        "text": "the quick brown fox jumps over the lazy dog and keeps running far away\n",
+        "point": 5,
+        "keys": "M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "set-justification-right"
+        ],
+        "vars": {
+          "fill-column": 30
+        }
+      },
+      "text": "the quick brown fox jumps over\nthe lazy dog and keeps running\n\t\t      far away\n",
+      "visible": "the quick brown fox jumps over\nthe lazy dog and keeps running\n\t\t      far away\n",
+      "point": 5,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "set-justification-center",
+      "input": {
+        "text": "the quick brown fox jumps over the lazy dog and keeps running far away\n",
+        "point": 5,
+        "keys": "M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "set-justification-center"
+        ],
+        "vars": {
+          "fill-column": 30
+        }
+      },
+      "text": "the quick brown fox jumps over\nthe lazy dog and keeps running\n\t   far away\n",
+      "visible": "the quick brown fox jumps over\nthe lazy dog and keeps running\n\t   far away\n",
+      "point": 5,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "set-justification-full",
+      "input": {
+        "text": "the quick brown fox jumps over the lazy dog and keeps running far away\n",
+        "point": 5,
+        "keys": "M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "set-justification-full"
+        ],
+        "vars": {
+          "fill-column": 30
+        }
+      },
+      "text": "the quick brown fox jumps over\nthe lazy dog and keeps running\nfar away\n",
+      "visible": "the quick brown fox jumps over\nthe lazy dog and keeps running\nfar away\n",
+      "point": 5,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "set-justification-left",
+      "input": {
+        "text": "the quick brown fox jumps over the lazy dog and keeps running far away\n",
+        "point": 5,
+        "keys": "M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "set-justification-left"
+        ],
+        "vars": {
+          "fill-column": 30
+        }
+      },
+      "text": "the quick brown fox jumps over\nthe lazy dog and keeps running\nfar away\n",
+      "visible": "the quick brown fox jumps over\nthe lazy dog and keeps running\nfar away\n",
+      "point": 5,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "set-justification-right-then-left",
+      "input": {
+        "text": "the quick brown fox jumps over the lazy dog and keeps running far away\n",
+        "point": 5,
+        "keys": "M-x M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "set-justification-right",
+          "set-justification-left"
+        ],
+        "vars": {
+          "fill-column": 30
+        }
+      },
+      "text": "the quick brown fox jumps over\nthe lazy dog and keeps running\nfar away\n",
+      "visible": "the quick brown fox jumps over\nthe lazy dog and keeps running\nfar away\n",
+      "point": 5,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "set-justification-right-then-center",
+      "input": {
+        "text": "the quick brown fox jumps over the lazy dog and keeps running far away\n",
+        "point": 5,
+        "keys": "M-x M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "set-justification-right",
+          "set-justification-center"
+        ],
+        "vars": {
+          "fill-column": 30
+        }
+      },
+      "text": "the quick brown fox jumps over\nthe lazy dog and keeps running\n\t   far away\n",
+      "visible": "the quick brown fox jumps over\nthe lazy dog and keeps running\n\t   far away\n",
+      "point": 5,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "set-justification-full-then-right",
+      "input": {
+        "text": "the quick brown fox jumps over the lazy dog and keeps running far away\n",
+        "point": 5,
+        "keys": "M-x M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "set-justification-full",
+          "set-justification-right"
+        ],
+        "vars": {
+          "fill-column": 30
+        }
+      },
+      "text": "the quick brown fox jumps over\nthe lazy dog and keeps running\n\t\t      far away\n",
+      "visible": "the quick brown fox jumps over\nthe lazy dog and keeps running\n\t\t      far away\n",
+      "point": 5,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "set-justification-none-does-not-fill",
+      "input": {
+        "text": "the quick brown fox jumps over the lazy dog and keeps running far away\n",
+        "point": 5,
+        "keys": "M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "set-justification-none"
+        ],
+        "vars": {
+          "fill-column": 30
+        }
+      },
+      "text": "the quick brown fox jumps over the lazy dog and keeps running far away\n",
+      "visible": "the quick brown fox jumps over the lazy dog and keeps running far away\n",
+      "point": 5,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "set-justification-none-then-fill",
+      "input": {
+        "text": "the quick brown fox jumps over the lazy dog and keeps running far away\n",
+        "point": 5,
+        "keys": "M-x M-q",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "set-justification-none"
+        ],
+        "vars": {
+          "fill-column": 30
+        }
+      },
+      "text": "the quick brown fox jumps over the lazy dog and keeps running far away\n",
+      "visible": "the quick brown fox jumps over the lazy dog and keeps running far away\n",
+      "point": 5,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "set-justification-right-then-fill",
+      "input": {
+        "text": "the quick brown fox jumps over the lazy dog and keeps running far away\n",
+        "point": 5,
+        "keys": "M-x M-q",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "set-justification-right"
+        ],
+        "vars": {
+          "fill-column": 30
+        }
+      },
+      "text": "the quick brown fox jumps over\nthe lazy dog and keeps running\n\t\t      far away\n",
+      "visible": "the quick brown fox jumps over\nthe lazy dog and keeps running\n\t\t      far away\n",
+      "point": 5,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "set-justification-right-then-fill-region",
+      "input": {
+        "text": "the quick brown fox jumps over the lazy dog\n\nand keeps running far away from the hunter\n",
+        "point": 5,
+        "keys": "M-x C-x h M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "set-justification-right",
+          "fill-region"
+        ],
+        "vars": {
+          "fill-column": 25
+        }
+      },
+      "text": "the quick brown fox jumps\n\tover the lazy dog\n\nand keeps running far\naway from the hunter\n",
+      "visible": "the quick brown fox jumps\n\tover the lazy dog\n\nand keeps running far\naway from the hunter\n",
+      "point": 0,
+      "mark": 89,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "set-justification-asks",
+      "input": {
+        "text": "the quick brown fox jumps over the lazy dog and keeps running far away\n",
+        "point": 5,
+        "keys": "M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "set-justification",
+          "center"
+        ],
+        "vars": {
+          "fill-column": 30
+        }
+      },
+      "text": "the quick brown fox jumps over\nthe lazy dog and keeps running\n\t   far away\n",
+      "visible": "the quick brown fox jumps over\nthe lazy dog and keeps running\n\t   far away\n",
+      "point": 5,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "set-justification-keeps-spaces",
+      "input": {
+        "text": "the  quick   brown fox jumps over   the lazy dog and keeps running\n",
+        "point": 5,
+        "keys": "M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "set-justification-right"
+        ],
+        "vars": {
+          "fill-column": 30
+        }
+      },
+      "text": "  the  quick   brown fox jumps\n over   the lazy dog and keeps\n\t\t       running\n",
+      "visible": "  the  quick   brown fox jumps\n over   the lazy dog and keeps\n\t\t       running\n",
+      "point": 7,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "set-justification-full-squeezes-spaces",
+      "input": {
+        "text": "the  quick   brown fox jumps over   the lazy dog and keeps running\n",
+        "point": 5,
+        "keys": "M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "set-justification-full"
+        ],
+        "vars": {
+          "fill-column": 30
+        }
+      },
+      "text": "the quick brown fox jumps over\nthe lazy dog and keeps running\n",
+      "visible": "the quick brown fox jumps over\nthe lazy dog and keeps running\n",
+      "point": 4,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "set-justification-only-this-paragraph",
+      "input": {
+        "text": "the quick brown fox jumps over the lazy dog\n\nand keeps running far away from the hunter\n\nwho is not as quick as the fox and never was\n",
+        "point": 50,
+        "keys": "M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "set-justification-center"
+        ],
+        "vars": {
+          "fill-column": 25
+        }
+      },
+      "text": "the quick brown fox jumps over the lazy dog\n\n  and keeps running far\n  away from the hunter\n\nwho is not as quick as the fox and never was\n",
+      "visible": "the quick brown fox jumps over the lazy dog\n\n  and keeps running far\n  away from the hunter\n\nwho is not as quick as the fox and never was\n",
+      "point": 52,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "set-justification-right-region",
+      "input": {
+        "text": "the quick brown fox jumps over the lazy dog\n\nand keeps running far away from the hunter\n\nwho is not as quick as the fox and never was\n",
+        "point": 5,
+        "keys": "C-SPC C-n C-n C-f M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "set-justification-right"
+        ],
+        "vars": {
+          "fill-column": 25
+        }
+      },
+      "text": "the quick brown fox jumps\n\tover the lazy dog\n\n    and keeps running far\n     away from the hunter\n\nwho is not as quick as the fox and never was\n",
+      "visible": "the quick brown fox jumps\n\tover the lazy dog\n\n    and keeps running far\n     away from the hunter\n\nwho is not as quick as the fox and never was\n",
+      "point": 56,
+      "mark": 5,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "set-justification-from-a-blank-line",
+      "input": {
+        "text": "the quick brown fox jumps over the lazy dog\n\nand keeps running far away from the hunter\n",
+        "point": 44,
+        "keys": "M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "set-justification-right"
+        ],
+        "vars": {
+          "fill-column": 25
+        }
+      },
+      "text": "the quick brown fox jumps over the lazy dog\n\n    and keeps running far\n     away from the hunter\n",
+      "visible": "the quick brown fox jumps over the lazy dog\n\n    and keeps running far\n     away from the hunter\n",
+      "point": 44,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "set-justification-right-with-a-prefix",
+      "input": {
+        "text": "> the quick brown fox jumps over the lazy dog and keeps running\n",
+        "point": 5,
+        "keys": "M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "set-justification-right"
+        ],
+        "vars": {
+          "fill-column": 30
+        }
+      },
+      "text": ">    the quick brown fox jumps\n   over the lazy dog and keeps\n  \t\t       running\n",
+      "visible": ">    the quick brown fox jumps\n   over the lazy dog and keeps\n  \t\t       running\n",
+      "point": 8,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "set-justification-center-left-margin",
+      "input": {
+        "text": "the quick brown fox jumps over the lazy dog and keeps running\n",
+        "point": 5,
+        "keys": "M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "set-justification-center"
+        ],
+        "vars": {
+          "fill-column": 30,
+          "left-margin": 4
+        }
+      },
+      "text": "    the quick brown fox jumps\n      over the lazy dog and\n    \t  keeps running\n",
+      "visible": "    the quick brown fox jumps\n      over the lazy dog and\n    \t  keeps running\n",
+      "point": 9,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "set-justification-right-undo",
+      "input": {
+        "text": "the quick brown fox jumps over the lazy dog and keeps running far away\n",
+        "point": 5,
+        "keys": "M-x C-/",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "set-justification-right"
+        ],
+        "vars": {
+          "fill-column": 30
+        }
+      },
+      "text": "the quick brown fox jumps over the lazy dog and keeps running far away\n",
+      "visible": "the quick brown fox jumps over the lazy dog and keeps running far away\n",
+      "point": 30,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": false,
+      "error": null
+    },
+    {
+      "name": "set-justification-right-point-at-the-end",
+      "input": {
+        "text": "the quick brown fox jumps over the lazy dog and keeps running far away\n",
+        "point": 70,
+        "keys": "M-x",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "set-justification-right"
+        ],
+        "vars": {
+          "fill-column": 30
+        }
+      },
+      "text": "the quick brown fox jumps over\nthe lazy dog and keeps running\n\t\t      far away\n",
+      "visible": "the quick brown fox jumps over\nthe lazy dog and keeps running\n\t\t      far away\n",
+      "point": 78,
+      "mark": null,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    },
+    {
+      "name": "set-justification-right-auto-fill",
+      "input": {
+        "text": "the quick brown fox jumps over the lazy dog\n",
+        "point": 5,
+        "keys": "M-x M-x M-> C-b SPC a n d SPC k e e p s SPC r u n n i n g SPC f a r",
+        "modes": [],
+        "call": [],
+        "platform": null,
+        "answers": [
+          "set-justification-right",
+          "auto-fill-mode"
+        ],
+        "vars": {
+          "fill-column": 25
+        }
+      },
+      "text": "the quick brown fox jumps\n    over the lazy dog and\n\t    keeps running far\n",
+      "visible": "the quick brown fox jumps\n    over the lazy dog and\n\t    keeps running far\n",
+      "point": 74,
+      "mark": 5,
+      "mark_active": false,
+      "kill_ring": [],
+      "modified": true,
+      "error": null
+    }
+  ]
+}

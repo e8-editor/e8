@@ -294,8 +294,12 @@ function canonicallySpaceRegion(beg: number, endMarker: e8.Marker): void {
   for (const [a, b] of deletions.reverse()) if (b > a) e8.deleteRegion(pos(a), pos(b));
 }
 
-/** Joins a paragraph's lines into one, as fill-delete-newlines: two spaces after a sentence ending a line. */
-function fillDeleteNewlines(from: number, to: e8.Marker, justify: string | undefined, squeezeAfter?: number): void {
+/**
+ * Joins a paragraph's lines into one, as fill-delete-newlines: two spaces
+ * after a sentence ending a line. With `nosqueeze`, unless it is to be fully
+ * justified, the spaces between words stay as they are.
+ */
+function fillDeleteNewlines(from: number, to: e8.Marker, justify: string | undefined, squeezeAfter?: number, nosqueeze = false): void {
   // A sentence that ends a line gets a second space.
   const end = new RegExp(`[.?!\u2026\u203d][\\]"'\u201d\u2019)}\u00bb\u203a]*$`, "u");
   for (let line = e8.lineOf(at(to)) - 1; line >= e8.lineOf(from); line--) {
@@ -310,7 +314,10 @@ function fillDeleteNewlines(from: number, to: e8.Marker, justify: string | undef
   const squeezeFrom = e8.point();
   // Newlines become spaces, in place.
   e8.substCharInRegion(from, at(to), "\n", " ");
-  void justify;
+  if (nosqueeze && justify !== "full") {
+    e8.gotoChar(from);
+    return;
+  }
   canonicallySpaceRegion(squeezeAfter ?? squeezeFrom, to);
   // No whitespace at the end.
   e8.gotoChar(at(to));
@@ -453,6 +460,20 @@ function unjustifyCurrentLine(): void {
   }
 }
 
+/** Takes out the justification of each line from `begin` to `end`, as unjustify-region. */
+function unjustifyRegion(begin: number, end: number): void {
+  saveExcursion(() =>
+    e8.saveRestriction(() => {
+      e8.narrowToRegion(e8.pointMin(), end);
+      e8.gotoChar(begin);
+      while (e8.point() < e8.pointMax()) {
+        unjustifyCurrentLine();
+        forwardLine(1);
+      }
+    }),
+  );
+}
+
 /**
  * Indents the line at point so its text ends at the fill column, for right,
  * or sits midway between the left margin and the fill column, for center,
@@ -550,9 +571,10 @@ function justifyCurrentLine(how: string | undefined, eop: boolean, prefix: strin
  * Fills the text from `from` to `to` as one paragraph, as
  * fill-region-as-paragraph, leaving point at the start of the line after
  * it. Returns the fill prefix it used. Spaces are made canonical only after
- * `squeezeAfter`, when it is given, as code before a comment keeps its own.
+ * `squeezeAfter`, when it is given, as code before a comment keeps its own,
+ * and with `nosqueeze` not at all unless the paragraph is fully justified.
  */
-export function fillRegionAsParagraph(fromIn: number, toIn: number, justifyIn?: string, squeezeAfter?: number): string | undefined {
+export function fillRegionAsParagraph(fromIn: number, toIn: number, justifyIn?: string, squeezeAfter?: number, nosqueeze = false): string | undefined {
   let justify = justifyIn;
   e8.gotoChar(Math.min(fromIn, toIn));
   const toPos = Math.max(fromIn, toIn);
@@ -585,7 +607,7 @@ export function fillRegionAsParagraph(fromIn: number, toIn: number, justifyIn?: 
     e8.gotoChar(from);
     if (justify === "right" || justify === "center" || e8.currentIndentation() < currentLeftMargin()) indentToLeftMargin();
     const start = fillDeletePrefix(from, to, prefix);
-    fillDeleteNewlines(start, to, justify, squeezeAfter);
+    fillDeleteNewlines(start, to, justify, squeezeAfter, nosqueeze);
     e8.gotoChar(start);
     while (e8.point() < at(to)) {
       const linebeg = e8.point();
@@ -631,7 +653,7 @@ function forwardParagraph(n: number): number {
 }
 
 /** Fills each paragraph from `from` to `to`, as fill-region, and returns the last fill prefix. */
-export function fillRegion(from: number, to: number, justify?: string): string | undefined {
+export function fillRegion(from: number, to: number, justify?: string, nosqueeze = false): string | undefined {
   const start = marker(e8.point());
   const max = marker(Math.max(from, to), true);
   const beg = Math.min(from, to);
@@ -643,7 +665,7 @@ export function fillRegion(from: number, to: number, justify?: string): string |
     const end = Math.min(at(max), e8.point());
     forwardParagraph(-1);
     if (e8.point() < beg) e8.gotoChar(beg);
-    if (e8.point() >= initial && e8.point() < end) prefix = fillRegionAsParagraph(e8.point(), end, justify);
+    if (e8.point() >= initial && e8.point() < end) prefix = fillRegionAsParagraph(e8.point(), end, justify, undefined, nosqueeze);
     else e8.gotoChar(end);
     if (e8.point() <= initial) break;
   }
@@ -883,6 +905,89 @@ e8.defineCommand({
     set(n);
   },
 });
+
+// --- Justification of regions --------------------------------------------------
+
+/**
+ * Gives the text from `beginIn` to `endIn` the justification `style`,
+ * through its justification property, and fills it again, as
+ * set-justification: its justification is taken out first, and the spaces
+ * between words are kept unless it is to be full. With `wholePar`, the
+ * bounds grow to the paragraphs they are in.
+ */
+export function setJustification(beginIn: number, endIn: number, style: string, wholePar = false): void {
+  let begin = beginIn;
+  let end = endIn;
+  saveExcursion(() =>
+    e8.saveRestriction(() => {
+      if (wholePar) {
+        e8.gotoChar(begin);
+        while (bolp() && e8.point() < e8.pointMax()) e8.gotoChar(e8.point() + 1);
+        paragraphsForward(-1);
+        begin = e8.point();
+        e8.gotoChar(end);
+        skipBackward(" \t\n", begin);
+        paragraphsForward(1);
+        end = e8.point();
+      }
+      e8.narrowToRegion(e8.pointMin(), end);
+      unjustifyRegion(begin, e8.pointMax());
+      e8.putTextProperty(begin, e8.pointMax(), "justification", e8.intern(style));
+      fillRegion(begin, e8.pointMax(), undefined, true);
+    }),
+  );
+}
+
+const JUSTIFICATIONS = ["left", "right", "full", "center", "none"];
+
+/** The region's start or end if the mark is active, else point, as set-justification's commands take them. */
+const regionOrPoint = (end: boolean): string => {
+  const mark = e8.mark();
+  if (!e8.regionActive() || mark === undefined) return String(e8.point());
+  return String(end ? Math.max(e8.point(), mark) : Math.min(e8.point(), mark));
+};
+const boundParams: e8.Param[] = [
+  { name: "begin", kind: "number", value: () => regionOrPoint(false) },
+  { name: "end", kind: "number", value: () => regionOrPoint(true) },
+];
+/** A bound as a number: worked out by its parameter's value, it comes as text. */
+const bound = (v: number | string): number => Number(v);
+
+e8.defineCommand({
+  name: "set-justification",
+  doc:
+    "Set the region's justification style to STYLE, which is asked for: left, right, full, center or none, as default-justification has them.\n\n" +
+    "If the mark is not active, it works on the current paragraph; if it is, on the paragraphs the region touches. " +
+    "Called from code, it works on just BEGIN to END, unless WHOLE-PAR is non-nil.",
+  params: [
+    ...boundParams,
+    { name: "style", prompt: "Set justification to: ", collection: () => JUSTIFICATIONS, requireMatch: true },
+    { name: "whole-par", value: () => "t" },
+  ],
+  run: (begin: number | string, end: number | string, style: string, wholePar?: e8.Value) => {
+    if (style === "") e8.signal("error", "");
+    // Code passes nil or false as text, as a string parameter takes it.
+    const whole = wholePar !== undefined && wholePar !== null && wholePar !== false && !["", "nil", "false"].includes(String(wholePar));
+    setJustification(bound(begin), bound(end), style, whole);
+  },
+});
+
+const styleCommand = (style: string, doc: string) =>
+  e8.defineCommand({
+    name: `set-justification-${style}`,
+    doc: `${doc}\nIf the mark is not active, this applies to the current paragraph.`,
+    params: boundParams,
+    run: (begin: number | string, end: number | string) => setJustification(bound(begin), bound(end), style, true),
+  });
+styleCommand("none", "Disable automatic filling for paragraphs in the region.");
+styleCommand(
+  "left",
+  "Make paragraphs in the region left-justified.\nThis means lines are flush (lined up) at the left margin and ragged on the right. " +
+    "This is usually the default, but see the variable default-justification.",
+);
+styleCommand("right", "Make paragraphs in the region right-justified.\nThis means lines are flush (lined up) at the right margin and ragged on the left.");
+styleCommand("full", "Make paragraphs in the region fully justified.\nThis makes lines be lined up on both margins by inserting spaces between words.");
+styleCommand("center", "Make paragraphs in the region centered.");
 
 // --- Auto Fill mode ----------------------------------------------------------
 
