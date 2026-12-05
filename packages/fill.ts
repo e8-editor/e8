@@ -524,10 +524,14 @@ function indentToJustify(how: "right" | "center", prefix: string | undefined): v
   }
 }
 
-/** Justifies the line at point as `how` says, as justify-current-line: full spreads its spaces so it ends at the fill column. */
+/**
+ * Justifies the line at point as `how` says, as justify-current-line: full
+ * spreads its spaces so it ends at the fill column. A style it does not
+ * know is full, as in Emacs; undefined, for none, does nothing.
+ */
 function justifyCurrentLine(how: string | undefined, eop: boolean, prefix: string | undefined): void {
   if (how === "right" || how === "center") return indentToJustify(how, prefix);
-  if (how !== "full") return;
+  if (how === undefined || how === "left" || how === "none") return;
   saveExcursion(() => {
     const fc = fillColumn();
     e8.gotoChar(eolAt(e8.point()));
@@ -601,7 +605,16 @@ export function fillRegionAsParagraph(fromIn: number, toIn: number, justifyIn?: 
     if (truthy(e8.variable("adaptive-fill-mode")) && (prefix === undefined || prefix === null || prefix === "")) {
       prefix = fillContextPrefix(from, at(to));
     }
-    if (justify === undefined) return prefix;
+    if (justify === undefined) {
+      // Filling is off: lines only come up to the left margin, as
+      // fill-region-as-paragraph does.
+      e8.gotoChar(from);
+      while (e8.point() < at(to)) {
+        if (!eolp() && e8.currentIndentation() < currentLeftMargin()) indentToLeftMargin();
+        if (forwardLine(1) !== 0) break;
+      }
+      return prefix;
+    }
     // Right or center justification indents the first line afresh, from
     // the left margin, as fill-region-as-paragraph does.
     e8.gotoChar(from);

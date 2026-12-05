@@ -119,3 +119,16 @@ fn set_justification_from_code_takes_whole_paragraphs_only_when_asked() {
         assert_eq!(eval(&s, &mut ed, "e8.getTextProperty(0, 'justification') ?? 'none'"), "\"none\"", "whole-par {whole:?}");
     }
 }
+
+/// A style justify-current-line does not know is full justification, as
+/// Emacs 30.2 gives for `(set-justification 1 10 'bogus t)`.
+#[test]
+fn set_justification_with_an_unknown_style_justifies_fully() {
+    let mut ed = Editor::new();
+    let s = Scripting::new(&mut ed).unwrap();
+    ed.window_buffer_mut().set_text("> the quick brown fox jumps over the lazy dog and keeps running far away\n");
+    eval(&s, &mut ed, "e8.setVariable('fill-column', 30), e8.gotoChar(2)");
+    eval(&s, &mut ed, "e8.call('set-justification', 0, 9, 'bogus', true)");
+    assert_eq!(ed.window_buffer().text(), "> the  quick  brown fox  jumps\n  over the lazy  dog and keeps\n  running far away\n");
+    assert_eq!(eval(&s, &mut ed, "e8.point()"), "2");
+}
