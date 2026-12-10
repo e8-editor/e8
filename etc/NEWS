@@ -8,6 +8,83 @@ A package that is a repository of its own keeps its news in a NEWS file
 of the same form, which 'C-h P' shows under its description.
 
 
+* Changes in E8 0.5.30
+
+** Filling justifies right, centre and full, and keeps a left margin.
+With 'default-justification' set to 'right' or 'center', 'M-q',
+'fill-region' and Auto Fill line the text up at the fill column or
+centre it, as Emacs does; with 'full', Auto Fill now justifies the lines
+it breaks, and each word typed is an undo step of its own.  Filling
+indents to 'left-margin', which is now defined, and with filling turned
+off still brings lines up to it.
+
+** 'set-justification' and its five commands.
+'set-justification-left', '-right', '-center', '-full' and '-none'
+justify the paragraph at point, or the paragraphs the region touches,
+and 'set-justification' asks for the style.  The justification is kept
+on the text, so filling it again keeps it; '-none' turns filling off
+there.
+
+** Occur shows context, collects, and lists whole matches.
+A numeric prefix argument to 'occur', or
+'list-matching-lines-default-context-lines', shows that many lines
+around each match, and 'C-u' collects what a replacement makes of each
+match instead.  'multi-occur' and the buffer list's occur take the
+prefix too.  A match that spans lines is listed with all its lines,
+'M-n' and 'M-p' in *Occur* stop at each match rather than each line,
+and a narrowed buffer's lines are numbered from its narrowing.
+
+** Undo matches Emacs more closely.
+An undo with a count is one undo, so undoing it, 'undo-only' and
+'undo-redo' treat it whole.  'undo-only' passes over undos as Emacs's
+does, an undo that reached the oldest change being redone, in a region
+too.  In Dired, undo no longer takes the listing away and says that
+files stay as they are; Wdired starts and ends with no undo history.
+
+** Keys typed while E8 is busy wait their turn.
+Keys typed while a command sleeps run once it has ended, as in Emacs,
+and 'C-g' still quits the sleep.  'input-pending-p' sees keys typed
+while code runs, and 'while-no-input' is there for packages, so
+icomplete drops the completions it was working out when a key comes.
+Timers, process filters and sentinels run with 'inhibit-quit' bound,
+as in Emacs, so a 'C-g' no longer stops one partway, and
+'with-local-quit' ends only its body.
+
+** Agents can no longer act as the user.
+A key on its way no longer answers an agent's approval question; a
+client that only reads no longer takes over a prompt the user has open;
+and keys, a prefix or a 'C-u' a tool leaves behind are thrown away,
+not run as the user's.  An agent-shell whose agent failed to start,
+as one that needs a login, starts it again on the next request and
+resumes the right session.
+
+** 'C-h k' says which keymap binds the key.
+As Emacs's does: "C-n runs the command next-line (found in
+global-map)".
+
+** Clicking a column title sorts a list.
+In the buffer list, the process list, the package and agenda lists and
+the rest, a click on a column's title in the header line sorts by it,
+and a second click reverses the order.
+
+** File names expand as in Emacs.
+'expand-file-name' runs slashes together and keeps a '~' inside a name;
+a name typed at a prompt still starts over at '//' or '/~/'.
+'substitute-in-file-name' leaves a variable that is not set as written
+rather than failing, and 'M-x ffap' visits a URL typed after its
+prompt's directory.
+
+** Smaller changes.
+- Searches that fold case fold by the buffer's case table, as Emacs's.
+- Text scaling stops where the frame can show no more.
+- In Visual Line mode, 'C-a' and 'C-e' take a count and select with
+  Shift.
+- Warnings made while E8 starts are shown once it has, as Emacs shows
+  them, and 'warning-series' is read.
+- 'read-key-sequence' reads ESC and a key as two keys and goes through
+  the key translation maps, as Emacs's does.
+
+
 * Changes in E8 0.5.29
 
 ** Completing a file name in a large directory is quick.
