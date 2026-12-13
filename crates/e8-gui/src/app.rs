@@ -55,10 +55,6 @@ pub struct E8App {
     /// Messages from an agent through e8-mcp, answered between frames.
     #[cfg(not(target_arch = "wasm32"))]
     agent: Option<std::sync::mpsc::Receiver<e8_mcp::socket::Request>>,
-    /// What the editor remembers of the socket's client, so it cannot answer
-    /// a question it did not ask.
-    #[cfg(not(target_arch = "wasm32"))]
-    agent_client: std::sync::Arc<std::sync::Mutex<e8_mcp::Client>>,
     /// The frame this native window shows; the others get windows of their own.
     main_frame: FrameId,
     /// The last character cell measured, for sizing a frame code asks to
@@ -284,8 +280,6 @@ impl E8App {
             mouse: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             agent: None,
-            #[cfg(not(target_arch = "wasm32"))]
-            agent_client: Default::default(),
             main_frame: e8_core::FIRST_FRAME,
             cell: (8.0, 16.0),
             geometries: Default::default(),
@@ -443,19 +437,17 @@ impl E8App {
         }
     }
 
-    /// Answers the agent's waiting messages, each as one call of its own,
-    /// with the editor and its script runtime.
+    /// Answers the agents' waiting messages, each as one call of its own,
+    /// with the editor and its script runtime, as the client of the
+    /// connection it came from.
     #[cfg(not(target_arch = "wasm32"))]
     fn answer_agent(&mut self) {
         let Some(requests) = &self.agent else { return };
         let waiting: Vec<_> = requests.try_iter().collect();
         for request in waiting {
-            let client = self.agent_client.clone();
             self.backend.run(move |editor, keep| {
                 let scripting = keep.downcast_ref::<Option<e8_script::Scripting>>().and_then(Option::as_ref);
-                let mut client = client.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-                let reply = e8_mcp::handle_client_message(editor, scripting, &request.line, &mut client);
-                let _ = request.reply.send(reply);
+                request.answer(editor, scripting);
             });
         }
     }

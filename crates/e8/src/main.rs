@@ -145,7 +145,6 @@ fn run(
     requests: Option<&Receiver<e8_mcp::socket::Request>>,
 ) -> io::Result<()> {
     let mouse = Arc::new(Mutex::new(Mouse::default()));
-    let client = Arc::new(Mutex::new(e8_mcp::Client::default()));
     let mut drawn = 0;
     let mut suspended = 0;
     loop {
@@ -218,12 +217,9 @@ fn run(
             Wake::Request => {
                 // Each answered on the editor's thread, with its scripts.
                 for request in requests.into_iter().flat_map(|r| r.try_iter()) {
-                    let client = client.clone();
                     driver.send(Input::Run(Box::new(move |editor, keep| {
                         let scripting = keep.downcast_ref::<Option<e8_script::Scripting>>().and_then(Option::as_ref);
-                        let mut client = client.lock().unwrap_or_else(|e| e.into_inner());
-                        let reply = e8_mcp::handle_client_message(editor, scripting, &request.line, &mut client);
-                        let _ = request.reply.send(reply);
+                        request.answer(editor, scripting);
                     })));
                 }
                 continue;
