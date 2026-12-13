@@ -526,20 +526,13 @@ fn live_claude_code_uses_e8s_tools_and_asks_before_saving() {
     );
     driver.press("C-c RET");
     // The socket's requests answered on the editor's thread, as the front ends do.
-    let client = std::sync::Arc::new(std::sync::Mutex::new(e8_mcp::Client::default()));
     let mut asked = Vec::new();
     let start = std::time::Instant::now();
     let text = || driver.with(|ed| ed.window_buffer().slice(0..ed.window_buffer().len()));
     while text().matches("* You\n").count() < 2 {
         assert!(start.elapsed() < std::time::Duration::from_secs(240), "{}", text());
         for request in requests.try_iter() {
-            let client = client.clone();
-            driver.send(Input::Run(Box::new(move |ed, keep| {
-                let s = keep.downcast_ref::<Scripting>();
-                let mut client = client.lock().unwrap_or_else(|e| e.into_inner());
-                let reply = e8_mcp::handle_client_message(ed, s, &request.line, &mut client);
-                let _ = request.reply.send(reply);
-            })));
+            driver.send(Input::Run(Box::new(move |ed, keep| request.answer(ed, keep.downcast_ref::<Scripting>()))));
         }
         if let Some(question) = driver.with(|ed| ed.prompt().map(str::to_string)).filter(|q| q.starts_with("Let ")) {
             asked.push(question);
@@ -741,6 +734,106 @@ fn a_key_sent_before_a_clients_question_was_asked_does_not_answer_it() {
     let said = tool_said(&reply).expect("answered");
     assert!(said.contains("allowed this once"), "{said}");
     assert_eq!(driven_text(&d), "", "the key sent before was thrown away, not typed");
+}
+
+/// A connection to an editor's socket, as `e8-mcp --socket` makes one, its
+/// replies read on a thread of their own.
+struct Connection {
+    out: UnixStream,
+    replies: std::sync::mpsc::Receiver<String>,
+}
+
+impl Connection {
+    fn open(path: &std::path::Path) -> Connection {
+        let out = UnixStream::connect(path).unwrap();
+        let input = out.try_clone().unwrap();
+        let (tx, replies) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            for line in BufReader::new(input).lines().map_while(Result::ok) {
+                if tx.send(line).is_err() {
+                    break;
+                }
+            }
+        });
+        Connection { out, replies }
+    }
+
+    fn send(&mut self, method: &str, params: Value) {
+        writeln!(self.out, "{}", json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": params })).unwrap();
+    }
+
+    fn call(&mut self, name: &str, arguments: Value) {
+        self.send("tools/call", json!({ "name": name, "arguments": arguments }));
+    }
+}
+
+/// Hands the socket's requests to the editor's thread, as the front ends
+/// do, until `done` holds or a few seconds have passed; says whether it held.
+fn serve_until(d: &e8_core::driver::Driver, requests: &std::sync::mpsc::Receiver<socket::Request>, mut done: impl FnMut() -> bool) -> bool {
+    let start = std::time::Instant::now();
+    while start.elapsed() < std::time::Duration::from_secs(5) {
+        for request in requests.try_iter() {
+            d.send(e8_core::driver::Input::Run(Box::new(move |ed, keep| request.answer(ed, keep.downcast_ref::<Scripting>()))));
+        }
+        if done() {
+            return true;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    false
+}
+
+/// The text of a connection's next reply, once the editor has given it.
+fn next_reply(d: &e8_core::driver::Driver, requests: &std::sync::mpsc::Receiver<socket::Request>, c: &Connection) -> Option<String> {
+    let mut got = None;
+    serve_until(d, requests, || {
+        got = c.replies.try_recv().ok();
+        got.is_some()
+    });
+    let reply: Value = serde_json::from_str(&got?).unwrap();
+    Some(reply["result"]["content"][0]["text"].as_str().map(str::to_string).unwrap_or_else(|| reply.to_string()))
+}
+
+#[test]
+fn each_connection_is_a_client_of_its_own() {
+    // One client's tool asks the user to approve a write. A request from
+    // another connection meanwhile is answered, rather than waiting on the
+    // first's client for good, and the user's answer is the first's alone:
+    // the second is asked for itself, by its own name.
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("out.txt");
+    let path = dir.path().join("e8").join("gui.sock");
+    let requests = socket::listen(&path, || {}).unwrap();
+    let d = sleeping_editor(&file);
+    let question = || d.with(|ed| ed.prompt().map(str::to_string)).unwrap_or_default();
+    let mut alpha = Connection::open(&path);
+    alpha.send("initialize", json!({ "clientInfo": { "name": "alpha" } }));
+    assert!(next_reply(&d, &requests, &alpha).is_some());
+    alpha.call("call_command", json!({ "name": "test-write" }));
+    assert!(serve_until(&d, &requests, || question().starts_with("Let alpha write")), "{:?}", question());
+
+    let mut beta = Connection::open(&path);
+    beta.send("initialize", json!({ "clientInfo": { "name": "beta" } }));
+    assert!(next_reply(&d, &requests, &beta).is_some(), "the second connection is answered while the first's question waits");
+    beta.call("call_command", json!({ "name": "test-write" }));
+    let said = next_reply(&d, &requests, &beta).expect("answered");
+    assert!(said.contains("waiting"), "it may not act inside the first's question: {said}");
+
+    user_key(&d, "!");
+    let said = next_reply(&d, &requests, &alpha).expect("the first's tool ended");
+    assert!(said.contains("from now on"), "{said}");
+    alpha.call("call_command", json!({ "name": "test-write" }));
+    assert!(next_reply(&d, &requests, &alpha).is_some());
+    assert!(file.exists(), "the first writes once allowed");
+    std::fs::remove_file(&file).unwrap();
+
+    beta.call("call_command", json!({ "name": "test-write" }));
+    assert!(serve_until(&d, &requests, || question().starts_with("Let beta write")), "the second is asked, by its name: {:?}", question());
+    assert!(!file.exists(), "the first's allowance is not the second's");
+    user_key(&d, "n");
+    let said = next_reply(&d, &requests, &beta).expect("the second's tool ended");
+    assert!(said.contains("declined"), "{said}");
+    assert!(!file.exists());
 }
 
 #[test]

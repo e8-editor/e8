@@ -11,14 +11,40 @@ use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{Arc, Mutex, TryLockError};
 use std::thread;
 use std::time::Duration;
 
+use e8_core::Editor;
+use e8_script::Scripting;
+
+use crate::Client;
+
 /// One message from a connection, for the editor's thread to answer with
-/// [`crate::handle_message`] and send back on `reply`.
+/// [`Request::answer`].
 pub struct Request {
     pub line: String,
     pub reply: Sender<Option<String>>,
+    /// What the editor remembers of the connection the message came from:
+    /// each connection is a client of its own, with its own name, the
+    /// effects the user allowed it and the window it acts in.
+    pub client: Arc<Mutex<Client>>,
+}
+
+impl Request {
+    /// Answers the message as its connection's client, on the editor's
+    /// thread, and sends the reply back. A connection sends its next
+    /// message only once this one is answered, so its client is never
+    /// in use already; if it were, the message is refused rather than
+    /// waited on, as the thread that would free it is this one.
+    pub fn answer(self, ed: &mut Editor, scripting: Option<&Scripting>) {
+        let reply = match self.client.try_lock() {
+            Ok(mut client) => crate::handle_client_message(ed, scripting, &self.line, &mut client),
+            Err(TryLockError::Poisoned(poisoned)) => crate::handle_client_message(ed, scripting, &self.line, &mut poisoned.into_inner()),
+            Err(TryLockError::WouldBlock) => crate::busy_reply(&self.line),
+        };
+        let _ = self.reply.send(reply);
+    }
 }
 
 /// Where the socket goes: `$E8_SOCKET`, or `gui.sock` in a directory of
@@ -128,12 +154,13 @@ fn serve(stream: UnixStream, requests: &Sender<Request>, wake: &(dyn Fn() + Send
         return;
     }
     let mut input = BufReader::new(stream);
+    let client = Arc::new(Mutex::new(Client::default()));
     while let Some(line) = next_line(&mut input) {
         if line.trim().is_empty() {
             continue;
         }
         let (reply, answer) = mpsc::channel();
-        if requests.send(Request { line, reply }).is_err() {
+        if requests.send(Request { line, reply, client: client.clone() }).is_err() {
             return;
         }
         wake();

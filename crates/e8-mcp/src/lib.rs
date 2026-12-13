@@ -94,6 +94,14 @@ fn error_reply(id: Value, code: i64, message: &str) -> Value {
     json!({ "jsonrpc": "2.0", "id": id, "error": { "code": code, "message": message } })
 }
 
+/// The reply to a message from a client whose last request E8 is still
+/// answering: an error, as answering it would wait on itself. None for a
+/// notification, which takes no reply.
+pub(crate) fn busy_reply(line: &str) -> Option<String> {
+    let id = serde_json::from_str::<Value>(line).ok()?.get("id").cloned()?;
+    Some(error_reply(id, -32000, "E8 is still answering this client's last request").to_string())
+}
+
 fn initialize(params: &Value) -> Value {
     let version = params.get("protocolVersion").and_then(Value::as_str).unwrap_or(PROTOCOL_VERSION);
     json!({
