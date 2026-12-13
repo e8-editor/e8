@@ -837,6 +837,35 @@ fn each_connection_is_a_client_of_its_own() {
 }
 
 #[test]
+fn a_request_whose_client_is_busy_is_refused_not_waited_on() {
+    // A connection never sends a second request before its first is
+    // answered, but were one to come for a client still answering, as
+    // inside its question, it is refused with an error, not left waiting
+    // on the thread that would free the client.
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("out.txt");
+    let d = sleeping_editor(&file);
+    let client: std::sync::Arc<std::sync::Mutex<e8_mcp::Client>> = Default::default();
+    let answer = |id: u64, name: &str, arguments: Value| {
+        let line = json!({ "jsonrpc": "2.0", "id": id, "method": "tools/call", "params": { "name": name, "arguments": arguments } }).to_string();
+        let (reply, replied) = std::sync::mpsc::channel();
+        let request = socket::Request { line, reply, client: client.clone() };
+        d.send(e8_core::driver::Input::Run(Box::new(move |ed, keep| request.answer(ed, keep.downcast_ref::<Scripting>()))));
+        d.settle();
+        replied
+    };
+    let first = answer(1, "call_command", json!({ "name": "test-write" }));
+    let question = d.with(|ed| ed.prompt().map(str::to_string)).unwrap_or_default();
+    assert!(question.starts_with("Let"), "{question:?}");
+    let second = answer(2, "screen", json!({}));
+    let reply = second.recv_timeout(std::time::Duration::from_secs(5)).expect("answered at once").expect("a reply");
+    assert!(reply.contains(r#""id":2"#) && reply.contains("still answering"), "{reply}");
+    user_key(&d, "n");
+    assert!(tool_said(&first).is_some_and(|s| s.contains("declined")));
+    assert!(!file.exists());
+}
+
+#[test]
 fn a_tool_that_ends_inside_another_leaves_it_acting_as_an_agent() {
     // A client's tool sleeps; another agent's action begins and ends in
     // the sleep, as one that is let act there would. The first tool's

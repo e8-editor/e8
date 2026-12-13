@@ -38,7 +38,7 @@ pub struct Client {
     /// Its name, as it gave it when it connected, for asking the user.
     name: Option<String>,
     /// Effects the user allowed it for its next call, and for as long as
-    /// E8 runs.
+    /// it stays connected: a client that connects again is asked again.
     once: Vec<String>,
     always: Vec<String>,
     /// The window it acts in, as its last call left it.

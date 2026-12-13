@@ -40,6 +40,9 @@ impl Request {
     pub fn answer(self, ed: &mut Editor, scripting: Option<&Scripting>) {
         let reply = match self.client.try_lock() {
             Ok(mut client) => crate::handle_client_message(ed, scripting, &self.line, &mut client),
+            // Only a request whose answer panicked poisons it, and its
+            // connection then closes, as its reply never comes; were the
+            // client used again, what it holds is still whole.
             Err(TryLockError::Poisoned(poisoned)) => crate::handle_client_message(ed, scripting, &self.line, &mut poisoned.into_inner()),
             Err(TryLockError::WouldBlock) => crate::busy_reply(&self.line),
         };
