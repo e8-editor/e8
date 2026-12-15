@@ -82,3 +82,27 @@ fn mac_modifiers_follow_the_ns_variables() {
     let m = ed.describe_frame(frame, 1.0).mac_modifiers;
     assert_eq!((m.left_option, m.right_option), (MacModifier::System, MacModifier::Meta));
 }
+
+/// The names ns-win.el gives the same variables, which configs ported from
+/// Emacs set, as (setq mac-option-modifier nil mac-command-modifier 'meta)
+/// leaves Option to type what the keyboard layout gives and makes Command Meta.
+#[test]
+fn mac_modifiers_follow_the_mac_and_option_aliases() {
+    use e8_core::Value;
+    use e8_core::frame_description::MacModifier;
+    let mut ed = Editor::new();
+    let frame = ed.selected_frame();
+    ed.set_variable("mac-option-modifier", Value::Null);
+    ed.set_variable("mac-command-modifier", Value::Symbol("meta".into()));
+    let m = ed.describe_frame(frame, 1.0).mac_modifiers;
+    assert_eq!((m.left_option, m.right_option), (MacModifier::System, MacModifier::System));
+    assert_eq!((m.left_command, m.right_command), (MacModifier::Meta, MacModifier::Meta));
+    assert_eq!(ed.variable("ns-alternate-modifier"), Some(Value::Null));
+    assert_eq!(ed.variable("ns-option-modifier"), Some(Value::Null));
+    ed.set_variable("ns-right-option-modifier", Value::Symbol("meta".into()));
+    ed.set_variable("mac-right-command-modifier", Value::Symbol("control".into()));
+    let m = ed.describe_frame(frame, 1.0).mac_modifiers;
+    assert_eq!((m.left_option, m.right_option), (MacModifier::System, MacModifier::Meta));
+    assert_eq!((m.left_command, m.right_command), (MacModifier::Meta, MacModifier::Control));
+    assert_eq!(ed.variable("mac-right-option-modifier"), Some(Value::Symbol("meta".into())));
+}
