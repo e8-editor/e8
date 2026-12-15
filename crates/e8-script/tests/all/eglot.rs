@@ -133,6 +133,15 @@ fn a_slow_answer_to_a_hover_does_not_hold_up_the_keys() {
     ed.press("C-n").unwrap();
     pause_for(&mut ed, 600, 3.0, "the word slow");
     assert_ne!(ed.echo(), Some("the word slow"));
+    // Asked for, then a command that says something without moving point:
+    // the late answer does not cover what it said, as eldoc's does not.
+    ed.press("C-p").unwrap();
+    pause_for(&mut ed, 600, 0.0, "");
+    ed.press("C-x =").unwrap();
+    let said = ed.echo().map(str::to_string);
+    assert!(said.as_deref().is_some_and(|m| m.starts_with("Char: s")), "{said:?}");
+    pause_for(&mut ed, 0, 3.0, "the word slow");
+    assert_eq!(ed.echo().map(str::to_string), said);
 }
 
 /// Once connected the server hears its settings, as
@@ -141,10 +150,16 @@ fn a_slow_answer_to_a_hover_does_not_hold_up_the_keys() {
 /// seconds for a hover that never came.
 #[test]
 fn the_server_is_sent_its_settings_once_connected() {
-    let Some((mut ed, _s, _dir)) = setup("settings\n") else { return };
+    let Some((mut ed, s, _dir)) = setup("settings\n") else { return };
     ed.press("M-<").unwrap();
     pause_for(&mut ed, 600, 5.0, "settings {}");
     assert_eq!(ed.echo(), Some("settings {}"));
+    // Settings of its own, once started again.
+    s.eval_expression(&mut ed, r#"e8.setVariable("eglot-workspace-configuration", { fake: { level: 3 } })"#).unwrap();
+    ed.call("eglot-reconnect", vec![]).unwrap();
+    ed.press("C-e").unwrap();
+    pause_for(&mut ed, 600, 5.0, r#"settings {"fake": {"level": 3}}"#);
+    assert_eq!(ed.echo(), Some(r#"settings {"fake": {"level": 3}}"#));
 }
 
 

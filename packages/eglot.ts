@@ -717,15 +717,23 @@ e8.defineCommand({ name: "flymake-goto-prev-error", doc: "Go to the diagnostic b
  * After a pause, a diagnostic's message at point, or else what the server
  * says of the thing at point, in the echo area. The server is asked without
  * waiting, as eglot's eldoc function asks, and its answer shown when it
- * comes if point is still where it was asked for: a server busy reading the
- * project, as pyright is when it starts, never holds up the keys.
+ * comes if no command has started since and point is still where it was
+ * asked for: a server busy reading the project, as pyright is when it
+ * starts, never holds up the keys, and a late answer never covers what a
+ * later command said, as eldoc-display-in-echo-area shows nothing once
+ * another command has run.
  */
 let lastHoverAt: string | undefined;
 /** The hover request not yet answered, cancelled when point moves on and another is sent. */
 let pendingHover: { server: Server; id: number } | undefined;
+/** Commands started while any server runs, counted on pre-command-hook: an answer asked for before the last is stale. */
+let commandsStarted = 0;
+const countCommand = (): void => {
+  commandsStarted++;
+};
 function showAtPoint(): void {
   const server = currentServer();
-  if (!server || e8.minibufferDepth() > 0) return;
+  if (!server || e8.minibufferDepth() > 0 || !e8.processLiveP(server.process)) return;
   // Edits first, so the version is the one the answer is for.
   flushChanges(server);
   const here = e8.point();
@@ -739,10 +747,11 @@ function showAtPoint(): void {
   }
   if (!hasCapability(server, "hoverProvider")) return;
   if (pendingHover) cancel(pendingHover.server, pendingHover.id);
+  const asked = commandsStarted;
   const id = requestAsync(server, "textDocument/hover", { textDocument: textDocument(), position: lspPosition() }, (answer) => {
     if (pendingHover?.id === id) pendingHover = undefined;
-    // Shown only where it was asked for, and not over a prompt.
-    if (answer.error || e8.minibufferDepth() > 0 || e8.withCurrentBuffer(e8.windowBuffer()!, hoverPlace) !== at) return;
+    // Shown only where it was asked for, with no command since, and not over a prompt.
+    if (answer.error || commandsStarted !== asked || e8.minibufferDepth() > 0 || e8.withCurrentBuffer(e8.windowBuffer()!, hoverPlace) !== at) return;
     const text = hoverText((answer.result as any)?.contents);
     if (text) e8.letBind({ "message-log-max": null }, () => e8.message(text));
   });
@@ -849,6 +858,7 @@ let timers: number[] = [];
 
 function startTimers(): void {
   if (timers.length > 0) return;
+  e8.addHook("pre-command-hook", countCommand);
   timers = [
     // Edits are sent once E8 has been idle a moment, as eglot-send-changes-idle-time has it.
     e8.runWithIdleTimer(Number(e8.variable("eglot-send-changes-idle-time") ?? 0.5), true, () => {
@@ -861,4 +871,5 @@ function startTimers(): void {
 function stopTimers(): void {
   for (const t of timers) e8.cancelTimer(t);
   timers = [];
+  e8.removeHook("pre-command-hook", countCommand);
 }
