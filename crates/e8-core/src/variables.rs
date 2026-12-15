@@ -1515,8 +1515,8 @@ pub(crate) fn install(ed: &mut Editor) {
     ));
     // The other names ns-win.el gives the Mac's modifier variables, which
     // configs ported from Emacs set, as (setq mac-option-modifier nil).
-    // mac-control-modifier and mac-function-modifier wait for the variables
-    // they name.
+    // mac-control-modifier, mac-right-control-modifier and
+    // mac-function-modifier wait for the variables they name.
     for (alias, base) in [
         ("ns-option-modifier", "ns-alternate-modifier"),
         ("ns-right-option-modifier", "ns-right-alternate-modifier"),
