@@ -115,6 +115,11 @@ function languageId(mode: string): string {
 
 // --- Servers ----------------------------------------------------------------
 
+interface Answer {
+  result?: unknown;
+  error?: { message: string };
+}
+
 interface Server {
   name: string;
   process: e8.Process;
@@ -122,7 +127,9 @@ interface Server {
   modes: string[];
   nextId: number;
   /** Answers come in by request id. */
-  answers: Map<number, { result?: unknown; error?: { message: string } }>;
+  answers: Map<number, Answer>;
+  /** What to do with the answers to requests not waited for, by id, as jsonrpc-async-request's success and error functions. */
+  callbacks: Map<number, (answer: Answer) => void>;
   /** Output not yet made into messages. */
   input: string;
   capabilities: { [key: string]: unknown };
@@ -153,7 +160,7 @@ function request(server: Server, method: string, params: unknown): unknown {
   while (!server.answers.has(id)) {
     if (!e8.processLiveP(server.process)) e8.userError(`[eglot] ${server.name} has stopped`);
     if (Date.now() > until) {
-      send(server, { method: "$/cancelRequest", params: { id } });
+      cancel(server, id);
       e8.userError(`[eglot] Timed out waiting for ${method}`);
     }
     e8.acceptProcessOutput(server.process, 0.05);
@@ -164,14 +171,37 @@ function request(server: Server, method: string, params: unknown): unknown {
   return answer.result;
 }
 
+/**
+ * Sends a request without waiting for its answer, as jsonrpc-async-request:
+ * `then` is called with the answer when it comes, from the process filter.
+ * Returns the request's id, to cancel it.
+ */
+function requestAsync(server: Server, method: string, params: unknown, then: (answer: Answer) => void): number {
+  flushChanges(server);
+  const id = server.nextId++;
+  server.callbacks.set(id, then);
+  send(server, { id, method, params });
+  return id;
+}
+
+/** Tells the server a request is no longer wanted; its answer, if one still comes, is dropped. */
+function cancel(server: Server, id: number): void {
+  server.callbacks.set(id, () => {});
+  if (e8.processLiveP(server.process)) notify(server, "$/cancelRequest", { id });
+}
+
+/** eglot-workspace-configuration's sections, when it is an object of them. */
+function workspaceConfiguration(): { [section: string]: e8.Value } | undefined {
+  const config = e8.variable("eglot-workspace-configuration");
+  return config && typeof config === "object" && !Array.isArray(config) ? (config as unknown as { [section: string]: e8.Value }) : undefined;
+}
+
 /** What the server asks of us, as eglot's handlers for server requests answer. */
 function serverRequest(server: Server, method: string, params: any): unknown {
   switch (method) {
     case "workspace/configuration": {
-      const config = e8.variable("eglot-workspace-configuration") as any;
-      return (params?.items ?? []).map((item: { section?: string }) =>
-        item.section && config && typeof config === "object" && !Array.isArray(config) ? (config[item.section] ?? null) : null,
-      );
+      const config = workspaceConfiguration();
+      return (params?.items ?? []).map((item: { section?: string }) => (item.section && config ? (config[item.section] ?? null) : null));
     }
     case "workspace/applyEdit":
       applyWorkspaceEdit(params.edit);
@@ -187,7 +217,12 @@ function serverRequest(server: Server, method: string, params: any): unknown {
 /** Takes in a message from the server: an answer, a notification or a request. */
 function handle(server: Server, message: any): void {
   if (message.id !== undefined && message.method === undefined) {
-    server.answers.set(message.id, { result: message.result, error: message.error });
+    const answer = { result: message.result, error: message.error };
+    const then = server.callbacks.get(message.id);
+    if (then) {
+      server.callbacks.delete(message.id);
+      then(answer);
+    } else server.answers.set(message.id, answer);
   } else if (message.method !== undefined && message.id !== undefined) {
     let result: unknown = null;
     try {
@@ -253,6 +288,7 @@ function connect(mode: string, root: string, command: string[]): Server {
     modes: [mode],
     nextId: 1,
     answers: new Map(),
+    callbacks: new Map(),
     input: "",
     capabilities: {},
     buffers: new Set(),
@@ -301,6 +337,9 @@ function connect(mode: string, root: string, command: string[]): Server {
   }) as { capabilities?: { [key: string]: unknown } };
   server.capabilities = result?.capabilities ?? {};
   notify(server, "initialized", {});
+  // The settings, as eglot-signal-didChangeConfiguration sends them once
+  // connected: pyright does nothing, not even answer, until it hears this.
+  notify(server, "workspace/didChangeConfiguration", { settings: workspaceConfiguration() ?? {} });
   server.initialized = true;
   e8.runHooks("eglot-server-initialized-hook", name);
   e8.message(`[eglot] Connected! Server \`${name}' now managing \`${mode}' buffers in project \`${root}'.`);
@@ -674,13 +713,23 @@ e8.defineCommand({ name: "flymake-goto-prev-error", doc: "Go to the diagnostic b
 
 // --- What point is on, as eglot's eldoc functions -----------------------------
 
-/** After a pause, a diagnostic's message at point, or else what the server says of the thing at point, in the echo area. */
+/**
+ * After a pause, a diagnostic's message at point, or else what the server
+ * says of the thing at point, in the echo area. The server is asked without
+ * waiting, as eglot's eldoc function asks, and its answer shown when it
+ * comes if point is still where it was asked for: a server busy reading the
+ * project, as pyright is when it starts, never holds up the keys.
+ */
 let lastHoverAt: string | undefined;
+/** The hover request not yet answered, cancelled when point moves on and another is sent. */
+let pendingHover: { server: Server; id: number } | undefined;
 function showAtPoint(): void {
   const server = currentServer();
   if (!server || e8.minibufferDepth() > 0) return;
+  // Edits first, so the version is the one the answer is for.
+  flushChanges(server);
   const here = e8.point();
-  const at = `${e8.currentBuffer().name}:${here}:${documents.get(e8.currentBuffer().name!)?.version}`;
+  const at = hoverPlace();
   if (at === lastHoverAt) return;
   lastHoverAt = at;
   const diagnostic = diagnostics().find((o) => e8.overlayStart(o)! <= here && here < e8.overlayEnd(o)!);
@@ -689,14 +738,22 @@ function showAtPoint(): void {
     return;
   }
   if (!hasCapability(server, "hoverProvider")) return;
-  try {
-    const hover = request(server, "textDocument/hover", { textDocument: textDocument(), position: lspPosition() }) as any;
-    const text = hoverText(hover?.contents);
+  if (pendingHover) cancel(pendingHover.server, pendingHover.id);
+  const id = requestAsync(server, "textDocument/hover", { textDocument: textDocument(), position: lspPosition() }, (answer) => {
+    if (pendingHover?.id === id) pendingHover = undefined;
+    // Shown only where it was asked for, and not over a prompt.
+    if (answer.error || e8.minibufferDepth() > 0 || e8.withCurrentBuffer(e8.windowBuffer()!, hoverPlace) !== at) return;
+    const text = hoverText((answer.result as any)?.contents);
     if (text) e8.letBind({ "message-log-max": null }, () => e8.message(text));
-  } catch {
-    // The server may not answer for what point is on.
-  }
+  });
+  pendingHover = { server, id };
 }
+
+/** Where a hover is asked for: the current buffer, point there, and the document's version. */
+const hoverPlace = (): string => {
+  const name = e8.currentBuffer().name ?? "";
+  return `${name}:${e8.point()}:${documents.get(name)?.version}`;
+};
 
 /** A hover's first non-empty line, from MarkupContent, MarkedString or a list of them. */
 function hoverText(contents: unknown): string {

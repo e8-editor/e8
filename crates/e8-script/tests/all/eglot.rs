@@ -95,6 +95,58 @@ fn rename_and_format_edit_the_buffer() {
     assert_eq!(ed.variable("eglot--managed-mode"), Some(Value::Bool(false)));
 }
 
+/// Pauses as the user does, `ms` of idle time, and lets the server's
+/// answers in for up to `secs` seconds or until the echo area shows `want`.
+fn pause_for(ed: &mut Editor, ms: u64, secs: f64, want: &str) {
+    ed.advance_clock(Duration::from_millis(ms));
+    let until = std::time::Instant::now() + Duration::from_secs_f64(secs);
+    while std::time::Instant::now() < until && ed.echo() != Some(want) {
+        let _ = ed.wait_for_process_output(None, Some(0.05));
+    }
+}
+
+/// What point is on is asked of the server without waiting for it, as
+/// Emacs's eglot asks through eldoc: a server slow to answer, as pyright is
+/// while it reads a project, held E8 still until it answered or three
+/// seconds passed, at each pause.
+#[test]
+fn a_slow_answer_to_a_hover_does_not_hold_up_the_keys() {
+    let Some((mut ed, _s, _dir)) = setup("quick\nslow word\n\n") else { return };
+    settle(&mut ed);
+    // The pause after which the hover is asked for returns at once.
+    ed.press("C-n").unwrap();
+    let t = std::time::Instant::now();
+    ed.advance_clock(Duration::from_millis(600));
+    assert!(t.elapsed() < Duration::from_secs(1), "the pause took {:?}", t.elapsed());
+    // The answer shows once it comes, point being where it was.
+    pause_for(&mut ed, 0, 5.0, "the word slow");
+    assert_eq!(ed.echo(), Some("the word slow"));
+    ed.press("C-e").unwrap();
+    pause_for(&mut ed, 600, 5.0, "the word word");
+    assert_eq!(ed.echo(), Some("the word word"));
+    // Asked for, then moved on before the answer, to where there is
+    // nothing to say: the answer is not shown.
+    ed.press("C-a").unwrap();
+    let t = std::time::Instant::now();
+    ed.advance_clock(Duration::from_millis(600));
+    assert!(t.elapsed() < Duration::from_secs(1), "the pause took {:?}", t.elapsed());
+    ed.press("C-n").unwrap();
+    pause_for(&mut ed, 600, 3.0, "the word slow");
+    assert_ne!(ed.echo(), Some("the word slow"));
+}
+
+/// Once connected the server hears its settings, as
+/// eglot-signal-didChangeConfiguration sends them: pyright neither checks a
+/// file nor answers anything until it has, so every pause waited three
+/// seconds for a hover that never came.
+#[test]
+fn the_server_is_sent_its_settings_once_connected() {
+    let Some((mut ed, _s, _dir)) = setup("settings\n") else { return };
+    ed.press("M-<").unwrap();
+    pause_for(&mut ed, 600, 5.0, "settings {}");
+    assert_eq!(ed.echo(), Some("settings {}"));
+}
+
 
 
 /// Against gopls, where it is installed: completing a package not yet
@@ -137,4 +189,73 @@ fn gopls_completion_adds_the_import_a_package_needs() {
     ed.call("completion-help-at-point", vec![]).unwrap();
     let list = s.eval_expression(&mut ed, r#"e8.getBuffer("*Completions*") ? e8.withCurrentBuffer("*Completions*", () => e8.bufferText(e8.pointMin(), e8.pointMax())) : """#).unwrap();
     assert!(list.contains("Split func(s string, sep string) []string"), "{list}");
+}
+
+/// Times moving and typing in a file under whatever server a configuration
+/// starts for it, as a user meets it (docs/performance.md, "eglot no longer
+/// waits for pyright at each pause"): E8_EGLOT_LIVE_CONFIG names a copy of
+/// the configuration directory, and E8_EGLOT_LIVE_FILE a copy of a file in a
+/// copy of its project, as the file is saved at the end. Prints how long
+/// each key took and the longest the editor could not take a key in the
+/// pause after it.
+///
+/// ```text
+/// E8_EGLOT_LIVE_CONFIG=... E8_EGLOT_LIVE_FILE=... cargo nextest run -p e8-script --test all --run-ignored ignored-only --no-capture eglot::live_python_timings
+/// ```
+#[test]
+#[ignore]
+fn live_python_timings() {
+    use std::time::Instant;
+    let (Ok(config), Ok(file)) = (std::env::var("E8_EGLOT_LIVE_CONFIG"), std::env::var("E8_EGLOT_LIVE_FILE")) else { return };
+    let mut ed = Editor::new();
+    ed.set_frame_size(120, 50);
+    let t = Instant::now();
+    let _s = e8_script::config::setup_in(&mut ed, std::path::Path::new(&config), true, |_, _| Ok(())).unwrap();
+    eprintln!("config: {:?}", t.elapsed());
+    // With E8_EGLOT_LIVE_OFF, the same without a server, to compare.
+    if std::env::var_os("E8_EGLOT_LIVE_OFF").is_some() {
+        ed.set_variable("eglot-server-programs", Value::List(vec![]));
+    }
+    let t = Instant::now();
+    ed.call("find-file", vec![Arg::Str(file)]).unwrap();
+    eprintln!("find-file: {:?} echo {:?} mode {:?}", t.elapsed(), ed.echo(), ed.variable("major-mode"));
+    // Idle for `secs`, as the command loop is between keys: the longest
+    // single pass, less what it was asked to wait, is how long E8 could not
+    // take a key.
+    let idle = |ed: &mut Editor, secs: f64| -> f64 {
+        let until = Instant::now() + Duration::from_secs_f64(secs);
+        let mut worst = 0.0f64;
+        while Instant::now() < until {
+            let t = Instant::now();
+            let _ = ed.wait_for_process_output(None, Some(0.02));
+            worst = worst.max(t.elapsed().as_secs_f64() - 0.02);
+        }
+        worst * 1000.0
+    };
+    let report = |what: &str, ed: &mut Editor, keys: &str, pause: f64| {
+        let t = Instant::now();
+        ed.press(keys).unwrap();
+        let _ = ed.redisplay();
+        let key = t.elapsed().as_secs_f64() * 1000.0;
+        let stall = idle(ed, pause);
+        eprintln!("{what:>10} {keys:>8}: key {key:8.1} ms, idle stall {stall:8.1} ms");
+    };
+    report("start", &mut ed, "C-l", 0.1);
+    for _ in 0..8 {
+        report("move", &mut ed, "C-n", 0.7);
+    }
+    for _ in 0..8 {
+        report("move-fast", &mut ed, "C-n", 0.1);
+    }
+    ed.press("C-e RET").unwrap();
+    for c in "value = compute(1, 2)".chars() {
+        let k = if c == ' ' { "SPC".to_string() } else { c.to_string() };
+        report("type", &mut ed, &k, 0.15);
+    }
+    report("pause", &mut ed, "C-a", 1.5);
+    for c in "x".chars() {
+        report("type", &mut ed, &c.to_string(), 0.7);
+    }
+    report("save", &mut ed, "C-x C-s", 1.0);
+    eprintln!("echo {:?}", ed.echo());
 }
