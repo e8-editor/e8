@@ -1513,6 +1513,20 @@ pub(crate) fn install(ed: &mut Editor) {
         "The menus of the menu bar that go at its right end, by the symbol that names them, as `help-menu` does.",
         Value::List(vec![Value::Symbol("help-menu".into())]),
     ));
+    // The other names ns-win.el gives the Mac's modifier variables, which
+    // configs ported from Emacs set, as (setq mac-option-modifier nil).
+    // mac-control-modifier, mac-right-control-modifier and
+    // mac-function-modifier wait for the variables they name.
+    for (alias, base) in [
+        ("ns-option-modifier", "ns-alternate-modifier"),
+        ("ns-right-option-modifier", "ns-right-alternate-modifier"),
+        ("mac-option-modifier", "ns-option-modifier"),
+        ("mac-right-option-modifier", "ns-right-option-modifier"),
+        ("mac-command-modifier", "ns-command-modifier"),
+        ("mac-right-command-modifier", "ns-right-command-modifier"),
+    ] {
+        ed.defvaralias(alias, base).expect("the aliases make no loop");
+    }
     ed.define_variable(Variable::new(crate::modes::GLOBAL_MAP, "The keymap that applies everywhere, after the minibuffer's and the modes' keymaps.", Value::Keymap(ed.global_map)));
     ed.define_variable(Variable::new(crate::modes::MINIBUFFER_MAP, "The keymap while a prompt is open, before the modes' and the global keymap.", Value::Keymap(ed.minibuffer_map)));
     for (name, doc) in [
