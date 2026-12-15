@@ -255,6 +255,22 @@ E8's eglot tells the server of edits with the buffer's whole text, where Emacs's
 
 The time an edit adds is gopls checking the file again, which it does for an incremental change too; sending the text is under a millisecond. Incremental changes would save a few milliseconds on a file of 30,000 lines and nothing noticeable on the files of a thousand lines or fewer that most Go code is in, so they are left undone.
 
+### eglot no longer waits for pyright at each pause
+
+In daily use E8 froze for seconds at a time in Python files, while pyright served them. Two things in eglot.ts made it. After half a second's pause eglot asked the server what point was on (`textDocument/hover`) and waited for the answer, up to `eglot-sync-request-timeout`, three seconds; and it never sent `workspace/didChangeConfiguration` once connected, as Emacs's eglot does, and pyright waits for that before it checks a file or answers anything. So every pause ended in a three-second wait for an answer that never came. Now the settings are sent, and the hover is asked for without waiting, as Emacs's eldoc asks, its answer shown when it comes if point has not moved.
+
+`eglot::live_python_timings` in `crates/e8-script/tests/all/eglot.rs` (ignored; run as its comment says) opens a Python file with a user's configuration loaded, moves and types with pauses as a person does, and prints how long each key took and the longest the editor could not take a key in each pause. On 2026-12-15, with pyright 1.1.407, a configuration that turns on `eglot-ensure`, flyspell and hideshow for Python, a debug build with dependencies optimised on V8, at a load of about 8:
+
+| 708-line file in a project with a virtualenv | Before | After |
+| --- | ---: | ---: |
+| Longest stall in a pause of 0.7 s or more | 3.0–3.6 s, each pause | 12 ms |
+| Typing and `C-n` with pauses of 0.1–0.15 s | 1–9 ms a key | 1–8 ms a key |
+| `find-file`, starting pyright and connecting | 0.5–1.5 s | 0.25–0.37 s |
+
+The connection is not what changed: it takes longest the first time pyright starts after a while, 1.5 s, and 0.25–0.5 s after.
+
+Emacs 30.2's eglot connected to the same pyright on the same file in 215–261 ms, also waiting for `initialize` as E8 does; pyright then took 0.9–1.1 s to answer its first hover, while it read the project, time E8 had spent waiting on the editor thread. On a generated file of 5,003 lines with 2,000 errors, the longest stall after the fix is 83 ms, when pyright's 629 KB of diagnostics arrive and every overlay is made again, and the 2,000 overlays slow typing from 2–5 ms a key to 3–30 ms; [optimisation.md](optimisation.md) has it under eglot's diagnostics.
+
 ## What is left
 
 [optimisation.md](optimisation.md) lists where E8 is still slower than it could be: Electric Pair mode's balance check in a large buffer, the objects Org's heading index makes after each edit, building the rope when a large file opens, and rows off the grid in the GUI.

@@ -1,11 +1,15 @@
 """A language server for eglot's tests: it answers the requests eglot sends
 about a document whose words are its identifiers, and reports a warning at
-every word "bad"."""
+every word "bad". Hovering over "slow" takes it two seconds, as a server busy
+reading a project does; over "settings", it says what settings it was sent
+with workspace/didChangeConfiguration, which pyright waits for."""
 import json
 import re
 import sys
+import time
 
 docs = {}
+settings = None
 
 
 def send(message):
@@ -78,9 +82,16 @@ while True:
         typed = word_at(docs[uri], pos["line"], pos["character"])
         words = sorted(set(re.findall(r"\w+", docs[uri])) - {typed})
         send({"id": mid, "result": {"isIncomplete": False, "items": [{"label": w} for w in words]}})
+    elif method == "workspace/didChangeConfiguration":
+        settings = params["settings"]
     elif method == "textDocument/hover":
         uri, pos = params["textDocument"]["uri"], params["position"]
         word = word_at(docs[uri], pos["line"], pos["character"])
+        if word == "slow":
+            time.sleep(2)
+        if word == "settings":
+            send({"id": mid, "result": {"contents": "no settings" if settings is None else "settings %s" % json.dumps(settings, sort_keys=True)}})
+            continue
         send({"id": mid, "result": {"contents": {"kind": "plaintext", "value": "the word %s" % word}} if word else None})
     elif method == "textDocument/rename":
         uri, pos = params["textDocument"]["uri"], params["position"]
