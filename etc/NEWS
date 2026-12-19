@@ -8,6 +8,30 @@ A package that is a repository of its own keeps its news in a NEWS file
 of the same form, which 'C-h P' shows under its description.
 
 
+* Changes in E8 0.5.31
+
+** Eglot no longer freezes E8 while a server is quiet.
+Eglot now sends a server its settings once it has connected, as
+Emacs's does, so pyright answers hovers, diagnostics and completions.
+What point is on is asked after a pause without waiting for the
+answer, which is shown when it comes if point has not moved and no
+command has run since; commands such as 'M-.', completion and rename
+still wait for theirs.  A pause used to hold E8 for up to three
+seconds at a time.
+
+** The Mac's modifier variables under all their Emacs names.
+'mac-option-modifier', 'mac-command-modifier', 'ns-option-modifier'
+and their right-hand forms are names for the 'ns-' variables, as in
+Emacs, so a config that leaves Option to the keyboard layout, to type
+'\', '{' and '}' on a Swedish keyboard, works under any of them.
+
+** Each agent connected to E8 is a client of its own.
+An agent's request no longer waits, nor hangs the editor, while
+another agent's question is open, and each agent is asked under its
+own name.  '!' allows an agent an effect for as long as it stays
+connected; one that connects again is asked again.
+
+
 * Changes in E8 0.5.30
 
 ** Filling justifies right, centre and full, and keeps a left margin.
